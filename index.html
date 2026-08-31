@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistema de Nesting Textil por Producto</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, monospace; margin: 20px; background: #0f172a; color: #e2e8f0; font-size: 14px; }
+    h1 { color: #38bdf8; margin-bottom: 8px; font-size: 22px; }
+    .subtitulo { color: #94a3b8; margin-bottom: 20px; font-size: 13px; }
+    h2 { color: #7dd3fc; margin: 16px 0 10px; border-bottom: 1px solid #334155; padding-bottom: 6px; font-size: 16px; }
+    
+    .panel-grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .panel-grid { grid-template-columns: 1fr; } }
+    
+    .columna-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 16px; }
+    
+    label { display: block; margin: 10px 0 4px; color: #94a3b8; font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    select, input { 
+      background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 8px 12px; 
+      width: 100%; font-size: 14px; outline: none;
+    }
+    select:focus, input:focus { border-color: #38bdf8; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    button {
+      border: none; border-radius: 6px; padding: 10px 16px; font-weight: 600; cursor: pointer; font-size: 13px; transition: all 0.2s;
+    }
+    button.principal { 
+      background: #0284c7; color: #fff; width: 100%; margin-top: 15px; padding: 12px; font-size: 15px;
+    }
+    button.principal:hover { background: #0369a1; }
+    button.secundario { background: #334155; color: #cbd5e1; margin: 4px 4px 4px 0; }
+    button.secundario:hover { background: #475569; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Preview de moldes */
+    .preview-moldes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; }
+    .molde-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; background: #1e293b; padding: 4px 8px; border-radius: 4px; border: 1px solid #475569; }
+    .molde-color { width: 12px; height: 12px; border-radius: 3px; }
+
+    /* Estado */
+    .estado-box { margin-top: 12px; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .estado-esperando { background: #1e293b; color: #94a3b8; border: 1px solid #475569; }
+    .estado-ejecutando { background: #0c4a6e; color: #7dd3fc; border: 1px solid #0284c7; }
+    .estado-completado { background: #064e3b; color: #6ee7b7; border: 1px solid #059669; }
+    .estado-error { background: #450a0a; color: #fca5a5; border: 1px solid #dc2626; }
+
+    /* Log */
+    #log { 
+      background: #090d16; border: 1px solid #1e293b; border-radius: 6px; padding: 12px; 
+      height: 240px; overflow-y: auto; font-family: "Cascadia Code", Consolas, Monaco, monospace; font-size: 12px; line-height: 1.6;
+    }
+    .log-line { margin-bottom: 2px; }
+
+    /* Stats resumen */
+    .resumen-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .stat-card { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 12px; text-align: center; }
+    .stat-card .valor { font-size: 24px; font-weight: 700; color: #38bdf8; }
+    .stat-card .etiqueta { font-size: 11px; color: #94a3b8; text-transform: uppercase; margin-top: 2px; }
+
+    /* Tablas de Reporte Detallado */
+    .seccion-reporte { margin-top: 15px; margin-bottom: 20px; background: #0b1120; border: 1px solid #334155; border-radius: 8px; padding: 14px; }
+    .seccion-reporte h3 { font-size: 14px; color: #38bdf8; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+    .tabla-reporte { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    .tabla-reporte th { background: #1e293b; color: #94a3b8; padding: 8px 10px; font-weight: 600; text-transform: uppercase; border-bottom: 1px solid #475569; }
+    .tabla-reporte td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #e2e8f0; }
+    .tabla-reporte tr:hover { background: #1e293b50; }
+    .fila-destacada { background: #0f2e3d; font-weight: 700; color: #38bdf8 !important; }
+    .fila-total { background: #1e293b; font-weight: 700; border-top: 2px solid #475569; }
+    .badge-util { background: #065f46; color: #6ee7b7; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 11px; }
+    .badge-merma { background: #7f1d1d; color: #fca5a5; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 11px; }
+    .badge-remanente { background: #78350f; color: #fcd34d; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 11px; }
+
+    /* Tarjetas de plantillas generadas */
+    .plantillas-container { display: flex; flex-direction: column; gap: 16px; margin-top: 15px; }
+    .plantilla-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+    .plantilla-header { background: #1e293b; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    .plantilla-badge { background: #0284c7; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+    .plantilla-badge.residual { background: #d97706; }
+    .plantilla-body { display: grid; grid-template-columns: 280px 1fr; gap: 16px; padding: 16px; }
+    @media (max-width: 700px) { .plantilla-body { grid-template-columns: 1fr; } }
+    .plantilla-info { font-size: 13px; line-height: 1.8; color: #cbd5e1; }
+    .plantilla-svg-box { background: #ffffff; border-radius: 6px; padding: 8px; display: flex; justify-content: center; align-items: center; min-height: 220px; overflow: auto; }
+    .plantilla-svg-box svg { max-width: 100%; max-height: 260px; height: auto; }
+  </style>
+</head>
+<body>
+
+  <h1>🧵 Sistema de Nesting Textil Multi-Lienzo</h1>
+  <div class="subtitulo">Optimización y orquestación de corte textil sobre motor SVGnest (100% local)</div>
+
+  <div class="panel-grid">
+    
+    <!-- ═══ COLUMNA 1: Parámetros del Pedido y Lienzo ═══ -->
+    <div class="columna-card">
+      <h2>📋 1. Pedido de Producción</h2>
+
+      <label>Producto a Fabricar:</label>
+      <select id="selProducto">
+        <option value="Polo">Polo Clásico (1 Delantero + 1 Trasero + 2 Mangas)</option>
+        <option value="Short">Short Deportivo (2 Delanteros + 2 Traseros)</option>
+        <option value="Gorro">Gorro de Invierno / Beanie (1 Delantero + 1 Trasero + 1 Diadema)</option>
+      </select>
+
+      <label>Cantidad Solicitada (Prendas completas):</label>
+      <input type="number" id="inputCantidad" value="100" min="1" max="1000">
+
+      <div id="previewMoldes" class="preview-moldes"></div>
+
+      <h2>🧵 2. Material y Dimensiones del Rollo (R11)</h2>
+      <label>Material de Tela (Catálogo):</label>
+      <select id="selMaterial">
+        <option value="algodon_24_1" selected>Algodón 24/1 Jersey (180 g/m² — $12.5/m² — Ancho 1500 mm)</option>
+        <option value="estampado_floral_A">Estampado Floral A (200 g/m² — $22.0/m² — Ancho 1200 mm)</option>
+        <option value="rib_cuello_1x1">Rib 1x1 Complemento (250 g/m² — $15.0/m² — Ancho 900 mm)</option>
+        <option value="polar_invierno">Tela Polar Térmica (280 g/m² — $18.0/m² — Ancho 1600 mm)</option>
+      </select>
+
+      <div class="grid-2" style="margin-top: 10px;">
+        <div>
+          <label>Ancho Rollo (mm):</label>
+          <input type="number" id="inputAncho" value="1500" min="500" max="4000" title="Ancho transversal fijo del rollo">
+        </div>
+        <div>
+          <label>Largo de Lienzo (mm):</label>
+          <input type="number" id="inputAlto" value="2500" min="500" max="6000" title="Longitud de cada corte de lienzo">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>Iteraciones por Nesteo:</label>
+          <input type="number" id="inputIteraciones" value="3" min="1" max="50" title="Cantidad de iteraciones del algoritmo genético en cada prueba de acomodo">
+        </div>
+        <div>
+          <label>Separación (px):</label>
+          <input type="number" id="inputSpacing" value="2" min="0" max="20">
+        </div>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <label>Motor Geométrico de Nesting:</label>
+        <select id="selMotor">
+          <option value="svgnest" selected>SVGnest (Javascript Nativo)</option>
+          <option value="deepnest">Deepnest (Minkowski Engine)</option>
+        </select>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <label>Rotaciones Permitidas:</label>
+        <select id="selRotaciones">
+          <option value="2" selected>2 (0°, 180° - Conforme al hilo textil)</option>
+          <option value="4">4 (0°, 90°, 180°, 270°)</option>
+        </select>
+      </div>
+
+      <button class="principal" id="btnEjecutar">▶️ Ejecutar Nesting Textil</button>
+      <button class="secundario" id="btnDetener" style="display:none;">⏹ Detener</button>
+
+      <div id="estadoBox" class="estado-box estado-esperando">
+        <span>Listo para iniciar</span>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <label>Acceso a Suite de Tests:</label>
+        <a href="tests/tests.html" target="_blank" style="color:#38bdf8; text-decoration:none; font-size:12px;">🧪 Abrir tests/tests.html (Unit Tests)</a>
+      </div>
+    </div>
+
+    <!-- ═══ COLUMNA 2: Resultados y Visualización ═══ -->
+    <div class="columna-card">
+      <h2>📊 Resultados del Corte Textil y Costeo (R11)</h2>
+
+      <div id="resumenCards" class="resumen-cards" style="display:none;">
+        <div class="stat-card">
+          <div class="valor" id="statCapacidad">-</div>
+          <div class="etiqueta">Capacidad / Lienzo</div>
+        </div>
+        <div class="stat-card">
+          <div class="valor" id="statLienzosFisicos">-</div>
+          <div class="etiqueta">Lienzos Físicos</div>
+        </div>
+        <div class="stat-card">
+          <div class="valor" id="statCostoTotal" style="color:#10b981;">-</div>
+          <div class="etiqueta">Costo Total ($ USD)</div>
+        </div>
+        <div class="stat-card">
+          <div class="valor" id="statPesoPrendas" style="color:#38bdf8;">-</div>
+          <div class="etiqueta">Peso Prendas (kg)</div>
+        </div>
+        <div class="stat-card">
+          <div class="valor" id="statConsumoRollo">-</div>
+          <div class="etiqueta">Consumo de Rollo</div>
+        </div>
+        <div class="stat-card">
+          <div class="valor" id="statFranjaRecuperada" style="color:#f59e0b;">-</div>
+          <div class="etiqueta">Franja Recuperada</div>
+        </div>
+      </div>
+
+      <!-- Contenedor del Reporte Detallado de Materiales (%, m, kg, $) -->
+      <div id="contenedorReporteDetallado" style="display:none;"></div>
+
+      <!-- Lienzos SVG Resultantes -->
+      <div id="contenedorPlantillas" class="plantillas-container">
+        <p style="color:#64748b; font-style:italic;">Las plantillas y planos de corte calculados se mostrarán aquí.</p>
+      </div>
+
+      <h2 style="margin-top: 20px;">📜 Registro de Ejecución (Log)</h2>
+      <div id="log"></div>
+    </div>
+
+  </div>
+
+  <!-- ═══ SCRIPTS SVGnest (ejecución 100% local) ═══ -->
+  <script>window.global = window;</script>
+  <script src="SVGnest-master/util/pathsegpolyfill.js"></script>
+  <script src="SVGnest-master/util/matrix.js"></script>
+  <script src="SVGnest-master/util/domparser.js"></script>
+  <script src="SVGnest-master/util/clipper.js"></script>
+  <script src="SVGnest-master/util/parallel.js"></script>
+  <script src="SVGnest-master/util/geometryutil.js"></script>
+  <script src="SVGnest-master/util/placementworker.js"></script>
+  <script src="SVGnest-master/svgparser.js"></script>
+  <script src="SVGnest-master/svgnest.js"></script>
+
+  <!-- ═══ CAPA MULTI-MOTOR INTERCAMBIABLE (src/engines/) ═══ -->
+  <script src="src/engines/registry.js"></script>
+  <script src="src/engines/svgnest/adapter.js"></script>
+  <script src="src/engines/deepnest/adapter.js"></script>
+  <script src="src/engines/index.js"></script>
+
+  <!-- ═══ SCRIPTS de Orquestación ═══ -->
+  <script src="src/datos/datosSemilla.js"></script>
+  <script src="src/datos/almacenamiento.js"></script>
+  <script src="src/core/expandirProducto.js"></script>
+  <script src="src/core/particionarPorTela.js"></script>
+  <script src="src/core/calculadorMateriales.js"></script>
+  <script src="src/core/constructorReporte.js"></script>
+  <script src="src/motor/cacheLayouts.js"></script>
+  <script src="src/motor/nestearUnaVez.js"></script>
+  <script src="src/core/orquestadorAncla.js"></script>
+  <script src="src/core/orquestador.js"></script>
+
+  <script>
+    var logDiv = document.getElementById('log');
+    var estadoBox = document.getElementById('estadoBox');
+    var btnEjecutar = document.getElementById('btnEjecutar');
+    var btnDetener = document.getElementById('btnDetener');
+
+    function log(texto) {
+      var d = document.createElement('div');
+      d.className = 'log-line';
+      d.textContent = '[' + new Date().toLocaleTimeString() + '] ' + texto;
+      logDiv.appendChild(d);
+      logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    function setEstado(texto, tipo) {
+      estadoBox.className = 'estado-box estado-' + tipo;
+      estadoBox.innerHTML = '<span>' + texto + '</span>';
+    }
+
+    // Sincronizar ancho de rollo con el material seleccionado
+    function actualizarMaterialSeleccionado() {
+      var matKey = document.getElementById('selMaterial').value;
+      var catalog = NestingTextil.datosSemilla.materialCatalog;
+      var mat = catalog[matKey];
+      if (mat && mat.ancho_rollo) {
+        document.getElementById('inputAncho').value = mat.ancho_rollo;
+      }
+    }
+    document.getElementById('selMaterial').addEventListener('change', actualizarMaterialSeleccionado);
+
+    // Actualizar preview de moldes del producto seleccionado
+    function actualizarPreviewMoldes() {
+      var prodKey = document.getElementById('selProducto').value;
+      var def = NestingTextil.datosSemilla.definicionesProductos[prodKey];
+      var container = document.getElementById('previewMoldes');
+      container.innerHTML = '';
+
+      if (def && def.moldes) {
+        for (var i = 0; i < def.moldes.length; i++) {
+          var m = def.moldes[i];
+          var badge = document.createElement('div');
+          badge.className = 'molde-badge';
+          badge.innerHTML = '<span class="molde-color" style="background:' + (m.color || '#38bdf8') + '"></span>' +
+                            '<span>' + m.nombre + ' (×' + m.qty_per_unit + ')</span>';
+          container.appendChild(badge);
+        }
+      }
+    }
+
+    document.getElementById('selProducto').addEventListener('change', actualizarPreviewMoldes);
+    actualizarPreviewMoldes();
+
+    // ═══ EJECUCIÓN PRINCIPAL DE LA ORQUESTACIÓN ═══
+    btnEjecutar.onclick = function() {
+      var prodKey = document.getElementById('selProducto').value;
+      var motorSel = document.getElementById('selMotor').value || 'svgnest';
+      var matSel = document.getElementById('selMaterial').value || 'algodon_24_1';
+      var cantidad = parseInt(document.getElementById('inputCantidad').value) || 100;
+      var ancho = parseInt(document.getElementById('inputAncho').value) || 1500;
+      var alto = parseInt(document.getElementById('inputAlto').value) || 2500;
+      var spacing = parseInt(document.getElementById('inputSpacing').value) || 2;
+      var rotaciones = parseInt(document.getElementById('selRotaciones').value) || 2;
+      var iteracionesNesteo = parseInt(document.getElementById('inputIteraciones').value) || 3;
+
+      logDiv.innerHTML = '';
+      document.getElementById('contenedorPlantillas').innerHTML = '';
+      document.getElementById('resumenCards').style.display = 'none';
+
+      btnEjecutar.disabled = true;
+      btnDetener.style.display = 'inline-block';
+      setEstado('Ejecutando orquestación con motor "' + motorSel + '"...', 'ejecutando');
+
+      // Crear motor configurado con el motor seleccionado por el usuario
+      var motor = NestingTextil.crearMotorNesting({
+        engine: motorSel,
+        cache: NestingTextil.crearCacheLayouts(),
+        iteracionesMax: iteracionesNesteo,
+        configSvgNest: {
+          spacing: spacing,
+          rotations: rotaciones,
+          populationSize: 10,
+          mutationRate: 10,
+          useHoles: false,
+          exploreConcave: false
+        }
+      });
+
+      var entrada = {
+        definicionesProductos: NestingTextil.datosSemilla.definicionesProductos,
+        materialCatalog: NestingTextil.datosSemilla.materialCatalog,
+        orden: [{ producto: prodKey, cantidad: cantidad }],
+        telas: {
+          'principal': { material_id: matSel, largo_lienzo: alto, ancho: ancho, alto: alto }
+        },
+        umbral_desperdicio: 10,
+        config: {
+          engine: motorSel,
+          factorEmpaquetado: 0.70,
+          maxSearchIterations: 10,
+          rotations: rotaciones,
+          spacing: spacing,
+          iteracionesMax: iteracionesNesteo
+        }
+      };
+
+      NestingTextil.ejecutarPipeline(entrada, motor, {
+        onLog: function(msg) {
+          log(msg);
+        }
+      })
+      .then(function(resultadoFinal) {
+        setEstado('✅ Proceso completado exitosamente', 'completado');
+        btnEjecutar.disabled = false;
+        btnDetener.style.display = 'none';
+
+        // Renderizar estadísticas
+        var grupo = resultadoFinal.gruposPorTela && resultadoFinal.gruposPorTela[0];
+        var cap = grupo ? grupo.capacidad_maxima_lienzo : '-';
+        var rep = (resultadoFinal.material_report && resultadoFinal.material_report[0]) || {};
+        var tot = rep.total_cortado || {};
+        var util = rep.material_util || {};
+        var res = rep.residuos_merma || {};
+        var rollo = rep.estado_rollo || {};
+
+        document.getElementById('resumenCards').style.display = 'grid';
+        document.getElementById('statCapacidad').textContent = cap + ' prendas';
+        document.getElementById('statLienzosFisicos').textContent = resultadoFinal.total_lienzos_fisicos;
+        document.getElementById('statCostoTotal').textContent = '$' + (tot.costo_usd !== undefined ? tot.costo_usd : (rep.costo_total || '-'));
+        document.getElementById('statPesoPrendas').textContent = (util.prendas_efectivas ? util.prendas_efectivas.peso_kg : (rep.kg_usados || '-')) + ' kg';
+        document.getElementById('statConsumoRollo').textContent = (rollo.porcentaje_consumo !== undefined ? (rollo.porcentaje_consumo + '% (' + rollo.longitud_consumida_m + 'm)') : '-');
+        document.getElementById('statFranjaRecuperada').textContent = (util.remanente_recuperado && util.remanente_recuperado.area_m2 > 0 ? (util.remanente_recuperado.area_m2 + ' m² (' + util.remanente_recuperado.peso_kg + 'kg)') : '0 m²');
+
+        // Renderizar Reporte Detallado de Materiales (%, m, kg, $)
+        var reportBox = document.getElementById('contenedorReporteDetallado');
+        if (resultadoFinal.material_report && resultadoFinal.material_report.length > 0) {
+          reportBox.style.display = 'block';
+          reportBox.innerHTML = '';
+
+          for (var rIdx = 0; rIdx < resultadoFinal.material_report.length; rIdx++) {
+            var r = resultadoFinal.material_report[rIdx];
+            var rTot = r.total_cortado;
+            var rUtil = r.material_util;
+            var rRes = r.residuos_merma;
+            var rRollo = r.estado_rollo;
+
+            var html = '<div class="seccion-reporte">' +
+              '<h3>📊 Balance Integral de Material — Tela: "' + r.fabric_id + '" (' + r.material_nombre + ')</h3>' +
+              '<table class="tabla-reporte">' +
+                '<thead>' +
+                  '<tr>' +
+                    '<th>Clasificación de Tela</th>' +
+                    '<th>Proporción (%)</th>' +
+                    '<th>Metros Lineales (m)</th>' +
+                    '<th>Área (m²)</th>' +
+                    '<th>Masa Real (kg)</th>' +
+                    '<th>Costo Asignado ($ USD)</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody>' +
+                  '<tr>' +
+                    '<td><span class="badge-util">🟢 Prendas Efectivas (Útil)</span></td>' +
+                    '<td><strong>' + rUtil.prendas_efectivas.porcentaje + '%</strong></td>' +
+                    '<td>' + rUtil.prendas_efectivas.longitud_m + ' m</td>' +
+                    '<td>' + rUtil.prendas_efectivas.area_m2 + ' m²</td>' +
+                    '<td>' + rUtil.prendas_efectivas.peso_kg + ' kg</td>' +
+                    '<td>$' + rUtil.prendas_efectivas.costo_usd + '</td>' +
+                  '</tr>' +
+                  '<tr>' +
+                    '<td><span class="badge-remanente">✨ Franja Recta Recuperable</span></td>' +
+                    '<td><strong>' + rUtil.remanente_recuperado.porcentaje + '%</strong></td>' +
+                    '<td>' + rUtil.remanente_recuperado.longitud_m + ' m</td>' +
+                    '<td>' + rUtil.remanente_recuperado.area_m2 + ' m²</td>' +
+                    '<td>' + rUtil.remanente_recuperado.peso_kg + ' kg</td>' +
+                    '<td>$' + rUtil.remanente_recuperado.costo_usd + ' (Recuperado)</td>' +
+                  '</tr>' +
+                  '<tr class="fila-destacada">' +
+                    '<td>👉 SUBTOTAL MATERIAL APROVECHABLE</td>' +
+                    '<td>' + rUtil.subtotal_aprovechable.porcentaje + '%</td>' +
+                    '<td>' + rUtil.subtotal_aprovechable.longitud_m + ' m</td>' +
+                    '<td>' + rUtil.subtotal_aprovechable.area_m2 + ' m²</td>' +
+                    '<td>' + rUtil.subtotal_aprovechable.peso_kg + ' kg</td>' +
+                    '<td>$' + rUtil.subtotal_aprovechable.costo_usd + '</td>' +
+                  '</tr>' +
+                  '<tr>' +
+                    '<td><span class="badge-merma">🔴 Residuos y Merma Real (Basura)</span></td>' +
+                    '<td><strong>' + rRes.porcentaje + '%</strong></td>' +
+                    '<td>' + rRes.longitud_m + ' m</td>' +
+                    '<td>' + rRes.area_m2 + ' m²</td>' +
+                    '<td>' + rRes.peso_kg + ' kg</td>' +
+                    '<td>$' + rRes.costo_usd + '</td>' +
+                  '</tr>' +
+                  '<tr class="fila-total">' +
+                    '<td>📦 TOTAL CORTADO DEL ROLLO</td>' +
+                    '<td>100.0%</td>' +
+                    '<td>' + rTot.longitud_m + ' m</td>' +
+                    '<td>' + rTot.area_m2 + ' m²</td>' +
+                    '<td>' + rTot.peso_kg + ' kg</td>' +
+                    '<td>$' + rTot.costo_usd + ' USD</td>' +
+                  '</tr>' +
+                '</tbody>' +
+              '</table>' +
+              '<div style="margin-top: 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; color: #94a3b8; background: #0f172a; padding: 8px 12px; border-radius: 4px;">' +
+                '<span><strong>📦 Control de Rollo:</strong> ' + rRollo.longitud_consumida_m + ' m consumidos de ' + rRollo.longitud_total_rollo_m + ' m (' + rRollo.porcentaje_consumo + '%) — Restante: ' + rRollo.longitud_remanente_rollo_m + ' m (' + rRollo.porcentaje_remanente + '%)</span>' +
+                (rRollo.advertencia ? '<span style="color: #f87171; font-weight: 600;">' + rRollo.advertencia + '</span>' : '<span style="color: #34d399;">✓ Stock suficiente</span>') +
+              '</div>' +
+            '</div>';
+
+            reportBox.innerHTML += html;
+          }
+        }
+
+        // Renderizar cada Plantilla con su SVG
+        var contenedor = document.getElementById('contenedorPlantillas');
+        contenedor.innerHTML = '';
+
+        if (grupo && grupo.plantillas) {
+          for (var i = 0; i < grupo.plantillas.length; i++) {
+            var pl = grupo.plantillas[i];
+            var card = document.createElement('div');
+            card.className = 'plantilla-card';
+
+            var isResidual = pl.tipo === 'residual';
+            var headerHtml = '<div class="plantilla-header">' +
+                               '<strong>' + (isResidual ? '🟡 Plantilla Residual' : '🟢 Plantilla Estándar') + ' — ' + pl.template_id + '</strong>' +
+                               '<span class="plantilla-badge ' + (isResidual ? 'residual' : '') + '">' + pl.repeticiones + ' ' + (pl.repeticiones === 1 ? 'lienzo físico' : 'lienzos físicos repetidos') + '</span>' +
+                             '</div>';
+
+            var usoPct = pl.resultado && pl.resultado.porcentaje_uso ? (pl.resultado.porcentaje_uso * 100).toFixed(1) : '-';
+            var despPct = pl.resultado && pl.resultado.desperdicio_pct ? pl.resultado.desperdicio_pct.toFixed(1) : '-';
+
+            var infoHtml = '<div class="plantilla-info">' +
+                             '<div><strong>Sets / Prendas por lienzo:</strong> ' + pl.unidades_por_plantilla + ' ' + prodKey + 's</div>' +
+                             '<div><strong>Multiplicador físico:</strong> × ' + pl.repeticiones + ' lienzos</div>' +
+                             '<div><strong>Total prendas producidas:</strong> ' + pl.total_unidades_producidas + ' ' + prodKey + 's</div>' +
+                             '<div><strong>Aprovechamiento de tela:</strong> ' + usoPct + '%</div>' +
+                             '<div><strong>Desperdicio estimado:</strong> ' + despPct + '%</div>' +
+                           '</div>';
+
+            var svgBoxHtml = '<div class="plantilla-svg-box" id="svg_box_' + i + '"></div>';
+
+            card.innerHTML = headerHtml + '<div class="plantilla-body">' + infoHtml + svgBoxHtml + '</div>';
+            contenedor.appendChild(card);
+
+            // Insertar los SVG renderizados
+            var svgBox = document.getElementById('svg_box_' + i);
+            if (pl.resultado && pl.resultado.colocaciones && pl.resultado.colocaciones.length > 0) {
+              for (var s = 0; s < pl.resultado.colocaciones.length; s++) {
+                svgBox.appendChild(pl.resultado.colocaciones[s]);
+              }
+            } else if (pl.resultado && pl.resultado.svg_resultados && pl.resultado.svg_resultados.length > 0) {
+              for (var s = 0; s < pl.resultado.svg_resultados.length; s++) {
+                svgBox.appendChild(pl.resultado.svg_resultados[s]);
+              }
+            } else {
+              svgBox.innerHTML = '<span style="color:#94a3b8; font-size:12px;">Layout registrado</span>';
+            }
+          }
+        }
+      })
+      .catch(function(err) {
+        log('❌ ERROR: ' + err.message);
+        setEstado('Error: ' + err.message, 'error');
+        btnEjecutar.disabled = false;
+        btnDetener.style.display = 'none';
+      });
+    };
+
+    btnDetener.onclick = function() {
+      if (window.SvgNest) {
+        window.SvgNest.stop();
+      }
+      setEstado('Detenido por el usuario', 'esperando');
+      btnEjecutar.disabled = false;
+      btnDetener.style.display = 'none';
+      log('⏹ Ejecución detenida.');
+    };
+
+    log('Sistema inicializado. Listo para procesar órdenes de moldería textil.');
+  </script>
+</body>
+</html>

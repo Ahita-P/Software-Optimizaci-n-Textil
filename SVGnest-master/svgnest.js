@@ -335,13 +335,13 @@
 					searchEdges: config.exploreConcave,
 					useHoles: config.useHoles
 				},
-				evalPath: 'util/eval.js'
+				evalPath: 'SVGnest-master/util/eval.js'
 			});
 			
-			p.require('matrix.js');
-			p.require('geometryutil.js');
-			p.require('placementworker.js');
-			p.require('clipper.js');
+			p.require('SVGnest-master/util/matrix.js');
+			p.require('SVGnest-master/util/geometryutil.js');
+			p.require('SVGnest-master/util/placementworker.js');
+			p.require('SVGnest-master/util/clipper.js');
 			
 			var self = this;
 			var spawncount = 0;
@@ -355,8 +355,9 @@
 				if(!pair || pair.length == 0){
 					return null;
 				}
-				var searchEdges = global.env.searchEdges;
-				var useHoles = global.env.useHoles;
+				var envObj = (typeof global !== 'undefined' && global.env) ? global.env : (typeof window !== 'undefined' && window.global && window.global.env ? window.global.env : (typeof window !== 'undefined' && window.env ? window.env : {}));
+				var searchEdges = envObj.searchEdges;
+				var useHoles = envObj.useHoles;
 				
 				var A = rotatePolygon(pair.A, pair.key.Arotation);
 				var B = rotatePolygon(pair.B, pair.key.Brotation);
@@ -504,7 +505,7 @@
 					for(i=0; i<solution.length; i++){
 						var n = toNestCoordinates(solution[i], 10000000);
 						var sarea = GeometryUtil.polygonArea(n);
-						if(largestArea === null || largestArea > sarea){
+						if(largestArea === null || Math.abs(sarea) > Math.abs(largestArea)){
 							clipperNfp = n;
 							largestArea = sarea;
 						}
@@ -538,14 +539,14 @@
 					env: {
 						self: worker
 					},
-					evalPath: 'util/eval.js'
+					evalPath: 'SVGnest-master/util/eval.js'
 				});
 				
-				p2.require('json.js');
-				p2.require('clipper.js');
-				p2.require('matrix.js');
-				p2.require('geometryutil.js');
-				p2.require('placementworker.js');				
+				p2.require('SVGnest-master/util/json.js');
+				p2.require('SVGnest-master/util/clipper.js');
+				p2.require('SVGnest-master/util/matrix.js');
+				p2.require('SVGnest-master/util/geometryutil.js');
+				p2.require('SVGnest-master/util/placementworker.js');				
 				
 				p2.map(worker.placePaths).then(function(placements){
 					if(!placements || placements.length == 0){

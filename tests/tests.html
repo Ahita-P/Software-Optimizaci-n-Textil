@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Tests — Nesting Textil</title>
+  <style>
+    body { font-family: monospace; margin: 20px; background: #1a1a1a; color: #eee; }
+    h1 { color: #8cf; }
+    h2 { color: #adf; margin-top: 30px; }
+    .pass { color: #4f4; }
+    .fail { color: #f44; font-weight: bold; }
+    .info { color: #aaa; }
+    .resumen { margin-top: 30px; padding: 15px; border: 2px solid; font-size: 16px; }
+    .resumen.ok { border-color: #4f4; }
+    .resumen.error { border-color: #f44; }
+    pre { background: #222; padding: 8px; border-radius: 4px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>🧪 Tests — Nesting Textil (Fases 0, 1, 2)</h1>
+  <div id="resultado"></div>
+
+  <!-- Cargar módulos en orden -->
+  <script src="../src/datos/datosSemilla.js"></script>
+  <script src="../src/core/expandirProducto.js"></script>
+  <script src="../src/core/particionarPorTela.js"></script>
+  <script src="../src/core/calculadorMateriales.js"></script>
+  <script src="../src/motor/cacheLayouts.js"></script>
+  <script src="../src/engines/registry.js"></script>
+  <script src="../src/engines/svgnest/adapter.js"></script>
+  <script src="../src/engines/deepnest/adapter.js"></script>
+  <script src="../src/engines/index.js"></script>
+  <script src="../src/motor/nestearUnaVez.js"></script>
+  <script src="../src/core/orquestadorAncla.js"></script>
+  <script src="../src/core/constructorReporte.js"></script>
+
+  <script>
+    // ═══ Framework de tests mínimo ═══
+    var totalTests = 0;
+    var testsPasados = 0;
+    var testsFallidos = 0;
+    var salidaHtml = '';
+
+    function seccion(titulo) {
+      salidaHtml += '<h2>' + titulo + '</h2>';
+    }
+
+    function assert(condicion, descripcion) {
+      totalTests++;
+      if (condicion) {
+        testsPasados++;
+        salidaHtml += '<div class="pass">✓ ' + descripcion + '</div>';
+      } else {
+        testsFallidos++;
+        salidaHtml += '<div class="fail">✗ ' + descripcion + '</div>';
+      }
+    }
+
+    function assertEqual(actual, esperado, descripcion) {
+      var ok = actual === esperado;
+      totalTests++;
+      if (ok) {
+        testsPasados++;
+        salidaHtml += '<div class="pass">✓ ' + descripcion + '</div>';
+      } else {
+        testsFallidos++;
+        salidaHtml += '<div class="fail">✗ ' + descripcion +
+          ' — esperado: ' + JSON.stringify(esperado) + ', actual: ' + JSON.stringify(actual) + '</div>';
+      }
+    }
+
+    function info(texto) {
+      salidaHtml += '<div class="info">  ℹ ' + texto + '</div>';
+    }
+
+    // ═══════════════════════════════════════════
+    // TESTS FASE 1: Expansión de producto a molde
+    // ═══════════════════════════════════════════
+
+    seccion('Fase 1 — expandirOrden');
+
+    // Test 1.1: Expansión correcta de un solo producto (Polo × 10)
+    (function() {
+      var defs = NestingTextil.datosSemilla.definicionesProductos;
+      var orden = [{ producto: 'Polo', cantidad: 10 }];
+      var resultado = NestingTextil.expandirOrden(defs, orden);
+
+      assertEqual(resultado.length, 3, '1.1 Polo×10 genera 3 tipos de molde');
+
+      var delantero = resultado.find(function(m) { return m.molde_id === 'Polo-Delantero'; });
+      var trasero = resultado.find(function(m) { return m.molde_id === 'Polo-Trasero'; });
+      var manga = resultado.find(function(m) { return m.molde_id === 'Polo-Manga'; });
+
+      assertEqual(delantero.cantidad_total, 10, '1.1 Polo-Delantero: 10 piezas (10×1)');
+      assertEqual(trasero.cantidad_total, 10, '1.1 Polo-Trasero: 10 piezas (10×1)');
+      assertEqual(manga.cantidad_total, 20, '1.1 Polo-Manga: 20 piezas (10×2)');
+    })();
+
+    // Test 1.2: Expansión de 3 productos heterogéneos
+    (function() {
+      var defs = NestingTextil.datosSemilla.definicionesProductos;
+      var orden = [
+        { producto: 'Polo', cantidad: 5 },
+        { producto: 'Short', cantidad: 3 },
+        { producto: 'Gorro', cantidad: 7 }
+      ];
+      var resultado = NestingTextil.expandirOrden(defs, orden);
+
+      assertEqual(resultado.length, 8, '1.2 3 productos generan 8 tipos de molde');
+
+      var copa = resultado.find(function(m) { return m.molde_id === 'Gorro-Copa'; });
+      assertEqual(copa.cantidad_total, 14, '1.2 Gorro-Copa: 14 piezas (7×2)');
+      assertEqual(copa.qty_per_unit, 2, '1.2 Gorro-Copa conserva qty_per_unit=2');
+    })();
+
+    // Test 1.3: Prioridad heredada correctamente
+    (function() {
+      var defs = {
+        'ProductoA': { prioridad: 1, moldes: [{ id: 'A1', qty_per_unit: 1, fabric_id: 'principal', rotaciones_permitidas: [0], permitir_espejo: false }] },
+        'ProductoB': { prioridad: 2, moldes: [{ id: 'B1', qty_per_unit: 1, fabric_id: 'principal', rotaciones_permitidas: [0], permitir_espejo: false }] }
+      };
+      var orden = [
+        { producto: 'ProductoA', cantidad: 5 },
+        { producto: 'ProductoB', cantidad: 3 }
+      ];
+      var resultado = NestingTextil.expandirOrden(defs, orden);
+
+      var a1 = resultado.find(function(m) { return m.molde_id === 'A1'; });
+      var b1 = resultado.find(function(m) { return m.molde_id === 'B1'; });
+      assertEqual(a1.prioridad, 1, '1.3 ProductoA hereda prioridad 1');
+      assertEqual(b1.prioridad, 2, '1.3 ProductoB hereda prioridad 2');
+    })();
+
+    // Test 1.4: fabric_id propagado
+    (function() {
+      var defs = NestingTextil.datosSemilla.definicionesProductos;
+      var orden = [{ producto: 'Polo', cantidad: 1 }];
+      var resultado = NestingTextil.expandirOrden(defs, orden);
+
+      assert(resultado.every(function(m) { return m.fabric_id === 'principal'; }),
+        '1.4 Todos los moldes del Polo tienen fabric_id=principal');
+    })();
+
+    // Test 1.5: Error si producto no existe
+    (function() {
+      var defs = NestingTextil.datosSemilla.definicionesProductos;
+      var orden = [{ producto: 'Inexistente', cantidad: 5 }];
+      var error = null;
+      try {
+        NestingTextil.expandirOrden(defs, orden);
+      } catch (e) {
+        error = e.message;
+      }
+      assert(error && error.indexOf('Inexistente') >= 0, '1.5 Lanza error si producto no existe');
+    })();
+
+    // Test 1.6: Copia defensiva de rotaciones_permitidas
+    (function() {
+      var defs = NestingTextil.datosSemilla.definicionesProductos;
+      var orden = [{ producto: 'Polo', cantidad: 1 }];
+      var resultado = NestingTextil.expandirOrden(defs, orden);
+      resultado[0].rotaciones_permitidas.push(999);
+      assert(defs['Polo'].moldes[0].rotaciones_permitidas.indexOf(999) === -1,
+        '1.6 Modificar rotaciones del resultado no afecta los datos originales');
+    })();
+
+    // ═══════════════════════════════════════
+    // TESTS: Validación de ancla única
+    // ═══════════════════════════════════════
+
+    seccion('Validación — ancla única');
+
+    // Test 2.1: Una sola ancla válida
+    (function() {
+      var moldes = [
+        { molde_id: 'A', producto_id: 'Polo', prioridad: 1 },
+        { molde_id: 'B', producto_id: 'Polo', prioridad: 1 },
+        { molde_id: 'C', producto_id: 'Short', prioridad: 2 }
+      ];
+      var v = NestingTextil.validarAnclaUnica(moldes);
+      assert(v.valido, '2.1 1 producto prio 1 + 1 prio 2 = válido');
+      assertEqual(v.ancla, 'Polo', '2.1 Ancla identificada como Polo');
+    })();
+
+    // Test 2.2: Dos anclas = error
+    (function() {
+      var moldes = [
+        { molde_id: 'A', producto_id: 'Polo', prioridad: 1 },
+        { molde_id: 'B', producto_id: 'Short', prioridad: 1 }
+      ];
+      var v = NestingTextil.validarAnclaUnica(moldes);
+      assert(!v.valido, '2.2 2 productos prio 1 = inválido');
+      assert(v.error.indexOf('2') >= 0, '2.2 Error menciona que hay 2 anclas');
+    })();
+
+    // ═══════════════════════════════════════════
+    // TESTS FASE 2: Partición por tela
+    // ═══════════════════════════════════════════
+
+    seccion('Fase 2 — particionarPorTela');
+
+    (function() {
+      var moldes = NestingTextil.expandirOrden(
+        NestingTextil.datosSemilla.definicionesProductos,
+        [{ producto: 'Polo', cantidad: 10 }]
+      );
+      var telas = NestingTextil.datosSemilla.telas;
+      var grupos = NestingTextil.particionarPorTela(moldes, telas);
+
+      assertEqual(grupos.length, 1, '3.1 Polo solo en tela principal → 1 grupo');
+      assertEqual(grupos[0].fabric_id, 'principal', '3.1 Grupo correcto: principal');
+      assertEqual(grupos[0].canvas.ancho, 1500, '3.1 Canvas correcto: 1500 ancho');
+    })();
+
+    // ═══════════════════════════════════════════
+    // TESTS FASE 0: Caché de layouts y capacidad
+    // ═══════════════════════════════════════════
+
+    seccion('Fase 0 — cacheLayouts y Capacidades');
+
+    (function() {
+      var cache = NestingTextil.crearCacheLayouts();
+      cache.guardarCapacidad('Polo', '1500x2500', 4);
+      var cap = cache.obtenerCapacidad('Polo', '1500x2500');
+      assertEqual(cap, 4, '4.1 Caché de capacidad guarda y recupera C=4');
+
+      var inexistente = cache.obtenerCapacidad('Polo', '1000x1000');
+      assertEqual(inexistente, null, '4.2 Capacidad no calculada devuelve null');
+    })();
+
+    // ═══════════════════════════════════════════
+    // TESTS OPTIMIZACIÓN O(log N): Búsqueda de Capacidad
+    // ═══════════════════════════════════════════
+
+    seccion('Optimización — Búsqueda Exponencial y Binaria O(log N)');
+
+    // Test 6.1: Estimación por área
+    (function() {
+      var poloMoldes = NestingTextil.datosSemilla.definicionesProductos['Polo'].moldes;
+      var areaUnidad = NestingTextil.calcularAreaPorUnidad(poloMoldes);
+      assert(areaUnidad > 0, '6.1 Área por unidad de Polo calculada correctamente (>0)');
+      info('Área calculada por set de Polo: ' + Math.round(areaUnidad) + ' px²');
+    })();
+
+    // Test 6.2: Mock test de Búsqueda Exponencial + Binaria (Capacidad Real = 5)
+    async function correrTestsAsincronos() {
+      var valoresProbados = [];
+      var CAPACIDAD_SIMULADA = 5;
+
+      var motorMock = {
+        nestear: function(piezas, canvas, opts) {
+          var sets = piezas[0].cantidad_total / piezas[0].qty_per_unit;
+          valoresProbados.push(sets);
+          var cabe = sets <= CAPACIDAD_SIMULADA;
+          return Promise.resolve({
+            lienzos_usados: cabe ? 1 : 2,
+            no_colocadas: cabe ? 0 : 2,
+            piezas_colocadas: cabe ? piezas.length : piezas.length - 2,
+            total_piezas: piezas.length,
+            porcentaje_uso: cabe ? 0.75 : 0.95,
+            fitsCompletely: cabe
+          });
+        }
+      };
+
+      var cacheMock = NestingTextil.crearCacheLayouts();
+      var poloMoldes = NestingTextil.datosSemilla.definicionesProductos['Polo'].moldes;
+
+      // Ejecutar búsqueda
+      var resObj = await NestingTextil.buscarCapacidadMaxima({
+        moldesProducto: poloMoldes,
+        canvas: { ancho: 1500, alto: 2500 },
+        productoId: 'Polo',
+        fabricId: 'principal',
+        motor: motorMock,
+        cache: cacheMock,
+        config: { factorEmpaquetado: 0.70, maxSearchIterations: 10 }
+      });
+      var cap = typeof resObj === 'object' ? resObj.capacidad : resObj;
+
+      assertEqual(cap, CAPACIDAD_SIMULADA, '6.2 Búsqueda converge a la capacidad exacta (C = 5)');
+      assert(valoresProbados.length <= 8, '6.2 Total corridas en O(log N): ' + valoresProbados.length + ' (mucho menor que O(N))');
+      info('Secuencia de sets probados: ' + valoresProbados.join(' → '));
+
+      // Test 6.3: Verificar que la segunda llamada sale del caché instantáneamente
+      var llamadasAntes = valoresProbados.length;
+      var resCacheadoObj = await NestingTextil.buscarCapacidadMaxima({
+        moldesProducto: poloMoldes,
+        canvas: { ancho: 1500, alto: 2500 },
+        productoId: 'Polo',
+        fabricId: 'principal',
+        motor: motorMock,
+        cache: cacheMock
+      });
+      var capCacheada = typeof resCacheadoObj === 'object' ? resCacheadoObj.capacidad : resCacheadoObj;
+
+      assertEqual(capCacheada, CAPACIDAD_SIMULADA, '6.3 Recupera capacidad del caché');
+      assertEqual(valoresProbados.length, llamadasAntes, '6.3 Segunda llamada no realiza corridas reales de motor (Caché Hit)');
+
+      // Test 6.4: Circuit Breaker de Seguridad
+      var valoresCircuit = [];
+      var motorInfinitoMock = {
+        nestear: function(piezas) {
+          var sets = piezas[0].cantidad_total / piezas[0].qty_per_unit;
+          valoresCircuit.push(sets);
+          return Promise.resolve({
+            lienzos_usados: 1, no_colocadas: 0, piezas_colocadas: piezas.length,
+            total_piezas: piezas.length, fitsCompletely: true
+          });
+        }
+      };
+
+      var MAX_LIMIT = 3;
+      var resCircuitObj = await NestingTextil.buscarCapacidadMaxima({
+        moldesProducto: poloMoldes,
+        canvas: { ancho: 1500, alto: 2500 },
+        productoId: 'Polo_Test_Circuit',
+        fabricId: 'principal',
+        motor: motorInfinitoMock,
+        cache: NestingTextil.crearCacheLayouts(),
+        config: { maxSearchIterations: MAX_LIMIT }
+      });
+      var capCircuit = typeof resCircuitObj === 'object' ? resCircuitObj.capacidad : resCircuitObj;
+
+      assert(valoresCircuit.length <= MAX_LIMIT, '6.4 Circuit breaker detiene la búsqueda al llegar al tope (' + MAX_LIMIT + ' iteraciones)');
+      assert(capCircuit > 0, '6.4 Devuelve mejor capacidad conocida al activarse el circuit breaker');
+
+      // ═══ FASE 7: Arquitectura Multi-Motor y Validación de Contrato (src/engines/) ═══
+      seccion('7. Arquitectura Multi-Motor y Validación de Contrato');
+
+      // Test 7.1: Registro Central de Motores
+      var reg = NestingTextil.EngineRegistry;
+      assert(!!reg, '7.1 EngineRegistry está inicializado');
+      var motoresDisponibles = reg.getAvailableEngines();
+      assert(motoresDisponibles.indexOf('svgnest') >= 0, '7.1 Motor "svgnest" registrado');
+      assert(motoresDisponibles.indexOf('deepnest') >= 0, '7.1 Motor "deepnest" registrado');
+
+      // Test 7.2: Motor desconocido lanza error
+      var lanzoError = false;
+      try {
+        reg.getEngine('motor_inexistente_xyz');
+      } catch(e) {
+        lanzoError = true;
+      }
+      assert(lanzoError, '7.2 getEngine con motor desconocido lanza error descriptivo');
+
+      // Test 7.3: Validación estricta de contrato (validateNestResult)
+      var validador = NestingTextil.validateNestResult;
+      assert(typeof validador === 'function', '7.3 validateNestResult está disponible');
+
+      var resultadoValido = {
+        placements: [{ piece_id: 'Polo_Delantero_1', x: 100, y: 150, rotation_deg: 0, mirrored: false }],
+        fitsCompletely: true,
+        waste_percent: 18.5,
+        unplaced: []
+      };
+      assert(validador(resultadoValido) === true, '7.3 validateNestResult acepta resultado conforme a contrato');
+
+      var resultadoInvalido = {
+        placements: [{ piece_id: 'Polo_Delantero_1', x: 'invalido' }], // x no es número
+        fitsCompletely: true
+      };
+      var falloValidacion = false;
+      try {
+        validador(resultadoInvalido);
+      } catch(e) {
+        falloValidacion = true;
+      }
+      assert(falloValidacion, '7.3 validateNestResult rechaza resultado con campos o tipos incorrectos');
+
+      // Test 7.4: Ejecución a través de nestOnce con adaptador SVGnest y Deepnest
+      var piezasTestContrato = [
+        { id: 'm1', svg_path: 'M 10 10 L 200 10 L 200 150 L 10 150 Z', quantity: 2, allowed_rotations_deg: [0, 180], allow_mirror: false }
+      ];
+      var canvasTestContrato = { width: 1000, height: 1000 };
+
+      var resNestSvgnest = await NestingTextil.nestOnce(piezasTestContrato, canvasTestContrato, { engine: 'svgnest', fidelity: 'quick' });
+      assert(Array.isArray(resNestSvgnest.placements), '7.4 nestOnce(svgnest) devuelve placements array');
+      assert(typeof resNestSvgnest.fitsCompletely === 'boolean', '7.4 nestOnce(svgnest) devuelve fitsCompletely booleano');
+      assert(typeof resNestSvgnest.waste_percent === 'number', '7.4 nestOnce(svgnest) devuelve waste_percent numérico');
+
+      var resNestDeepnest = await NestingTextil.nestOnce(piezasTestContrato, canvasTestContrato, { engine: 'deepnest', fidelity: 'quick' });
+      assert(Array.isArray(resNestDeepnest.placements), '7.5 nestOnce(deepnest) devuelve placements array conforme');
+      assert(typeof resNestDeepnest.fitsCompletely === 'boolean', '7.5 nestOnce(deepnest) devuelve fitsCompletely conforme');
+
+      // ═══ FASE 8: Catálogo de Materiales, Consumo de Rollo y Costeo (R11) ═══
+      seccion('8. Catálogo de Materiales, Consumo de Rollo y Costeo (R11)');
+
+      var catTest = {
+        'algodon_24_1': {
+          nombre: 'Algodón 24/1 Jersey',
+          densidad_kg_m2: 0.18,
+          precio_por_m2: 12.5,
+          ancho_rollo: 1500,
+          longitud_maxima_rollo: 15000 // 15 metros
+        }
+      };
+
+      var sheetsMock = [
+        {
+          fabric_id: 'principal',
+          template_id: 'Plantilla_Estandar',
+          repeticiones: 4,
+          canvas: { ancho: 1500, alto: 2500 },
+          resultado: { porcentaje_uso: 0.80 }
+        },
+        {
+          fabric_id: 'principal',
+          template_id: 'Plantilla_Residual',
+          repeticiones: 1,
+          canvas: { ancho: 1500, alto: 2500 },
+          resultado: { porcentaje_uso: 0.25 } // deja franja limpia
+        }
+      ];
+
+      var fabricsMock = {
+        'principal': { material_id: 'algodon_24_1', largo_lienzo: 2500 }
+      };
+
+      var reportesMat = NestingTextil.generarReporteMateriales({
+        sheets: sheetsMock,
+        materialCatalog: catTest,
+        fabricsConfig: fabricsMock
+      });
+
+      assert(Array.isArray(reportesMat) && reportesMat.length === 1, '8.1 Genera reporte para tela principal');
+      var rPrincipal = reportesMat[0];
+
+      // 5 lienzos de 1.5m x 2.5m = 1.5 * 2.5 * 5 = 18.75 m²
+      assertEqual(rPrincipal.area_total_consumida_m2, 18.75, '8.2 Área total consumida calculada correctamente (18.75 m²)');
+
+      // Costo total = 18.75 m² * $12.5/m² = $234.375
+      assertEqual(rPrincipal.costo_total, 234.38, '8.3 Costo total monetario calculado correctamente ($234.38 USD)');
+
+      // Longitud total consumida = 5 * 2.5m = 12.5m de 15m = 83.3%
+      assertEqual(rPrincipal.longitud_total_consumida_m, 12.5, '8.4 Metraje total consumido (12.5 metros)');
+      assertEqual(rPrincipal.porcentaje_consumo_rollo, 83.3, '8.5 Porcentaje de rollo consumido (83.3%)');
+
+      // Alerta de rollo al superar el 80%
+      assert(rPrincipal.advertencia_rollo !== null && rPrincipal.advertencia_rollo.indexOf('80%') >= 0, '8.6 Emite advertencia informativa al superar el 80% de consumo del rollo');
+
+      // Detección de franja limpia recuperable en el lienzo residual
+      assert(rPrincipal.area_remanente_recuperado_m2 > 0, '8.7 Detecta franja recta recuperable en plantilla residual');
+      assert(rPrincipal.kg_remanente_recuperado > 0, '8.8 Calcula kg de tela recuperable para inventario');
+
+      // Validación de estructura exhaustiva (%, m, kg, $)
+      assert(!!rPrincipal.material_util && !!rPrincipal.material_util.prendas_efectivas, '8.9 Contiene bloque detallado de prendas efectivas');
+      assert(typeof rPrincipal.material_util.prendas_efectivas.porcentaje === 'number', '8.9 Prendas efectivas contiene porcentaje');
+      assert(typeof rPrincipal.material_util.prendas_efectivas.longitud_m === 'number', '8.9 Prendas efectivas contiene metros lineales');
+      assert(typeof rPrincipal.material_util.prendas_efectivas.peso_kg === 'number', '8.9 Prendas efectivas contiene masa en kg');
+
+      assert(!!rPrincipal.residuos_merma && typeof rPrincipal.residuos_merma.peso_kg === 'number', '8.10 Contiene bloque detallado de merma real con masa en kg');
+      assert(Array.isArray(rPrincipal.desglose_plantillas) && rPrincipal.desglose_plantillas.length === 2, '8.11 Genera desglose individual para cada plantilla');
+      assert(rPrincipal.desglose_plantillas[1].franja_recuperable.existe === true, '8.11 Identifica franja recuperable en plantilla residual');
+
+      // Alerta crítica al superar el 100% de longitud
+      var sheetsExceso = [
+        {
+          fabric_id: 'principal',
+          template_id: 'Plantilla_Exceso',
+          repeticiones: 8, // 8 * 2.5m = 20m > 15m
+          canvas: { ancho: 1500, alto: 2500 },
+          resultado: { porcentaje_uso: 0.80 }
+        }
+      ];
+      var repExceso = NestingTextil.generarReporteMateriales({
+        sheets: sheetsExceso,
+        materialCatalog: catTest,
+        fabricsConfig: fabricsMock
+      })[0];
+      assert(repExceso.porcentaje_consumo_rollo > 100, '8.9 Detecta consumo superior al 100% del rollo');
+      assert(repExceso.advertencia_rollo && repExceso.advertencia_rollo.indexOf('supera la longitud total del rollo') >= 0, '8.10 Muestra aviso explícito de rollo insuficiente sin bloquear la ejecución');
+
+      // ═══ Actualizar resumen final ═══
+      var resumenDiv = document.createElement('div');
+      resumenDiv.className = 'resumen ' + (testsFallidos === 0 ? 'ok' : 'error');
+      resumenDiv.innerHTML = '<strong>Resultado: ' + testsPasados + '/' + totalTests + ' tests pasados</strong>' +
+        (testsFallidos > 0 ? ' — <span class="fail">' + testsFallidos + ' fallidos</span>' : ' — ✓ Todos OK');
+
+      document.getElementById('resultado').innerHTML = resumenDiv.outerHTML + salidaHtml;
+      console.log('Tests completos: ' + testsPasados + '/' + totalTests + ' pasados, ' + testsFallidos + ' fallidos');
+    }
+
+    correrTestsAsincronos();
+  </script>
+</body>
+</html>

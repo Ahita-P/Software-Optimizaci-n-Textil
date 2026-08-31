@@ -1,4 +1,4 @@
-﻿(function (root) {
+(function (root) {
 	var isCommonJS = typeof module !== 'undefined' && module.exports;
 	var isNode = !(typeof window !== 'undefined' && root === window);
 	var setImmediate = setImmediate || function (cb) {
@@ -139,10 +139,19 @@
 		var wrk;
 		var src = this.getWorkerSource(cb, env);
 		if (isNode) {
-			wrk = new Worker(this.options.evalPath);
-			wrk.postMessage(src);
+			try {
+				wrk = new Worker(this.options.evalPath);
+				wrk.postMessage(src);
+			} catch (e) {
+				return undefined;
+			}
 		} else {
-			if (Worker === undefined) {
+			if (typeof Worker === 'undefined') {
+				return undefined;
+			}
+
+			// Si estamos en protocolo file:// o no se permiten workers remotos, usar fallback síncrono local
+			if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
 				return undefined;
 			}
 
@@ -163,12 +172,8 @@
 					wrk = new Worker(url);
 				}
 			} catch (e) {
-				if (this.options.evalPath !== null) { // blob/url unsupported, cross-origin error
-					wrk = new Worker(this.options.evalPath);
-					wrk.postMessage(src);
-				} else {
-					throw e;
-				}
+				// En caso de restricción de seguridad o CORS en local, fallback síncrono
+				return undefined;
 			}
 		}
 
@@ -197,6 +202,10 @@
 			} else if (that.options.synchronous) {
 				setImmediate(function () {
 					try {
+						if (typeof window !== 'undefined') {
+							window.global = window.global || window;
+							window.global[that.options.envNamespace] = env;
+						}
 						that.data = cb(that.data);
 						newOp.resolve(null, that.data);
 					} catch (e) {
@@ -214,7 +223,13 @@
 	Parallel.prototype._spawnMapWorker = function (i, cb, done, env, wrk) {
 		var that = this;
 
-		if (!wrk) wrk = that._spawnWorker(cb, env);
+		if (!wrk) {
+			try {
+				wrk = that._spawnWorker(cb, env);
+			} catch (e) {
+				wrk = undefined;
+			}
+		}
 
 		if (wrk !== undefined) {
 			wrk.onmessage = function (msg) {
@@ -225,11 +240,35 @@
 				wrk.terminate();
 				done(e);
 			};
-			wrk.postMessage(that.data[i]);
+			try {
+				wrk.postMessage(that.data[i]);
+			} catch (e) {
+				wrk.terminate();
+				if (that.options.synchronous) {
+					setImmediate(function () {
+						if (typeof window !== 'undefined') {
+							window.global = window.global || window;
+							window.global[that.options.envNamespace] = env;
+						}
+						that.data[i] = cb(that.data[i]);
+						done();
+					});
+				} else {
+					done(e);
+				}
+			}
 		} else if (that.options.synchronous) {
 			setImmediate(function () {
-				that.data[i] = cb(that.data[i]);
-				done();
+				if (typeof window !== 'undefined') {
+					window.global = window.global || window;
+					window.global[that.options.envNamespace] = env;
+				}
+				try {
+					that.data[i] = cb(that.data[i]);
+					done();
+				} catch (err) {
+					done(err);
+				}
 			});
 		} else {
 			throw new Error('Workers do not exist and synchronous operation not allowed!');

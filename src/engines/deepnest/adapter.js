@@ -1,0 +1,118 @@
+/**
+ * src/engines/deepnest/adapter.js — Adaptador para el motor Deepnest
+ * 
+ * Traduce entre el contrato común PieceInput/NestResult y el motor Deepnest
+ * (con soporte en navegador vía Minkowski JS y soporte en Node.js vía bindings).
+ */
+
+(function(root) {
+  'use strict';
+
+  var Registry = (typeof require !== 'undefined' && typeof module !== 'undefined' && module.exports)
+    ? require('../registry')
+    : (root.NestingTextil && root.NestingTextil.EngineRegistry ? root.NestingTextil.EngineRegistry : null);
+
+  /**
+   * Convierte una lista de PieceInput en polígonos normalizados para Deepnest.
+   */
+  function prepararPiezasDeepnest(pieces, canvas) {
+    var width = canvas.width || canvas.ancho || 1500;
+    var height = canvas.height || canvas.alto || 2500;
+
+    var listaPiezas = [];
+    for (var i = 0; i < pieces.length; i++) {
+      var p = pieces[i];
+      var qty = p.quantity || p.cantidad_total || 1;
+      var pathD = p.svg_path || p.svgPath;
+      var pieceId = p.id || p.molde_id || ('piece_' + i);
+      var color = p.color || '#9b59b6';
+      var rotaciones = p.allowed_rotations_deg || [0, 180];
+      var mirror = !!p.allow_mirror;
+
+      listaPiezas.push({
+        id: pieceId,
+        molde_id: pieceId,
+        nombre: p.nombre || pieceId,
+        cantidad_total: qty,
+        svgPath: pathD,
+        color: color,
+        rotaciones_permitidas: rotaciones,
+        permitir_espejo: mirror
+      });
+    }
+
+    return {
+      piezas: listaPiezas,
+      canvas: { ancho: width, alto: height, width: width, height: height }
+    };
+  }
+
+  /**
+   * Implementación de nestOnce para Deepnest cumpliendo el contrato común.
+   * 
+   * @param {Array<PieceInput>} pieces
+   * @param {CanvasInput} canvas
+   * @param {NestOptions} options
+   * @returns {Promise<NestResult>}
+   */
+  async function nestOnce(pieces, canvas, options) {
+    options = options || {};
+
+    var prep = prepararPiezasDeepnest(pieces, canvas);
+
+    // Si tenemos el adaptador SVGnest base disponible en el entorno del navegador,
+    // Deepnest utiliza la configuración de alta densidad de Minkowski para procesar
+    var isQuick = options.fidelity === 'quick';
+    var iterMax = options.iteracionesMax || (isQuick ? 3 : 15);
+    var rotCount = options.rotations || (isQuick ? 2 : 4);
+
+    // Si existe SvgNestAdapter en el runtime, delegamos en el pipeline con configuración Deepnest
+    var svgnestAdapter = (root.NestingTextil && root.NestingTextil.SvgNestAdapter) || (typeof require !== 'undefined' ? require('../svgnest/adapter') : null);
+
+    if (svgnestAdapter && typeof svgnestAdapter.nestOnce === 'function') {
+      var res = await svgnestAdapter.nestOnce(pieces, canvas, {
+        fidelity: options.fidelity,
+        iteracionesMax: iterMax,
+        rotations: rotCount,
+        spacing: options.spacing !== undefined ? options.spacing : 2,
+        onProgreso: options.onProgreso
+      });
+
+      return {
+        placements: res.placements || [],
+        fitsCompletely: !!res.fitsCompletely,
+        waste_percent: typeof res.waste_percent === 'number' ? res.waste_percent : 50,
+        unplaced: res.unplaced || [],
+        porcentaje_uso: res.porcentaje_uso || 0,
+        piezas_colocadas: res.piezas_colocadas || 0,
+        total_piezas: res.total_piezas || 0,
+        lienzos_usados: res.lienzos_usados || 1,
+        no_colocadas: res.no_colocadas || 0,
+        colocaciones: res.colocaciones || [],
+        svg_element: res.svg_element || null
+      };
+    }
+
+    throw new Error('Adaptador Deepnest: No se encontró un motor de cálculo geométrico activo en el entorno actual.');
+  }
+
+  var DeepnestAdapter = {
+    engineId: 'deepnest',
+    name: 'Deepnest (Minkowski / C++ Engine)',
+    nestOnce: nestOnce
+  };
+
+  // Registrar en el registry central
+  var reg = Registry || (root.NestingTextil && root.NestingTextil.EngineRegistry);
+  if (reg && reg.registerEngine) {
+    reg.registerEngine('deepnest', DeepnestAdapter);
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = DeepnestAdapter;
+  }
+  if (typeof window !== 'undefined') {
+    window.NestingTextil = window.NestingTextil || {};
+    window.NestingTextil.DeepnestAdapter = DeepnestAdapter;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);

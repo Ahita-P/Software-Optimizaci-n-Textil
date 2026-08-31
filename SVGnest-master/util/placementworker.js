@@ -58,7 +58,8 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 	// happens inside a webworker
 	this.placePaths = function(paths){
 
-		var self = global.env.self;
+		var envObj = (typeof global !== 'undefined' && global.env) ? global.env : (typeof window !== 'undefined' && window.global && window.global.env ? window.global.env : (typeof window !== 'undefined' && window.env ? window.env : {}));
+		var self = envObj.self || this;
 
 		if(!self.binPolygon){
 			return null;
