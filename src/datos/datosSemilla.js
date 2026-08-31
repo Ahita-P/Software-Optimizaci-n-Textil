@@ -129,7 +129,7 @@ NestingTextil.datosSemilla = {
 
     'Gorro': {
       nombre: 'Gorro de Invierno / Beanie',
-      prioridad: 1,
+      prioridad: 2,
       descripcion: 'Gorro de invierno (1 Delantero + 1 Trasero + 1 Diadema)',
       moldes: [
         {

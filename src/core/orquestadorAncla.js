@@ -499,4 +499,206 @@ NestingTextil.calcularPlantillasAncla = function(params) {
   });
 };
 
+/**
+ * 2da Etapa: Búsqueda Automática de Capacidad de Relleno (Prioridad 2)
+ * 
+ * Determina de forma 100% autónoma cuántos sets completos del producto de Prioridad 2
+ * caben en los espacios disponibles de cada plantilla (estándar y residual),
+ * respetando el criterio de parada de búsqueda y la regla del 30%.
+ * 
+ * Si hubo corte ≥30%, el espacio de relleno se restringe estrictamente antes
+ * de la línea de corte (la tela devuelta al rollo no se rellena).
+ * 
+ * @param {Object} params
+ * @param {Array} params.plantillas - Plantillas generadas por el ancla
+ * @param {string} params.productoAnclaId - ID del producto ancla
+ * @param {Array} params.moldesAncla - Moldes del producto ancla
+ * @param {string} params.productoRellenoId - ID del producto de relleno (Prioridad 2)
+ * @param {Array} params.moldesRelleno - Moldes del producto de relleno
+ * @param {Object} params.canvas - Dimensiones del lienzo
+ * @param {Object} params.motor - Motor de nesting
+ * @param {Object} params.config - Configuración del motor (incluye criterio de parada)
+ * @param {Function} params.onLog - Función de logging
+ * @returns {Promise<Object>} Resultado del relleno con layouts combinados por plantilla
+ */
+NestingTextil.ejecutarEtapaRelleno = function(params) {
+  var plantillas = params.plantillas || [];
+  var productoAnclaId = params.productoAnclaId;
+  var moldesAncla = params.moldesAncla || [];
+  var productoRellenoId = params.productoRellenoId;
+  var moldesRelleno = params.moldesRelleno || [];
+  var canvas = params.canvas;
+  var motor = params.motor;
+  var config = params.config || {};
+  var onLog = params.onLog || function() {};
+
+  if (!productoRellenoId || moldesRelleno.length === 0 || plantillas.length === 0) {
+    return Promise.resolve({
+      producto_relleno_id: null,
+      total_unidades_colocadas: 0,
+      detalle_por_plantilla: [],
+      mensaje: 'No se definió producto de relleno de Prioridad 2.'
+    });
+  }
+
+  onLog('───────────────────────────────────────────────────────');
+  onLog('🔲 2DA ETAPA: Búsqueda Automática de Capacidad de Relleno para "' + productoRellenoId + '"');
+
+  var iteracionesMotor = config.iteracionesMaxRelleno || config.iteracionesMax || 3;
+  var maxPruebasCapacidad = config.maxSearchIterationsRelleno || 5; // Criterio de parada
+
+  function crearPiezasAncla(numSets) {
+    var piezas = [];
+    for (var i = 0; i < moldesAncla.length; i++) {
+      var m = moldesAncla[i];
+      piezas.push({
+        molde_id: m.molde_id || m.id,
+        nombre: m.nombre || m.id,
+        cantidad_total: numSets * (m.qty_per_unit || 1),
+        qty_per_unit: m.qty_per_unit || 1,
+        svgPath: m.svgPath || null,
+        poligono: m.poligono || null,
+        color: m.color || '#3498db',
+        rotaciones_permitidas: m.rotaciones_permitidas || [0, 180],
+        permitir_espejo: !!m.permitir_espejo
+      });
+    }
+    return piezas;
+  }
+
+  function crearPiezasRelleno(numSets) {
+    var rotacionesConfig = (config && config.rotacionesRelleno === 2) ? [0, 180] : [0, 90, 180, 270];
+    var piezas = [];
+    for (var i = 0; i < moldesRelleno.length; i++) {
+      var m = moldesRelleno[i];
+      var rots = (config && config.rotacionesRelleno === 2) ? (m.rotaciones_permitidas || [0, 180]) : [0, 90, 180, 270];
+      piezas.push({
+        molde_id: m.molde_id || m.id,
+        nombre: m.nombre || m.id,
+        cantidad_total: numSets * (m.qty_per_unit || 1),
+        qty_per_unit: m.qty_per_unit || 1,
+        svgPath: m.svgPath || null,
+        poligono: m.poligono || null,
+        color: m.color || '#e67e22',
+        rotaciones_permitidas: rots,
+        permitir_espejo: (m.permitir_espejo !== undefined) ? m.permitir_espejo : true
+      });
+    }
+    return piezas;
+  }
+
+  return new Promise(function(resolve) {
+    var pIdx = 0;
+    var totalGlobalRelleno = 0;
+    var detallePorPlantilla = [];
+
+    function procesarSiguientePlantilla() {
+      if (pIdx >= plantillas.length) {
+        onLog('  🏁 Búsqueda de relleno completada: ' + totalGlobalRelleno + ' unidades totales de "' + productoRellenoId + '" colocadas.');
+        resolve({
+          producto_relleno_id: productoRellenoId,
+          total_unidades_colocadas: totalGlobalRelleno,
+          detalle_por_plantilla: detallePorPlantilla
+        });
+        return;
+      }
+
+      var pl = plantillas[pIdx];
+      pIdx++;
+
+      var setsAncla = pl.unidades_por_plantilla || 1;
+      var reps = pl.repeticiones || 1;
+      var evalFranja = pl.evaluacion_franja || {};
+
+      // Definir el lienzo efectivo para el relleno
+      var canvasEfectivo = {
+        ancho: canvas.ancho,
+        alto: canvas.alto
+      };
+
+      // Si hubo corte >= 30%, el espacio de relleno no puede superar la línea vertical de corte
+      if (evalFranja.corte_30 && evalFranja.punto_corte_mm > 0) {
+        canvasEfectivo.ancho = evalFranja.punto_corte_mm;
+        onLog('  • [' + pl.template_id + ']: Espacio de relleno delimitado hasta X = ' + evalFranja.punto_corte_mm + ' mm (corte vertical 30%).');
+      } else {
+        onLog('  • [' + pl.template_id + ']: Espacio completo disponible para relleno (' + setsAncla + ' ' + productoAnclaId + 's de ancla).');
+      }
+
+      // Búsqueda adaptativa de capacidad de relleno K
+      var piezasBaseAncla = crearPiezasAncla(setsAncla);
+      var mejorK = 0;
+      var mejorLayoutCombinado = null;
+      var pruebas = 0;
+
+      function probarK(kCandidato) {
+        pruebas++;
+        if (pruebas > maxPruebasCapacidad) {
+          finalizarPlantilla(mejorK, mejorLayoutCombinado);
+          return;
+        }
+
+        var piezasRellenoK = crearPiezasRelleno(kCandidato);
+        var piezasCombinadas = piezasBaseAncla.concat(piezasRellenoK);
+
+        onLog('    • Probando ' + kCandidato + ' sets de "' + productoRellenoId + '" (con ' + ((config && config.rotacionesRelleno === 2) ? '2' : '4') + ' rotaciones) en [' + pl.template_id + ']...');
+
+        var numRot = (config && config.rotacionesRelleno === 2) ? 2 : 4;
+        var iters = Math.max(8, iteracionesMotor);
+        motor.nestear(piezasCombinadas, canvasEfectivo, {
+          iteracionesMax: iters,
+          rotations: numRot,
+          fidelity: 'high'
+        })
+          .then(function(resComb) {
+            if (resComb.fitsCompletely) {
+              onLog('      ✓ ' + kCandidato + ' sets sí caben en los huecos libres.');
+              mejorK = kCandidato;
+              mejorLayoutCombinado = resComb;
+              // Probar siguiente cantidad mayor
+              probarK(kCandidato + 1);
+            } else {
+              onLog('      ✗ ' + kCandidato + ' sets no caben. Capacidad máxima confirmada: ' + mejorK + ' sets.');
+              finalizarPlantilla(mejorK, mejorLayoutCombinado);
+            }
+          })
+          .catch(function() {
+            finalizarPlantilla(mejorK, mejorLayoutCombinado);
+          });
+      }
+
+      function finalizarPlantilla(kFinal, layoutFinal) {
+        var totalPlPrendas = kFinal * reps;
+        totalGlobalRelleno += totalPlPrendas;
+
+        pl.resultado_relleno = {
+          producto_id: productoRellenoId,
+          unidades_colocadas_por_lienzo: kFinal,
+          total_unidades_producidas: totalPlPrendas,
+          resultado_combinado: layoutFinal
+        };
+
+        detallePorPlantilla.push({
+          template_id: pl.template_id,
+          unidades_por_lienzo: kFinal,
+          total_producidas: totalPlPrendas
+        });
+
+        if (kFinal > 0) {
+          onLog('  ✨ [' + pl.template_id + ']: Capacidad de relleno = ' + kFinal + ' ' + productoRellenoId + 's por lienzo (×' + reps + ' lienzos = ' + totalPlPrendas + ' prendas).');
+        } else {
+          onLog('  ℹ️ [' + pl.template_id + ']: No cabe ninguna unidad de relleno en los huecos disponibles.');
+        }
+
+        procesarSiguientePlantilla();
+      }
+
+      // Iniciar prueba con K = 1
+      probarK(1);
+    }
+
+    procesarSiguientePlantilla();
+  });
+};
+
 window.NestingTextil = NestingTextil;
+

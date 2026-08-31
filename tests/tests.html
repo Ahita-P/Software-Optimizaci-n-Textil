@@ -451,7 +451,7 @@
 
       assert(!!rPrincipal.residuos_merma && typeof rPrincipal.residuos_merma.peso_kg === 'number', '8.10 Contiene bloque detallado de merma real con masa en kg');
       assert(Array.isArray(rPrincipal.desglose_plantillas) && rPrincipal.desglose_plantillas.length === 2, '8.11 Genera desglose individual para cada plantilla');
-      assert(rPrincipal.desglose_plantillas[1].franja_recuperable.existe === true, '8.11 Identifica franja recuperable en plantilla residual');
+      assert(rPrincipal.desglose_plantillas[1].evaluacion_franja !== undefined, '8.11 Cada plantilla tiene evaluacion_franja (regla del 30%)');
 
       // Alerta crítica al superar el 100% de longitud
       var sheetsExceso = [
@@ -470,6 +470,113 @@
       })[0];
       assert(repExceso.porcentaje_consumo_rollo > 100, '8.9 Detecta consumo superior al 100% del rollo');
       assert(repExceso.advertencia_rollo && repExceso.advertencia_rollo.indexOf('supera la longitud total del rollo') >= 0, '8.10 Muestra aviso explícito de rollo insuficiente sin bloquear la ejecución');
+
+      // ═══ TEST 9: Regla del 30% — Franja ≥30% devuelve al rollo ═══
+      log('\n═══ TEST 9: Regla del 30% — Evaluación de Franja ═══');
+      
+      // Caso: Franja grande (≥30%) — debe devolver al rollo
+      var sheetFranjaGrande = {
+        canvas: { ancho: 1500, alto: 2500 },
+        resultado: { porcentaje_uso: 0.40 } // 40% usado → 60% sobrante
+      };
+      var evalGrande = NestingTextil.evaluarFranja30Porciento(sheetFranjaGrande, 1500);
+      assert(evalGrande.corte_30 === true, '9.1 Franja ≥30% detecta corte_30 = true');
+      assert(evalGrande.punto_corte_mm !== null && evalGrande.punto_corte_mm > 0, '9.2 Define punto de corte cuando franja ≥30%');
+      assert(evalGrande.area_devuelta_m2 > 0, '9.3 Calcula area_devuelta_m2 > 0 para franja ≥30%');
+      assert(evalGrande.area_espacio_relleno_franja_m2 === 0, '9.4 No ofrece espacio de relleno en franja ≥30%');
+      assert(evalGrande.espacio_relleno_incluye_franja === false, '9.5 espacio_relleno_incluye_franja = false para franja ≥30%');
+
+      // Caso: Franja pequeña (<30%) — debe quedar como espacio relleno
+      var sheetFranjaPequena = {
+        canvas: { ancho: 1500, alto: 2500 },
+        resultado: { porcentaje_uso: 0.85 } // 85% usado → 15% sobrante
+      };
+      var evalPequena = NestingTextil.evaluarFranja30Porciento(sheetFranjaPequena, 1500);
+      assert(evalPequena.corte_30 === false, '9.6 Franja <30% no produce corte (corte_30 = false)');
+      assert(evalPequena.punto_corte_mm === null, '9.7 No define punto de corte para franja <30%');
+      assert(evalPequena.area_devuelta_m2 === 0, '9.8 area_devuelta_m2 = 0 para franja <30%');
+      assert(evalPequena.area_espacio_relleno_franja_m2 > 0, '9.9 Ofrece espacio de relleno en franja <30%');
+      assert(evalPequena.espacio_relleno_incluye_franja === true, '9.10 espacio_relleno_incluye_franja = true para franja <30%');
+
+      // ═══ TEST 10: Metadatos de 3 Escenarios ═══
+      log('\n═══ TEST 10: Estructura de Metadatos de 3 Escenarios ═══');
+      var evalParaEsc = NestingTextil.evaluarFranja30Porciento(sheetFranjaGrande, 1500);
+      var metaEsc = NestingTextil.generarMetadatosEscenarios(sheetFranjaGrande, evalParaEsc, null);
+      
+      assert(metaEsc.escenario_1_bruto !== undefined, '10.1 Genera metadatos para Escenario 1 (Bruto)');
+      assert(metaEsc.escenario_1_bruto.piezas_ancla === true, '10.2 Escenario 1 incluye piezas del ancla');
+      assert(metaEsc.escenario_1_bruto.piezas_relleno === false, '10.3 Escenario 1 no incluye piezas de relleno');
+      
+      assert(metaEsc.escenario_2_analisis !== undefined, '10.4 Genera metadatos para Escenario 2 (Análisis)');
+      assert(metaEsc.escenario_2_analisis.linea_corte_roja === true, '10.5 Escenario 2 muestra línea roja cuando hay corte ≥30%');
+      assert(metaEsc.escenario_2_analisis.sombreado_amarillo === true, '10.6 Escenario 2 incluye sombreado amarillo');
+      assert(metaEsc.escenario_2_analisis.zona_sombreado === 'solo_huecos_internos', '10.7 Con corte ≥30%, el sombreado solo cubre huecos internos (NO la zona devuelta)');
+      
+      assert(metaEsc.escenario_3_final !== undefined, '10.8 Genera metadatos para Escenario 3 (Final)');
+      assert(metaEsc.escenario_3_final.piezas_relleno === false, '10.9 Escenario 3 sin relleno cuando resultado es null');
+
+      // Verificar sin corte 30% (franja <30%)
+      var evalSinCorte = NestingTextil.evaluarFranja30Porciento(sheetFranjaPequena, 1500);
+      var metaSinCorte = NestingTextil.generarMetadatosEscenarios(sheetFranjaPequena, evalSinCorte, null);
+      assert(metaSinCorte.escenario_2_analisis.linea_corte_roja === false, '10.10 Escenario 2 SIN línea roja cuando franja <30%');
+      assert(metaSinCorte.escenario_2_analisis.zona_sombreado === 'huecos_internos_y_franja', '10.11 Con franja <30%, el sombreado incluye huecos + franja');
+
+      // ═══ TEST 11: Reporte con regla del 30% integrada ═══
+      log('\n═══ TEST 11: Reporte de Materiales con Regla del 30% ═══');
+      var sheetsRegla30 = [
+        {
+          fabric_id: 'principal',
+          template_id: 'Plantilla_Test_30',
+          repeticiones: 1,
+          canvas: { ancho: 1500, alto: 2500 },
+          resultado: { porcentaje_uso: 0.35 } // 35% uso → franja sobrante ~65% → corte ≥30%
+        }
+      ];
+      var rep30 = NestingTextil.generarReporteMateriales({
+        sheets: sheetsRegla30,
+        materialCatalog: catTest,
+        fabricsConfig: fabricsMock
+      })[0];
+      assert(rep30.devuelto_al_rollo !== undefined, '11.1 Reporte incluye bloque devuelto_al_rollo');
+      assert(rep30.devuelto_al_rollo.area_m2 > 0, '11.2 area devuelta al rollo > 0 para franja ≥30%');
+      assert(rep30.desglose_plantillas[0].evaluacion_franja !== undefined, '11.3 Cada plantilla tiene evaluación_franja');
+      assert(rep30.desglose_plantillas[0].evaluacion_franja.corte_30 === true, '11.4 evaluacion_franja.corte_30 = true para esta plantilla');
+      assert(rep30.desglose_plantillas[0].escenarios !== undefined, '11.5 Cada plantilla tiene metadatos de escenarios');
+      assert(rep30.desglose_plantillas[0].escenarios.escenario_1_bruto !== undefined, '11.6 Tiene escenario_1_bruto');
+
+      // ═══ TEST 12: Generación de SVGs Nativos de Escenarios ═══
+      log('\n═══ TEST 12: Generación de SVGs Nativos (construirSvgEscenario) ═══');
+      var sheetSvgTest = {
+        template_id: 'Plantilla_Svg_Test',
+        canvas: { ancho: 1500, alto: 2500 },
+        resultado: {
+          porcentaje_uso: 0.35,
+          svg_element: document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        },
+        evaluacion_franja: {
+          corte_30: true,
+          punto_corte_mm: 1000,
+          franja_pct: 60.0,
+          area_devuelta_m2: 2.25
+        }
+      };
+
+      var svg1 = NestingTextil.construirSvgEscenario(sheetSvgTest, 1, null);
+      assert(svg1 !== null && svg1.tagName.toLowerCase() === 'svg', '12.1 Escenario 1 genera un elemento SVG nativo');
+      assert(svg1.getAttribute('viewBox') === '0 0 1500 2500', '12.2 Escenario 1 tiene viewBox correcto (0 0 1500 2500)');
+
+      var svg2 = NestingTextil.construirSvgEscenario(sheetSvgTest, 2, null);
+      assert(svg2 !== null, '12.3 Escenario 2 genera un elemento SVG nativo');
+      var rectAmarillo = svg2.querySelector('#espacio_relleno_amarillo');
+      assert(rectAmarillo !== null, '12.4 Escenario 2 contiene rect nativo de fondo amarillo (#espacio_relleno_amarillo)');
+      assert(rectAmarillo.getAttribute('width') === '1000', '12.5 El fondo amarillo cubre horizontalmente hasta el punto de corte (X=1000 mm)');
+      var lineaCorte = svg2.querySelector('#linea_corte_30');
+      assert(lineaCorte !== null, '12.6 Escenario 2 contiene línea roja nativa de corte (#linea_corte_30)');
+      assert(lineaCorte.getAttribute('x1') === '1000' && lineaCorte.getAttribute('x2') === '1000', '12.7 La línea roja es vertical en la coordenada exacta X=1000 mm');
+
+      var svg3 = NestingTextil.construirSvgEscenario(sheetSvgTest, 3, null);
+      assert(svg3 !== null, '12.8 Escenario 3 genera un elemento SVG nativo');
+      assert(svg3.querySelector('#linea_corte_30') !== null, '12.9 Escenario 3 mantiene la línea roja de corte');
 
       // ═══ Actualizar resumen final ═══
       var resumenDiv = document.createElement('div');

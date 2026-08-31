@@ -98,15 +98,17 @@ NestingTextil.crearMotorNesting = function(opciones) {
     }
 
     var engineId = opcionesNesteo.engine || opciones.engine || 'svgnest';
+    var rotCount = (opcionesNesteo.rotations !== undefined) ? opcionesNesteo.rotations : ((opcionesNesteo.configSvgNest && opcionesNesteo.configSvgNest.rotations) || configBase.rotations);
+    var iterMax = opcionesNesteo.iteracionesMax || iteracionesMaxDefault;
 
     if (NestingTextil.nestOnce) {
       invocacionesReales++;
       var opts = {
         engine: engineId,
         fidelity: opcionesNesteo.fidelity || 'quick',
-        iteracionesMax: opcionesNesteo.iteracionesMax || iteracionesMaxDefault,
+        iteracionesMax: iterMax,
         spacing: opcionesNesteo.spacing !== undefined ? opcionesNesteo.spacing : configBase.spacing,
-        rotations: (opcionesNesteo.configSvgNest && opcionesNesteo.configSvgNest.rotations) || configBase.rotations,
+        rotations: rotCount,
         onProgreso: opcionesNesteo.onProgreso
       };
 
@@ -118,8 +120,6 @@ NestingTextil.crearMotorNesting = function(opciones) {
           return res;
         });
     }
-
-    var iterMax = opcionesNesteo.iteracionesMax || iteracionesMaxDefault;
 
     return new Promise(function(resolve, reject) {
 
@@ -150,6 +150,9 @@ NestingTextil.crearMotorNesting = function(opciones) {
             configActual[o] = opcionesNesteo.configSvgNest[o];
           }
         }
+      }
+      if (opcionesNesteo.rotations !== undefined) {
+        configActual.rotations = opcionesNesteo.rotations;
       }
       if (opcionesNesteo.spacing !== undefined) {
         configActual.spacing = opcionesNesteo.spacing;

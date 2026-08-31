@@ -87,38 +87,43 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
               var tot = rep.total_cortado;
               var util = rep.material_util;
               var res = rep.residuos_merma;
+              var dev = rep.devuelto_al_rollo;
               var rollo = rep.estado_rollo;
 
               log('🧵 TELA: "' + rep.fabric_id + '" | MATERIAL: ' + rep.material_nombre + ' (Ancho: ' + rep.ancho_rollo_mm + ' mm, Densidad: ' + rep.densidad_kg_m2 + ' kg/m², $' + rep.precio_por_m2 + '/m²)');
-              log('  📦 1. BALANCE TOTAL CORTADO (100%):');
+              log('  📦 1. BALANCE TOTAL CORTADO NETO (100%):');
               log('     • Metros lineales: ' + tot.longitud_m + ' m | Área: ' + tot.area_m2 + ' m² | Masa: ' + tot.peso_kg + ' kg | Costo: $' + tot.costo_usd + ' USD');
               
-              log('  🟢 2. MATERIAL ÚTIL Y APROVECHABLE:');
+              log('  🟢 2. MATERIAL ÚTIL (Prendas Efectivas):');
               log('     • Prendas Efectivas: ' + util.prendas_efectivas.porcentaje + '% del total (' + util.prendas_efectivas.longitud_m + ' m | ' + util.prendas_efectivas.area_m2 + ' m² | ' + util.prendas_efectivas.peso_kg + ' kg | $' + util.prendas_efectivas.costo_usd + ' USD)');
-              if (util.remanente_recuperado.area_m2 > 0) {
-                log('     • ✨ Franja Recta Recuperable: ' + util.remanente_recuperado.porcentaje + '% (' + util.remanente_recuperado.longitud_m + ' m | ' + util.remanente_recuperado.area_m2 + ' m² | ' + util.remanente_recuperado.peso_kg + ' kg | Valor: $' + util.remanente_recuperado.costo_usd + ' USD)');
-              } else {
-                log('     • Franja Recta Recuperable: 0% (0 m | 0 m² | 0 kg)');
-              }
-              log('     👉 SUBTOTAL APROVECHABLE TOTAL: ' + util.subtotal_aprovechable.porcentaje + '% (' + util.subtotal_aprovechable.longitud_m + ' m | ' + util.subtotal_aprovechable.area_m2 + ' m² | ' + util.subtotal_aprovechable.peso_kg + ' kg | $' + util.subtotal_aprovechable.costo_usd + ' USD)');
 
               log('  🔴 3. RESIDUOS Y MERMA REAL (No recuperable):');
               log('     • Merma Irregular: ' + res.porcentaje + '% (' + res.longitud_m + ' m | ' + res.area_m2 + ' m² | ' + res.peso_kg + ' kg | Costo Merma: $' + res.costo_usd + ' USD)');
 
-              log('  📜 4. DESGLOSE POR PLANTILLA DE CORTE:');
+              if (dev && dev.area_m2 > 0) {
+                log('  ♻️ 4. MATERIAL DEVUELTO AL ROLLO (Regla del 30%):');
+                log('     • Área devuelta: ' + dev.area_m2 + ' m² (' + dev.longitud_m + ' m) | Masa: ' + dev.peso_kg + ' kg | Valor NO cobrado: $' + dev.valor_no_cobrado_usd + ' USD');
+              }
+
+              log('  📜 5. DESGLOSE POR PLANTILLA DE CORTE:');
               if (rep.desglose_plantillas) {
                 for (var dp = 0; dp < rep.desglose_plantillas.length; dp++) {
                   var pInfo = rep.desglose_plantillas[dp];
                   log('     • [' + pInfo.template_id + ' × ' + pInfo.repeticiones_fisicas + ' lienzos]: ' + pInfo.total_prendas_producidas + ' prendas | ' + pInfo.longitud_consumida_m + ' m | ' + pInfo.area_total_m2 + ' m² | ' + pInfo.peso_total_kg + ' kg ($' + pInfo.costo_total_usd + ')');
                   log('       - Útil en prendas: ' + pInfo.piezas_utiles.porcentaje + '% (' + pInfo.piezas_utiles.peso_kg + ' kg)');
-                  if (pInfo.franja_recuperable.existe) {
-                    log('       - Franja limpia recuperable: ' + pInfo.franja_recuperable.porcentaje + '% (' + pInfo.franja_recuperable.dimensiones + ', ' + pInfo.franja_recuperable.peso_kg + ' kg)');
+                  if (pInfo.evaluacion_franja) {
+                    var ef = pInfo.evaluacion_franja;
+                    if (ef.corte_30) {
+                      log('       - ✂️ Corte al 30%: Franja ' + ef.franja_pct + '% devuelta al rollo (' + ef.area_devuelta_m2 + ' m², ' + ef.area_devuelta_kg + ' kg)');
+                    } else if (ef.espacio_relleno_incluye_franja) {
+                      log('       - 🟡 Franja sobrante ' + ef.franja_pct + '% (<30%): Espacio para relleno (' + ef.espacio_relleno_franja_m2 + ' m²)');
+                    }
                   }
                   log('       - Merma real: ' + pInfo.merma_real.porcentaje + '% (' + pInfo.merma_real.peso_kg + ' kg) | Eficiencia Neta: ' + pInfo.eficiencia_neta_pct + '%');
                 }
               }
 
-              log('  📦 5. CONTROL DE INVENTARIO DE ROLLO:');
+              log('  📦 6. CONTROL DE INVENTARIO DE ROLLO:');
               log('     • Metraje consumido: ' + rollo.longitud_consumida_m + ' m de ' + rollo.longitud_total_rollo_m + ' m (' + rollo.porcentaje_consumo + '%)');
               log('     • Metraje remanente en rollo: ' + rollo.longitud_remanente_rollo_m + ' m (' + rollo.porcentaje_remanente + '%)');
               if (rollo.advertencia) {
@@ -197,6 +202,7 @@ function procesarGrupoTela(grupo, entrada, motor, log) {
 
     var cache = NestingTextil.crearCacheLayouts();
 
+    // ═══ 1RA ETAPA: Resolver el ancla ═══
     NestingTextil.calcularPlantillasAncla({
       productoId: productoAncla,
       cantidadTotal: cantidadUnidades,
@@ -209,13 +215,102 @@ function procesarGrupoTela(grupo, entrada, motor, log) {
       onProgreso: log
     })
     .then(function(resultadoAncla) {
-      resolve({
-        fabric_id: grupo.fabric_id,
-        canvas: grupo.canvas,
-        capacidad_maxima_lienzo: resultadoAncla.capacidad_maxima_lienzo,
-        plantillas: resultadoAncla.plantillas,
-        piezas_no_colocadas: []
-      });
+
+      // ═══ EVALUACIÓN REGLA DEL 30% POR PLANTILLA ═══
+      var anchoRolloMm = grupo.canvas.ancho || 1500;
+      for (var p = 0; p < resultadoAncla.plantillas.length; p++) {
+        var pl = resultadoAncla.plantillas[p];
+        // Construir un objeto sheet compatible para evaluarFranja30Porciento
+        var sheetParaEval = {
+          canvas: grupo.canvas,
+          resultado: pl.resultado
+        };
+        var evalFranja = NestingTextil.evaluarFranja30Porciento(sheetParaEval, anchoRolloMm);
+        pl.evaluacion_franja = evalFranja;
+
+        if (evalFranja.corte_30) {
+          log('  ✂️ [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% (≥30%) → Corte recto en ' + evalFranja.punto_corte_mm + ' mm. Tela devuelta al rollo sin costo.');
+        } else if (evalFranja.franja_sobrante_mm > 10) {
+          log('  🟡 [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% (<30%) → Disponible para relleno.');
+        }
+      }
+
+      // ═══ 2DA ETAPA: Búsqueda Automática de Relleno (Prioridad 2) ═══
+      var prodRellenoId = null;
+      var defRelleno = null;
+
+      if (entrada.productoRelleno && entrada.productoRelleno.producto) {
+        prodRellenoId = entrada.productoRelleno.producto;
+        defRelleno = entrada.definicionesProductos[prodRellenoId];
+      } else {
+        // Buscar automáticamente producto de Prioridad 2 en las definiciones
+        for (var pKey in entrada.definicionesProductos) {
+          if (entrada.definicionesProductos.hasOwnProperty(pKey) && pKey !== productoAncla) {
+            var cand = entrada.definicionesProductos[pKey];
+            if (cand.prioridad === 2 || cand.prioridad === '2') {
+              prodRellenoId = pKey;
+              defRelleno = cand;
+              break;
+            }
+          }
+        }
+      }
+
+      if (defRelleno && prodRellenoId) {
+        var moldesRellenoCompletos = [];
+        if (defRelleno.moldes) {
+          for (var mr = 0; mr < defRelleno.moldes.length; mr++) {
+            var dmr = defRelleno.moldes[mr];
+            if (dmr.fabric_id === grupo.fabric_id || !dmr.fabric_id || dmr.fabric_id === 'principal') {
+              moldesRellenoCompletos.push(dmr);
+            }
+          }
+        }
+
+        NestingTextil.ejecutarEtapaRelleno({
+          plantillas: resultadoAncla.plantillas,
+          productoAnclaId: productoAncla,
+          moldesAncla: moldesCompletos,
+          productoRellenoId: prodRellenoId,
+          moldesRelleno: moldesRellenoCompletos,
+          canvas: grupo.canvas,
+          motor: motor,
+          config: entrada.config || {},
+          onLog: log
+        })
+        .then(function(resultadoRelleno) {
+          finalizarGrupo(resultadoAncla, resultadoRelleno);
+        })
+        .catch(function(err) {
+          log('  ⚠️ Error en 2da etapa de relleno: ' + err.message);
+          finalizarGrupo(resultadoAncla, null);
+        });
+      } else {
+        log('  ℹ️ No se definió producto de relleno de Prioridad 2 para esta tela.');
+        finalizarGrupo(resultadoAncla, null);
+      }
+
+      function finalizarGrupo(resAncla, resRelleno) {
+        // Generar los 3 SVGs nativos para cada plantilla
+        for (var k = 0; k < resAncla.plantillas.length; k++) {
+          var pItem = resAncla.plantillas[k];
+          pItem.canvas = grupo.canvas;
+          if (NestingTextil.construirSvgEscenario) {
+            pItem.escenario_1_svg = NestingTextil.construirSvgEscenario(pItem, 1, null);
+            pItem.escenario_2_svg = NestingTextil.construirSvgEscenario(pItem, 2, null);
+            pItem.escenario_3_svg = NestingTextil.construirSvgEscenario(pItem, 3, pItem.resultado_relleno || resRelleno);
+          }
+        }
+
+        resolve({
+          fabric_id: grupo.fabric_id,
+          canvas: grupo.canvas,
+          capacidad_maxima_lienzo: resAncla.capacidad_maxima_lienzo,
+          plantillas: resAncla.plantillas,
+          resultado_relleno: resRelleno,
+          piezas_no_colocadas: []
+        });
+      }
     })
     .catch(reject);
   });

@@ -82,8 +82,22 @@
     .plantilla-body { display: grid; grid-template-columns: 280px 1fr; gap: 16px; padding: 16px; }
     @media (max-width: 700px) { .plantilla-body { grid-template-columns: 1fr; } }
     .plantilla-info { font-size: 13px; line-height: 1.8; color: #cbd5e1; }
-    .plantilla-svg-box { background: #ffffff; border-radius: 6px; padding: 8px; display: flex; justify-content: center; align-items: center; min-height: 220px; overflow: auto; }
+    .plantilla-svg-box { background: #ffffff; border-radius: 6px; padding: 8px; display: flex; justify-content: center; align-items: center; min-height: 220px; overflow: auto; position: relative; }
     .plantilla-svg-box svg { max-width: 100%; max-height: 260px; height: auto; }
+
+    /* Visor de 3 Escenarios */
+    .escenarios-nav { display: flex; gap: 0; margin-bottom: 0; border-bottom: 2px solid #334155; }
+    .escenario-tab { flex: 1; padding: 8px 10px; text-align: center; font-size: 12px; font-weight: 600; cursor: pointer; background: #0f172a; color: #64748b; border: 1px solid #334155; border-bottom: none; transition: all 0.15s; }
+    .escenario-tab:first-child { border-radius: 6px 0 0 0; }
+    .escenario-tab:last-child { border-radius: 0 6px 0 0; }
+    .escenario-tab.activo { background: #1e293b; color: #38bdf8; border-bottom: 2px solid #38bdf8; }
+    .escenario-tab:hover:not(.activo) { background: #1e293b80; color: #94a3b8; }
+    .escenario-panel { display: none; padding: 12px; background: #0f172a; border: 1px solid #334155; border-top: none; border-radius: 0 0 6px 6px; }
+    .escenario-panel.activo { display: block; }
+    .linea-corte-30 { position: absolute; border-left: 3px dashed #ef4444; height: 100%; z-index: 10; pointer-events: none; }
+    .zona-devuelta { position: absolute; background: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(239,68,68,0.08) 5px, rgba(239,68,68,0.08) 10px); height: 100%; z-index: 5; pointer-events: none; }
+    .zona-relleno { position: absolute; background: rgba(250, 204, 21, 0.15); height: 100%; z-index: 5; pointer-events: none; }
+    .escenario-info { font-size: 11px; color: #94a3b8; margin-top: 6px; padding: 4px 8px; background: #1e293b; border-radius: 4px; }
   </style>
 </head>
 <body>
@@ -156,7 +170,33 @@
         </select>
       </div>
 
-      <button class="principal" id="btnEjecutar">▶️ Ejecutar Nesting Textil</button>
+      <h2 style="margin-top: 16px;">🔲 3. Producto de Relleno (2da Etapa — Prioridad 2)</h2>
+      <label>Producto de Relleno:</label>
+      <select id="selProductoRelleno">
+        <option value="Gorro" selected>Gorro de Invierno (Prioridad 2)</option>
+        <option value="Short">Short Deportivo</option>
+        <option value="Polo">Polo Clásico</option>
+        <option value="">(Ninguno — Desactivar 2da etapa)</option>
+      </select>
+      <div class="grid-2" style="margin-top: 8px;">
+        <div>
+          <label>Criterio de Parada Relleno:</label>
+          <select id="selIteracionesRelleno">
+            <option value="3" selected>3 Pruebas (Rápido)</option>
+            <option value="5">5 Pruebas (Equilibrado)</option>
+            <option value="8">8 Pruebas (Búsqueda Profunda)</option>
+          </select>
+        </div>
+        <div>
+          <label>Rotaciones Relleno:</label>
+          <select id="selRotacionesRelleno">
+            <option value="4" selected>4 (0°, 90°, 180°, 270°)</option>
+            <option value="2">2 (0°, 180° — Hilo textil)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="principal" id="btnEjecutar" style="margin-top: 12px;">▶️ Ejecutar Nesting Textil</button>
       <button class="secundario" id="btnDetener" style="display:none;">⏹ Detener</button>
 
       <div id="estadoBox" class="estado-box estado-esperando">
@@ -196,7 +236,7 @@
         </div>
         <div class="stat-card">
           <div class="valor" id="statFranjaRecuperada" style="color:#f59e0b;">-</div>
-          <div class="etiqueta">Franja Recuperada</div>
+          <div class="etiqueta">Regla del 30%</div>
         </div>
       </div>
 
@@ -331,6 +371,14 @@
         }
       });
 
+      // Configurar producto de relleno (2da etapa)
+      var rellenoSel = document.getElementById('selProductoRelleno').value;
+      var maxSearchRelleno = parseInt(document.getElementById('selIteracionesRelleno').value) || 3;
+      var productoRelleno = null;
+      if (rellenoSel && rellenoSel !== prodKey) {
+        productoRelleno = { producto: rellenoSel };
+      }
+
       var entrada = {
         definicionesProductos: NestingTextil.datosSemilla.definicionesProductos,
         materialCatalog: NestingTextil.datosSemilla.materialCatalog,
@@ -338,14 +386,18 @@
         telas: {
           'principal': { material_id: matSel, largo_lienzo: alto, ancho: ancho, alto: alto }
         },
+        productoRelleno: productoRelleno,
         umbral_desperdicio: 10,
         config: {
           engine: motorSel,
           factorEmpaquetado: 0.70,
           maxSearchIterations: 10,
+          maxSearchIterationsRelleno: maxSearchRelleno,
           rotations: rotaciones,
+          rotacionesRelleno: parseInt(document.getElementById('selRotacionesRelleno').value) || 4,
           spacing: spacing,
-          iteracionesMax: iteracionesNesteo
+          iteracionesMax: iteracionesNesteo,
+          iteracionesMaxRelleno: iteracionesNesteo
         }
       };
 
@@ -374,7 +426,7 @@
         document.getElementById('statCostoTotal').textContent = '$' + (tot.costo_usd !== undefined ? tot.costo_usd : (rep.costo_total || '-'));
         document.getElementById('statPesoPrendas').textContent = (util.prendas_efectivas ? util.prendas_efectivas.peso_kg : (rep.kg_usados || '-')) + ' kg';
         document.getElementById('statConsumoRollo').textContent = (rollo.porcentaje_consumo !== undefined ? (rollo.porcentaje_consumo + '% (' + rollo.longitud_consumida_m + 'm)') : '-');
-        document.getElementById('statFranjaRecuperada').textContent = (util.remanente_recuperado && util.remanente_recuperado.area_m2 > 0 ? (util.remanente_recuperado.area_m2 + ' m² (' + util.remanente_recuperado.peso_kg + 'kg)') : '0 m²');
+        document.getElementById('statFranjaRecuperada').textContent = (rep.devuelto_al_rollo && rep.devuelto_al_rollo.area_m2 > 0 ? (rep.devuelto_al_rollo.area_m2 + ' m² devuelta') : 'Sin corte 30%');
 
         // Renderizar Reporte Detallado de Materiales (%, m, kg, $)
         var reportBox = document.getElementById('contenedorReporteDetallado');
@@ -387,6 +439,7 @@
             var rTot = r.total_cortado;
             var rUtil = r.material_util;
             var rRes = r.residuos_merma;
+            var rDev = r.devuelto_al_rollo || { area_m2: 0, longitud_m: 0, peso_kg: 0, valor_no_cobrado_usd: 0 };
             var rRollo = r.estado_rollo;
 
             var html = '<div class="seccion-reporte">' +
@@ -412,22 +465,6 @@
                     '<td>$' + rUtil.prendas_efectivas.costo_usd + '</td>' +
                   '</tr>' +
                   '<tr>' +
-                    '<td><span class="badge-remanente">✨ Franja Recta Recuperable</span></td>' +
-                    '<td><strong>' + rUtil.remanente_recuperado.porcentaje + '%</strong></td>' +
-                    '<td>' + rUtil.remanente_recuperado.longitud_m + ' m</td>' +
-                    '<td>' + rUtil.remanente_recuperado.area_m2 + ' m²</td>' +
-                    '<td>' + rUtil.remanente_recuperado.peso_kg + ' kg</td>' +
-                    '<td>$' + rUtil.remanente_recuperado.costo_usd + ' (Recuperado)</td>' +
-                  '</tr>' +
-                  '<tr class="fila-destacada">' +
-                    '<td>👉 SUBTOTAL MATERIAL APROVECHABLE</td>' +
-                    '<td>' + rUtil.subtotal_aprovechable.porcentaje + '%</td>' +
-                    '<td>' + rUtil.subtotal_aprovechable.longitud_m + ' m</td>' +
-                    '<td>' + rUtil.subtotal_aprovechable.area_m2 + ' m²</td>' +
-                    '<td>' + rUtil.subtotal_aprovechable.peso_kg + ' kg</td>' +
-                    '<td>$' + rUtil.subtotal_aprovechable.costo_usd + '</td>' +
-                  '</tr>' +
-                  '<tr>' +
                     '<td><span class="badge-merma">🔴 Residuos y Merma Real (Basura)</span></td>' +
                     '<td><strong>' + rRes.porcentaje + '%</strong></td>' +
                     '<td>' + rRes.longitud_m + ' m</td>' +
@@ -436,13 +473,23 @@
                     '<td>$' + rRes.costo_usd + '</td>' +
                   '</tr>' +
                   '<tr class="fila-total">' +
-                    '<td>📦 TOTAL CORTADO DEL ROLLO</td>' +
+                    '<td>📦 TOTAL CORTADO NETO</td>' +
                     '<td>100.0%</td>' +
                     '<td>' + rTot.longitud_m + ' m</td>' +
                     '<td>' + rTot.area_m2 + ' m²</td>' +
                     '<td>' + rTot.peso_kg + ' kg</td>' +
                     '<td>$' + rTot.costo_usd + ' USD</td>' +
                   '</tr>' +
+                  (rDev.area_m2 > 0 ? (
+                  '<tr style="background: #0a2e1c;">' +
+                    '<td><span style="color: #34d399;">♻️ Devuelto al Rollo (Regla 30%)</span></td>' +
+                    '<td>—</td>' +
+                    '<td>' + rDev.longitud_m + ' m</td>' +
+                    '<td>' + rDev.area_m2 + ' m²</td>' +
+                    '<td>' + rDev.peso_kg + ' kg</td>' +
+                    '<td style="color: #34d399;">$' + rDev.valor_no_cobrado_usd + ' (no cobrado)</td>' +
+                  '</tr>'
+                  ) : '') +
                 '</tbody>' +
               '</table>' +
               '<div style="margin-top: 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; color: #94a3b8; background: #0f172a; padding: 8px 12px; border-radius: 4px;">' +
@@ -455,51 +502,93 @@
           }
         }
 
-        // Renderizar cada Plantilla con su SVG
+        // Renderizar cada Plantilla con Visor de 3 Escenarios Nativos
         var contenedor = document.getElementById('contenedorPlantillas');
         contenedor.innerHTML = '';
 
         if (grupo && grupo.plantillas) {
           for (var i = 0; i < grupo.plantillas.length; i++) {
-            var pl = grupo.plantillas[i];
-            var card = document.createElement('div');
-            card.className = 'plantilla-card';
+            (function(idx) {
+              var pl = grupo.plantillas[idx];
+              var card = document.createElement('div');
+              card.className = 'plantilla-card';
 
-            var isResidual = pl.tipo === 'residual';
-            var headerHtml = '<div class="plantilla-header">' +
-                               '<strong>' + (isResidual ? '🟡 Plantilla Residual' : '🟢 Plantilla Estándar') + ' — ' + pl.template_id + '</strong>' +
-                               '<span class="plantilla-badge ' + (isResidual ? 'residual' : '') + '">' + pl.repeticiones + ' ' + (pl.repeticiones === 1 ? 'lienzo físico' : 'lienzos físicos repetidos') + '</span>' +
+              var isResidual = pl.tipo === 'residual';
+              var evalFranja = pl.evaluacion_franja || {};
+              var huboCorte30 = evalFranja.corte_30 === true;
+              var resRellenoPl = pl.resultado_relleno || {};
+              var rellenoColocado = resRellenoPl.unidades_colocadas_por_lienzo > 0;
+
+              var headerHtml = '<div class="plantilla-header">' +
+                                 '<strong>' + (isResidual ? '🟡 Plantilla Residual' : '🟢 Plantilla Estándar') + ' — ' + pl.template_id + '</strong>' +
+                                 '<span class="plantilla-badge ' + (isResidual ? 'residual' : '') + '">' + pl.repeticiones + ' ' + (pl.repeticiones === 1 ? 'lienzo físico' : 'lienzos físicos repetidos') + '</span>' +
+                               '</div>';
+
+              var usoPct = pl.resultado && pl.resultado.porcentaje_uso ? (pl.resultado.porcentaje_uso * 100).toFixed(1) : '-';
+              var despPct = pl.resultado && pl.resultado.desperdicio_pct ? pl.resultado.desperdicio_pct.toFixed(1) : '-';
+
+              var infoHtml = '<div class="plantilla-info">' +
+                               '<div><strong>Sets Ancla por lienzo:</strong> ' + pl.unidades_por_plantilla + ' ' + prodKey + 's</div>' +
+                               '<div><strong>Multiplicador físico:</strong> × ' + pl.repeticiones + ' lienzos</div>' +
+                               '<div><strong>Total prendas ancla:</strong> ' + pl.total_unidades_producidas + ' ' + prodKey + 's</div>' +
+                               (rellenoColocado 
+                                 ? '<div style="color:#38bdf8;"><strong>Relleno (Prioridad 2):</strong> +' + resRellenoPl.unidades_colocadas_por_lienzo + ' ' + resRellenoPl.producto_id + 's/lienzo (Total: ' + resRellenoPl.total_unidades_producidas + ' ' + resRellenoPl.producto_id + 's)</div>'
+                                 : '<div style="color:#94a3b8;"><strong>Relleno (Prioridad 2):</strong> 0 prendas ubicadas</div>') +
+                               '<div><strong>Aprovechamiento de tela:</strong> ' + usoPct + '%</div>' +
+                               (huboCorte30 ? '<div style="color:#f87171;"><strong>Regla 30%:</strong> ' + evalFranja.franja_pct + '% devuelto al rollo (corte en ' + evalFranja.punto_corte_mm + ' mm)</div>' : '') +
+                               (evalFranja.espacio_relleno_incluye_franja ? '<div style="color:#fbbf24;"><strong>Regla 30%:</strong> Franja ' + evalFranja.franja_pct + '% disponible para relleno</div>' : '') +
                              '</div>';
 
-            var usoPct = pl.resultado && pl.resultado.porcentaje_uso ? (pl.resultado.porcentaje_uso * 100).toFixed(1) : '-';
-            var despPct = pl.resultado && pl.resultado.desperdicio_pct ? pl.resultado.desperdicio_pct.toFixed(1) : '-';
+              // ═══ VISOR DE 3 ESCENARIOS NATIVOS ═══
+              var uniqueId = 'pl_' + idx;
+              var escNavHtml = '<div class="escenarios-nav">' +
+                '<div class="escenario-tab activo" data-escenario="1" data-plantilla="' + uniqueId + '" onclick="cambiarEscenario(this)">1. Resultado Bruto</div>' +
+                '<div class="escenario-tab" data-escenario="2" data-plantilla="' + uniqueId + '" onclick="cambiarEscenario(this)">2. Análisis de Espacio</div>' +
+                '<div class="escenario-tab" data-escenario="3" data-plantilla="' + uniqueId + '" onclick="cambiarEscenario(this)">3. Resultado Final</div>' +
+              '</div>';
 
-            var infoHtml = '<div class="plantilla-info">' +
-                             '<div><strong>Sets / Prendas por lienzo:</strong> ' + pl.unidades_por_plantilla + ' ' + prodKey + 's</div>' +
-                             '<div><strong>Multiplicador físico:</strong> × ' + pl.repeticiones + ' lienzos</div>' +
-                             '<div><strong>Total prendas producidas:</strong> ' + pl.total_unidades_producidas + ' ' + prodKey + 's</div>' +
-                             '<div><strong>Aprovechamiento de tela:</strong> ' + usoPct + '%</div>' +
-                             '<div><strong>Desperdicio estimado:</strong> ' + despPct + '%</div>' +
-                           '</div>';
+              // Escenario 1: Solo piezas del ancla
+              var esc1Html = '<div class="escenario-panel activo" id="esc1_' + uniqueId + '">' +
+                '<div class="plantilla-svg-box" id="svg_esc1_' + uniqueId + '"></div>' +
+                '<div class="escenario-info">Escenario 1 — Resultado bruto: solo piezas del producto ancla (' + prodKey + ').</div>' +
+              '</div>';
 
-            var svgBoxHtml = '<div class="plantilla-svg-box" id="svg_box_' + i + '"></div>';
+              // Escenario 2: Análisis de espacio (Fondo amarillo nativo + Línea roja SVG)
+              var esc2Info = huboCorte30 
+                ? 'Escenario 2 — Línea roja: corte recto al 30% en ' + evalFranja.punto_corte_mm + ' mm. Área devuelta al rollo sin sombrear. Fondo amarillo: huecos internos disponibles para relleno.'
+                : (evalFranja.espacio_relleno_incluye_franja 
+                  ? 'Escenario 2 — Franja sobrante (' + evalFranja.franja_pct + '%) incluida como espacio para relleno (fondo amarillo).'
+                  : 'Escenario 2 — Huecos internos sombreados en amarillo.');
+              var esc2Html = '<div class="escenario-panel" id="esc2_' + uniqueId + '">' +
+                '<div class="plantilla-svg-box" id="svg_esc2_' + uniqueId + '"></div>' +
+                '<div class="escenario-info">' + esc2Info + '</div>' +
+              '</div>';
 
-            card.innerHTML = headerHtml + '<div class="plantilla-body">' + infoHtml + svgBoxHtml + '</div>';
-            contenedor.appendChild(card);
+              // Escenario 3: Resultado final con piezas del producto de relleno
+              var esc3Info = rellenoColocado 
+                ? 'Escenario 3 — +' + resRellenoPl.unidades_colocadas_por_lienzo + ' ' + resRellenoPl.producto_id + 's colocados en los huecos libres por lienzo (Total: ' + resRellenoPl.total_unidades_producidas + ' prendas).'
+                : 'Escenario 3 — No cupo ninguna unidad de relleno en este lienzo. Espacio libre queda como merma real.';
+              var esc3Html = '<div class="escenario-panel" id="esc3_' + uniqueId + '">' +
+                '<div class="plantilla-svg-box" id="svg_esc3_' + uniqueId + '"></div>' +
+                '<div class="escenario-info">' + esc3Info + '</div>' +
+              '</div>';
 
-            // Insertar los SVG renderizados
-            var svgBox = document.getElementById('svg_box_' + i);
-            if (pl.resultado && pl.resultado.colocaciones && pl.resultado.colocaciones.length > 0) {
-              for (var s = 0; s < pl.resultado.colocaciones.length; s++) {
-                svgBox.appendChild(pl.resultado.colocaciones[s]);
-              }
-            } else if (pl.resultado && pl.resultado.svg_resultados && pl.resultado.svg_resultados.length > 0) {
-              for (var s = 0; s < pl.resultado.svg_resultados.length; s++) {
-                svgBox.appendChild(pl.resultado.svg_resultados[s]);
-              }
-            } else {
-              svgBox.innerHTML = '<span style="color:#94a3b8; font-size:12px;">Layout registrado</span>';
-            }
+              card.innerHTML = headerHtml + '<div class="plantilla-body">' + infoHtml + 
+                '<div>' + escNavHtml + esc1Html + esc2Html + esc3Html + '</div>' +
+              '</div>';
+              contenedor.appendChild(card);
+
+              // Incrustar los SVGs Nativos directamente
+              var box1 = document.getElementById('svg_esc1_' + uniqueId);
+              if (box1 && pl.escenario_1_svg) box1.appendChild(pl.escenario_1_svg);
+
+              var box2 = document.getElementById('svg_esc2_' + uniqueId);
+              if (box2 && pl.escenario_2_svg) box2.appendChild(pl.escenario_2_svg);
+
+              var box3 = document.getElementById('svg_esc3_' + uniqueId);
+              if (box3 && pl.escenario_3_svg) box3.appendChild(pl.escenario_3_svg);
+
+            })(i);
           }
         }
       })
@@ -520,6 +609,33 @@
       btnDetener.style.display = 'none';
       log('⏹ Ejecución detenida.');
     };
+
+    // ═══ FUNCIÓN DE NAVEGACIÓN DEL VISOR DE 3 ESCENARIOS ═══
+    // Navegación 100% manual por clic del usuario (no automática)
+    function cambiarEscenario(tabElement) {
+      var escenario = tabElement.getAttribute('data-escenario');
+      var plantillaId = tabElement.getAttribute('data-plantilla');
+
+      // Desactivar todas las pestañas y paneles de esta plantilla
+      var tabs = tabElement.parentNode.querySelectorAll('.escenario-tab');
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].classList.remove('activo');
+      }
+      tabElement.classList.add('activo');
+
+      // Ocultar todos los paneles de esta plantilla
+      var paneles = tabElement.parentNode.parentNode.querySelectorAll('.escenario-panel');
+      for (var j = 0; j < paneles.length; j++) {
+        paneles[j].classList.remove('activo');
+      }
+      // Mostrar solo el panel correspondiente
+      var panelActivo = document.getElementById('esc' + escenario + '_' + plantillaId);
+      if (panelActivo) {
+        panelActivo.classList.add('activo');
+      }
+    }
+    // Exponer globalmente para los onclick inline
+    window.cambiarEscenario = cambiarEscenario;
 
     log('Sistema inicializado. Listo para procesar órdenes de moldería textil.');
   </script>
