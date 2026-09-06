@@ -33,10 +33,8 @@
       for (var j = 0; j < qty; j++) {
         contador++;
         var elemId = 'p_' + contador + '_' + pieceId;
-        var offsetX = ((contador - 1) % 15) * 800 + 50;
-        var offsetY = Math.floor((contador - 1) / 15) * 800 + 50;
 
-        svgParts.push('  <g id="g_' + elemId + '" transform="translate(' + offsetX + ', ' + offsetY + ')">');
+        svgParts.push('  <g id="g_' + elemId + '">');
         if (pathD) {
           svgParts.push('    <path id="' + elemId + '" d="' + pathD + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-piece-id="' + pieceId + '"/>');
         } else {
@@ -103,8 +101,8 @@
         rotations: rotCount,
         populationSize: isQuick ? 6 : 10,
         mutationRate: 10,
-        useHoles: false,
-        exploreConcave: false,
+        useHoles: options.useHoles !== undefined ? !!options.useHoles : false,
+        exploreConcave: options.exploreConcave !== undefined ? !!options.exploreConcave : false,
         iteracionesMax: iterMax
       };
 
@@ -214,6 +212,13 @@
   var SvgNestAdapter = {
     engineId: 'svgnest',
     name: 'SVGnest (Javascript Nativo)',
+    metadata: {
+      relative_speed: 'fast',
+      supports_holes: false,
+      supports_concave: false,
+      ideal_for: 'Producción rápida, lotes grandes, piezas convexas y pruebas ágiles.',
+      warnings: 'No aprovecha aberturas internas de piezas grandes.'
+    },
     nestOnce: nestOnce
   };
 

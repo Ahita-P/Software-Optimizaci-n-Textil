@@ -314,6 +314,34 @@
         lineaCorte3.setAttribute("stroke-dasharray", "24,16");
         svg.appendChild(lineaCorte3);
       }
+
+      // ═══ R15: Líneas verdes de corte compartido (Common Line Cutting) ═══
+      var metricasR15 = null;
+      if (sheet.resultado && sheet.resultado.metricas_r15) {
+        metricasR15 = sheet.resultado.metricas_r15;
+      } else if (sheet.resultado && sheet.resultado.metricas_r15_pre) {
+        metricasR15 = sheet.resultado.metricas_r15_pre;
+      }
+      if (layoutRelleno && layoutRelleno.resultado_combinado && layoutRelleno.resultado_combinado.metricas_r15) {
+        metricasR15 = layoutRelleno.resultado_combinado.metricas_r15;
+      }
+
+      if (metricasR15 && metricasR15.lineas_compartidas_absolutas && metricasR15.lineas_compartidas_absolutas.length > 0) {
+        var lineas = metricasR15.lineas_compartidas_absolutas;
+        for (var lci = 0; lci < lineas.length; lci++) {
+          var lc = lineas[lci];
+          var lineaVerde = document.createElementNS(NS, "line");
+          lineaVerde.setAttribute("x1", Math.round(lc.x1));
+          lineaVerde.setAttribute("y1", Math.round(lc.y1));
+          lineaVerde.setAttribute("x2", Math.round(lc.x2));
+          lineaVerde.setAttribute("y2", Math.round(lc.y2));
+          lineaVerde.setAttribute("stroke", "#10b981");
+          lineaVerde.setAttribute("stroke-width", "3");
+          lineaVerde.setAttribute("stroke-linecap", "round");
+          lineaVerde.setAttribute("data-tipo", "corte-compartido-r15");
+          svg.appendChild(lineaVerde);
+        }
+      }
     }
 
     return svg;
@@ -401,6 +429,10 @@
       var areaDevueltaAlRolloM2 = 0;
       var areaPiezasColocadasM2 = 0;
 
+      var moldesJuntadosTotal = 0;
+      var superMoldesTotal = 0;
+      var longitudCompartidaTotalM = 0;
+
       var desglosePlantillas = [];
 
       for (var j = 0; j < telaSheets.length; j++) {
@@ -435,6 +467,21 @@
         var areaMermaLoteM2 = Math.max(0, areaConsumidaLoteM2 - areaPiezasLoteM2);
         var largoCortadoLoteM = largoCortadoLoteMm / 1000;
 
+        // ═══ R15: Métricas de corte compartido de esta plantilla ═══
+        var metR15 = null;
+        if (sh.resultado && sh.resultado.metricas_r15 && (sh.resultado.metricas_r15.moldes_juntados > 0 || (sh.resultado.metricas_r15.lineas_compartidas_absolutas && sh.resultado.metricas_r15.lineas_compartidas_absolutas.length > 0))) {
+          metR15 = sh.resultado.metricas_r15;
+        } else if (sh.resultado && sh.resultado.metricas_r15_pre && sh.resultado.metricas_r15_pre.moldes_juntados > 0) {
+          metR15 = sh.resultado.metricas_r15_pre;
+        } else if (sh.resultado && sh.resultado.metricas_r15) {
+          metR15 = sh.resultado.metricas_r15;
+        }
+        if (metR15) {
+          moldesJuntadosTotal += (metR15.moldes_juntados || 0) * reps;
+          superMoldesTotal += (metR15.super_moldes_creados || 0) * reps;
+          longitudCompartidaTotalM += (metR15.longitud_compartida_m || 0) * reps;
+        }
+
         desglosePlantillas.push({
           template_id: sh.template_id || ('Plantilla_' + (j + 1)),
           tipo: sh.tipo || 'estándar',
@@ -446,6 +493,12 @@
           area_total_m2: Number(areaConsumidaLoteM2.toFixed(3)),
           peso_total_kg: Number((areaConsumidaLoteM2 * densidad).toFixed(3)),
           costo_total_usd: Number((areaConsumidaLoteM2 * precioM2).toFixed(2)),
+
+          metricas_r15: metR15 ? {
+            moldes_juntados: metR15.moldes_juntados || 0,
+            super_moldes_creados: metR15.super_moldes_creados || 0,
+            longitud_compartida_m: metR15.longitud_compartida_m || 0
+          } : null,
 
           piezas_utiles: {
             area_m2: Number(areaPiezasLoteM2.toFixed(3)),
@@ -571,6 +624,12 @@
           longitud_remanente_rollo_m: Number(longitudRemanenteRolloM.toFixed(2)),
           porcentaje_remanente: Number(pctRemanenteRollo.toFixed(1)),
           advertencia: advertencia
+        },
+
+        corte_compartido_r15: {
+          moldes_juntados: moldesJuntadosTotal,
+          super_moldes_creados: superMoldesTotal,
+          longitud_compartida_m: Number(longitudCompartidaTotalM.toFixed(2))
         },
 
         desglose_plantillas: desglosePlantillas,

@@ -80,17 +80,49 @@ NestingTextil.buscarCapacidadMaxima = function(params) {
 
   var canvasKey = canvas.ancho + 'x' + canvas.alto;
 
+  // ═══ R15: Configuración de Super-Moldes Previo a la Búsqueda ═══
+  var r15Activo = config.r15_activo !== undefined ? !!config.r15_activo : false;
+  var sufijoR15 = r15Activo ? '_r15' : '';
+  var configR15 = {
+    min_edge_length_mm: config.r15_min_edge_length_mm || 100,
+    tolerance_angle_deg: config.r15_tolerance_angle_deg || 1.0,
+    activar_cascada: config.r15_activar_cascada !== undefined ? config.r15_activar_cascada : true
+  };
+
+  /**
+   * R15: Prepara y acopla las piezas en Super-Moldes ANTES de llamar al motor.
+   */
+  function prepararPiezasParaNesteo(numSets) {
+    var piezasSueltas = crearPiezas(numSets);
+    if (!r15Activo || !NestingTextil.crearSuperMoldes) {
+      return { piezasParaMotor: piezasSueltas, superMoldesMap: {}, metricas: null };
+    }
+    var resR15 = NestingTextil.crearSuperMoldes(piezasSueltas, canvas, configR15);
+    if (resR15.metricas && resR15.metricas.moldes_juntados > 0) {
+      onLog('    🔗 R15 Pre-acoplamiento: ' + resR15.metricas.moldes_juntados + ' de ' + resR15.metricas.total_piezas + ' moldes acoplados en ' + resR15.metricas.super_moldes_creados + ' Super-Molde(s) antes de ordenar.');
+    }
+    return resR15;
+  }
+
   // ═══ 1. Consultar caché ═══
   if (cache) {
-    var capCacheada = cache.obtenerCapacidad(productoId, canvasKey);
+    var capCacheada = cache.obtenerCapacidad(productoId + sufijoR15, canvasKey);
+    if (capCacheada === null || capCacheada === undefined) {
+      capCacheada = cache.obtenerCapacidad(productoId, canvasKey);
+    }
     if (capCacheada !== null && capCacheada !== undefined) {
       var capFinal = Math.min(capCacheada, limitePedido);
       onLog('⚡ Capacidad obtenida de caché: C = ' + capFinal + ' sets completos.');
-      var claveLayoutCache = cache.generarClaveProducto(productoId, capFinal, fabricId);
+      var claveLayoutCache = cache.generarClaveProducto(productoId, capFinal, fabricId + sufijoR15);
       var layoutCacheado = cache.obtener(claveLayoutCache);
+      if (!layoutCacheado) {
+        claveLayoutCache = cache.generarClaveProducto(productoId, capFinal, fabricId);
+        layoutCacheado = cache.obtener(claveLayoutCache);
+      }
       return Promise.resolve({
         capacidad: capFinal,
-        resultadoLayout: layoutCacheado
+        resultadoLayout: layoutCacheado,
+        superMoldesMap: (layoutCacheado && layoutCacheado.superMoldesMap) || null
       });
     }
   }
@@ -145,15 +177,23 @@ NestingTextil.buscarCapacidadMaxima = function(params) {
     var lo = 0;
     var hi = estimacionInicial;
     var ultimoResultadoExitoso = null;
+    var ultimoSuperMoldesMap = null;
+    var ultimoMetricasR15 = null;
 
     function finalizar(capacidadFinal, resultadoLayoutFinal) {
       onLog('🎯 Capacidad máxima confirmada: C = ' + capacidadFinal + ' sets completos por lienzo (en ' + iteraciones + ' pruebas rápidas).');
       if (cache && capacidadFinal > 0) {
-        cache.guardarCapacidad(productoId, canvasKey, capacidadFinal);
+        cache.guardarCapacidad(productoId + sufijoR15, canvasKey, capacidadFinal);
+      }
+      if (resultadoLayoutFinal && ultimoSuperMoldesMap) {
+        resultadoLayoutFinal.superMoldesMap = ultimoSuperMoldesMap;
+        if (ultimoMetricasR15) resultadoLayoutFinal.metricas_r15_pre = ultimoMetricasR15;
       }
       resolve({
         capacidad: capacidadFinal,
-        resultadoLayout: resultadoLayoutFinal
+        resultadoLayout: resultadoLayoutFinal,
+        superMoldesMap: ultimoSuperMoldesMap,
+        metricasR15: ultimoMetricasR15
       });
     }
 
@@ -171,14 +211,16 @@ NestingTextil.buscarCapacidadMaxima = function(params) {
       var mid = Math.floor((rangoLo + rangoHi) / 2);
       onLog('  • [Búsqueda Binaria | Iter #' + iteraciones + '] Probando punto medio ' + mid + ' sets (Rango [' + rangoLo + ', ' + rangoHi + '])...');
 
-      var piezasMid = crearPiezas(mid);
-      var claveCacheMid = cache ? cache.generarClaveProducto(productoId, mid, fabricId) : null;
+      var r15Mid = prepararPiezasParaNesteo(mid);
+      var claveCacheMid = cache ? cache.generarClaveProducto(productoId, mid, fabricId + sufijoR15) : null;
 
-      motor.nestear(piezasMid, canvas, { claveCache: claveCacheMid, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
+      motor.nestear(r15Mid.piezasParaMotor, canvas, { claveCache: claveCacheMid, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
         .then(function(resMid) {
           if (resMid.fitsCompletely) {
             rangoLo = mid;
             ultimoResultadoExitoso = resMid;
+            ultimoSuperMoldesMap = r15Mid.superMoldesMap;
+            ultimoMetricasR15 = r15Mid.metricas;
             onLog('    ✓ ' + mid + ' sets sí caben. Nuevo rango: [' + rangoLo + ', ' + rangoHi + ']');
           } else {
             rangoHi = mid;
@@ -212,14 +254,16 @@ NestingTextil.buscarCapacidadMaxima = function(params) {
       iteraciones++;
       onLog('  • [Salto Suave x1.3 | Iter #' + iteraciones + '] Probando ' + siguienteCandidato + ' sets (Tope: ' + limitePedido + ')...');
 
-      var piezasSig = crearPiezas(siguienteCandidato);
-      var claveSig = cache ? cache.generarClaveProducto(productoId, siguienteCandidato, fabricId) : null;
+      var r15Sig = prepararPiezasParaNesteo(siguienteCandidato);
+      var claveSig = cache ? cache.generarClaveProducto(productoId, siguienteCandidato, fabricId + sufijoR15) : null;
 
-      motor.nestear(piezasSig, canvas, { claveCache: claveSig, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
+      motor.nestear(r15Sig.piezasParaMotor, canvas, { claveCache: claveSig, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
         .then(function(resSig) {
           if (resSig.fitsCompletely) {
             lo = siguienteCandidato;
             ultimoResultadoExitoso = resSig;
+            ultimoSuperMoldesMap = r15Sig.superMoldesMap;
+            ultimoMetricasR15 = r15Sig.metricas;
             onLog('    ✓ ' + siguienteCandidato + ' sets caben en el lienzo.');
             if (siguienteCandidato >= limitePedido) {
               finalizar(lo, ultimoResultadoExitoso);
@@ -255,14 +299,16 @@ NestingTextil.buscarCapacidadMaxima = function(params) {
       iteraciones++;
       onLog('  • [Reducción Suave ÷1.3 | Iter #' + iteraciones + '] Probando ' + siguienteBajo + ' sets...');
 
-      var piezasBajo = crearPiezas(siguienteBajo);
-      var claveBajo = cache ? cache.generarClaveProducto(productoId, siguienteBajo, fabricId) : null;
+      var r15Bajo = prepararPiezasParaNesteo(siguienteBajo);
+      var claveBajo = cache ? cache.generarClaveProducto(productoId, siguienteBajo, fabricId + sufijoR15) : null;
 
-      motor.nestear(piezasBajo, canvas, { claveCache: claveBajo, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
+      motor.nestear(r15Bajo.piezasParaMotor, canvas, { claveCache: claveBajo, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
         .then(function(resBajo) {
           if (resBajo.fitsCompletely) {
             lo = siguienteBajo;
             ultimoResultadoExitoso = resBajo;
+            ultimoSuperMoldesMap = r15Bajo.superMoldesMap;
+            ultimoMetricasR15 = r15Bajo.metricas;
             onLog('    ✓ ' + siguienteBajo + ' sets sí caben. Rango acotado: [' + lo + ', ' + candidatoAlto + ']');
             ejecutarBinaria(lo, candidatoAlto);
           } else {
@@ -279,14 +325,16 @@ NestingTextil.buscarCapacidadMaxima = function(params) {
     iteraciones++;
     onLog('🚀 Evaluando primer candidato (' + estimacionInicial + ' sets)...');
 
-    var piezasInicial = crearPiezas(estimacionInicial);
-    var claveInicial = cache ? cache.generarClaveProducto(productoId, estimacionInicial, fabricId) : null;
+    var r15Inicial = prepararPiezasParaNesteo(estimacionInicial);
+    var claveInicial = cache ? cache.generarClaveProducto(productoId, estimacionInicial, fabricId + sufijoR15) : null;
 
-    motor.nestear(piezasInicial, canvas, { claveCache: claveInicial, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
+    motor.nestear(r15Inicial.piezasParaMotor, canvas, { claveCache: claveInicial, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
       .then(function(resInicial) {
         if (resInicial.fitsCompletely) {
           lo = estimacionInicial;
           ultimoResultadoExitoso = resInicial;
+          ultimoSuperMoldesMap = r15Inicial.superMoldesMap;
+          ultimoMetricasR15 = r15Inicial.metricas;
           onLog('    ✓ ' + estimacionInicial + ' sets caben perfectamente.');
           if (estimacionInicial >= limitePedido) {
             finalizar(lo, ultimoResultadoExitoso);
@@ -322,6 +370,53 @@ NestingTextil.calcularPlantillasAncla = function(params) {
   var config = params.config || {};
 
   var iteracionesMotor = config.iteracionesMax !== undefined ? config.iteracionesMax : 3;
+
+  // ═══ R15: Configuración de Super-Moldes ═══
+  var r15Activo = config.r15_activo !== undefined ? config.r15_activo : false;
+  var configR15 = {
+    min_edge_length_mm: config.r15_min_edge_length_mm || 100,
+    tolerance_angle_deg: config.r15_tolerance_angle_deg || 1.0,
+    activar_cascada: config.r15_activar_cascada !== undefined ? config.r15_activar_cascada : true
+  };
+
+  /**
+   * R15: Aplica pre-acoplamiento de Super-Moldes a una lista de piezas.
+   * Retorna { piezasParaMotor, superMoldesMap, metricas }.
+   */
+  function aplicarSuperMoldesR15(piezas) {
+    if (!r15Activo || !NestingTextil.crearSuperMoldes) {
+      return { piezasParaMotor: piezas, superMoldesMap: {}, metricas: null };
+    }
+
+    var resultado = NestingTextil.crearSuperMoldes(piezas, canvas, configR15);
+
+    if (resultado.metricas && resultado.metricas.moldes_juntados > 0) {
+      onLog('🔗 R15: ' + resultado.metricas.moldes_juntados + ' de ' + resultado.metricas.total_piezas + ' moldes acoplados en ' + resultado.metricas.super_moldes_creados + ' Super-Molde(s). Corte compartido: ' + resultado.metricas.longitud_compartida_m + ' m.');
+    } else {
+      onLog('🔗 R15: No se encontraron bordes alineables con la configuración actual.');
+    }
+
+    return resultado;
+  }
+
+  /**
+   * R15: Desempaqueta Super-Moldes del resultado y anexa métricas R15 al layout.
+   */
+  function aplicarDesempaquetadoR15(layoutResult, superMoldesMap) {
+    if (!r15Activo || !superMoldesMap || Object.keys(superMoldesMap).length === 0) {
+      return layoutResult;
+    }
+
+    if (NestingTextil.desempaquetarSuperMoldes) {
+      var infoDesempaquetado = NestingTextil.desempaquetarSuperMoldes(layoutResult, superMoldesMap);
+      if (NestingTextil.calcularMetricasCorteCompartido) {
+        layoutResult.metricas_r15 = NestingTextil.calcularMetricasCorteCompartido(infoDesempaquetado);
+      }
+    }
+
+    return layoutResult;
+  }
+
 
   function expandirPiezasParaSets(moldes, numSets) {
     var piezas = [];
@@ -408,10 +503,19 @@ NestingTextil.calcularPlantillasAncla = function(params) {
           onLog('⏳ Calculando Plantilla Residual (' + sobrantePrendas + ' prendas faltantes)...');
 
           var piezasResidual = expandirPiezasParaSets(moldesProducto, sobrantePrendas);
-          var claveResidual = cache ? cache.generarClaveProducto(productoId, sobrantePrendas, fabricId) : null;
 
-          motor.nestear(piezasResidual, canvas, { claveCache: claveResidual, iteracionesMax: iteracionesMotor })
+          // R15: Pre-acoplamiento de Super-Moldes para la plantilla residual
+          var r15Residual = aplicarSuperMoldesR15(piezasResidual);
+          var piezasResidualFinal = r15Residual.piezasParaMotor;
+
+          var claveResidual = cache ? cache.generarClaveProducto(productoId, sobrantePrendas, fabricId + (r15Activo ? '_r15' : '')) : null;
+
+          motor.nestear(piezasResidualFinal, canvas, { claveCache: claveResidual, iteracionesMax: iteracionesMotor })
             .then(function(resResidual) {
+              // R15: Desempaquetar Super-Moldes y calcular métricas
+              resResidual = aplicarDesempaquetadoR15(resResidual, r15Residual.superMoldesMap);
+              if (r15Residual.metricas) resResidual.metricas_r15_pre = r15Residual.metricas;
+
               plantillas.push({
                 template_id: 'Plantilla_Residual_' + productoId + '_' + sobrantePrendas + 'sets',
                 tipo: 'residual',
@@ -439,12 +543,27 @@ NestingTextil.calcularPlantillasAncla = function(params) {
 
         if (layoutEstandarYaCalculado) {
           onLog('⚡ Reutilizando directamente el layout validado de ' + capacidadC + ' sets para la Plantilla Estándar.');
+          var smMapEstandar = (infoCapacidad && infoCapacidad.superMoldesMap) || (layoutEstandarYaCalculado && layoutEstandarYaCalculado.superMoldesMap);
+          layoutEstandarYaCalculado = aplicarDesempaquetadoR15(layoutEstandarYaCalculado, smMapEstandar);
+          if (infoCapacidad && infoCapacidad.metricasR15) {
+            layoutEstandarYaCalculado.metricas_r15_pre = infoCapacidad.metricasR15;
+          }
           registrarPlantillaEstandar(layoutEstandarYaCalculado);
         } else {
           var piezasEstandar = expandirPiezasParaSets(moldesProducto, capacidadC);
-          var claveEstandar = cache ? cache.generarClaveProducto(productoId, capacidadC, fabricId) : null;
-          motor.nestear(piezasEstandar, canvas, { claveCache: claveEstandar, iteracionesMax: iteracionesMotor })
-            .then(registrarPlantillaEstandar)
+
+          // R15: Pre-acoplamiento de Super-Moldes para la plantilla estándar
+          var r15Estandar = aplicarSuperMoldesR15(piezasEstandar);
+          var piezasEstandarFinal = r15Estandar.piezasParaMotor;
+
+          var claveEstandar = cache ? cache.generarClaveProducto(productoId, capacidadC, fabricId + (r15Activo ? '_r15' : '')) : null;
+          motor.nestear(piezasEstandarFinal, canvas, { claveCache: claveEstandar, iteracionesMax: iteracionesMotor })
+            .then(function(resEstandar) {
+              // R15: Desempaquetar y anexar métricas
+              resEstandar = aplicarDesempaquetadoR15(resEstandar, r15Estandar.superMoldesMap);
+              if (r15Estandar.metricas) resEstandar.metricas_r15_pre = r15Estandar.metricas;
+              registrarPlantillaEstandar(resEstandar);
+            })
             .catch(reject);
         }
       })
@@ -456,11 +575,20 @@ NestingTextil.calcularPlantillasAncla = function(params) {
       onLog('🔍 Paso 0: Verificando si el pedido completo (' + cantidadTotal + ' prendas de "' + productoId + '") cabe en 1 solo lienzo...');
 
       var piezasPedidoTotal = expandirPiezasParaSets(moldesProducto, cantidadTotal);
-      var claveDirecta = cache ? cache.generarClaveProducto(productoId, cantidadTotal, fabricId) : null;
 
-      motor.nestear(piezasPedidoTotal, canvas, { claveCache: claveDirecta, iteracionesMax: iteracionesMotor })
+      // R15: Pre-acoplamiento de Super-Moldes para intento directo
+      var r15Directo = aplicarSuperMoldesR15(piezasPedidoTotal);
+      var piezasDirectasFinal = r15Directo.piezasParaMotor;
+
+      var claveDirecta = cache ? cache.generarClaveProducto(productoId, cantidadTotal, fabricId + (r15Activo ? '_r15' : '')) : null;
+
+      motor.nestear(piezasDirectasFinal, canvas, { claveCache: claveDirecta, iteracionesMax: iteracionesMotor })
         .then(function(resDirecto) {
           if (resDirecto.fitsCompletely) {
+            // R15: Desempaquetar Super-Moldes y calcular métricas
+            resDirecto = aplicarDesempaquetadoR15(resDirecto, r15Directo.superMoldesMap);
+            if (r15Directo.metricas) resDirecto.metricas_r15_pre = r15Directo.metricas;
+
             onLog('✨ ¡El pedido completo de ' + cantidadTotal + ' ' + productoId + ' cabe en 1 solo lienzo físico! (Listo en 1 pasada, 0 sobrante)');
             
             var plantillasDirectas = [{

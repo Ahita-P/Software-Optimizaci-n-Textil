@@ -52,11 +52,8 @@ NestingTextil.crearMotorNesting = function(opciones) {
       for (var j = 0; j < cantidad; j++) {
         contadorId++;
         var elemId = 'p_' + contadorId + '_' + moldeId;
-        // Distribuir cada pieza en una coordenada base distinta para evitar colisiones idénticas en toTree
-        var offsetX = ((contadorId - 1) % 15) * 800 + 50;
-        var offsetY = Math.floor((contadorId - 1) / 15) * 800 + 50;
 
-        svgParts.push('  <g id="g_' + elemId + '" transform="translate(' + offsetX + ', ' + offsetY + ')">');
+        svgParts.push('  <g id="g_' + elemId + '">');
 
         if (pieza.svgPath) {
           svgParts.push('    <path id="' + elemId + '" d="' + pieza.svgPath + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-molde="' + moldeId + '"/>');

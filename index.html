@@ -157,9 +157,39 @@
       <div style="margin-top: 10px;">
         <label>Motor Geométrico de Nesting:</label>
         <select id="selMotor">
-          <option value="svgnest" selected>SVGnest (Javascript Nativo)</option>
-          <option value="deepnest">Deepnest (Minkowski Engine)</option>
+          <option value="deepnest" selected>Deepnest (Minkowski Engine)</option>
         </select>
+      </div>
+
+      <!-- Tarjeta dinámica de metadatos del motor seleccionado -->
+      <div id="motorMetadataCard" style="margin-top: 8px; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; font-size: 12px;">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;">
+          <span id="badgeVelocidad" style="padding: 2px 8px; border-radius: 4px; font-weight: 600;"></span>
+          <span id="badgeHoles" style="padding: 2px 8px; border-radius: 4px; font-weight: 600;"></span>
+        </div>
+        <div id="motorIdealFor" style="color: #94a3b8; margin-bottom: 4px;"></div>
+        <div id="motorWarning" style="color: #fbbf24; font-size: 11px;"></div>
+      </div>
+
+      <!-- R15: Controles de alineación de bordes rectos -->
+      <div style="margin-top: 12px; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 6px;">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0;">
+          <input type="checkbox" id="chkR15" checked style="width: auto; accent-color: #10b981;">
+          <span style="color: #6ee7b7; font-weight: 600;">R15: Super-Moldes (Corte Compartido)</span>
+        </label>
+        <div class="grid-2" style="margin-top: 8px;">
+          <div>
+            <label style="font-size: 11px;">Borde mín. (mm):</label>
+            <input type="number" id="inputR15MinEdge" value="100" min="20" max="500" style="font-size: 12px;">
+          </div>
+          <div>
+            <label style="font-size: 11px;">Acoplar sobrantes:</label>
+            <select id="selR15Cascada" style="font-size: 12px;">
+              <option value="1" selected>Sí (Cascada)</option>
+              <option value="0">No</option>
+            </select>
+          </div>
+        </div>
       </div>
 
       <div style="margin-top: 10px;">
@@ -238,6 +268,10 @@
           <div class="valor" id="statFranjaRecuperada" style="color:#f59e0b;">-</div>
           <div class="etiqueta">Regla del 30%</div>
         </div>
+        <div class="stat-card">
+          <div class="valor" id="statMoldesJuntados" style="color:#6ee7b7;">-</div>
+          <div class="etiqueta">Moldes Juntados (R15)</div>
+        </div>
       </div>
 
       <!-- Contenedor del Reporte Detallado de Materiales (%, m, kg, $) -->
@@ -278,6 +312,7 @@
   <script src="src/core/expandirProducto.js"></script>
   <script src="src/core/particionarPorTela.js"></script>
   <script src="src/core/calculadorMateriales.js"></script>
+  <script src="src/core/alineadorBordes.js"></script>
   <script src="src/core/constructorReporte.js"></script>
   <script src="src/motor/cacheLayouts.js"></script>
   <script src="src/motor/nestearUnaVez.js"></script>
@@ -336,10 +371,53 @@
     document.getElementById('selProducto').addEventListener('change', actualizarPreviewMoldes);
     actualizarPreviewMoldes();
 
+    // ═══ METADATOS DINÁMICOS DEL MOTOR (Fase 2) ═══
+    function actualizarMetadatosMotor() {
+      var sel = document.getElementById('selMotor');
+      var motorKey = sel ? sel.value : 'deepnest';
+      var meta = NestingTextil.EngineRegistry ? NestingTextil.EngineRegistry.getEngineMetadata(motorKey) : null;
+      if (!meta) return;
+
+      var bVel = document.getElementById('badgeVelocidad');
+      var bHoles = document.getElementById('badgeHoles');
+      var ideal = document.getElementById('motorIdealFor');
+      var warn = document.getElementById('motorWarning');
+
+      if (bVel) {
+        if (meta.relative_speed === 'fast') {
+          bVel.textContent = '⚡ Rápido (JS Nativo)';
+          bVel.style.background = '#065f46';
+          bVel.style.color = '#6ee7b7';
+        } else {
+          bVel.textContent = '🐢 Minkowski C++ (Lento)';
+          bVel.style.background = '#854d0e';
+          bVel.style.color = '#fde047';
+        }
+      }
+
+      if (bHoles) {
+        if (meta.supports_holes) {
+          bHoles.textContent = 'Aprovecha Huecos: Sí';
+          bHoles.style.background = '#1e40af';
+          bHoles.style.color = '#93c5fd';
+        } else {
+          bHoles.textContent = 'Aprovecha Huecos: No';
+          bHoles.style.background = '#374151';
+          bHoles.style.color = '#9ca3af';
+        }
+      }
+
+      if (ideal) ideal.textContent = '🎯 ' + (meta.ideal_for || '');
+      if (warn) warn.textContent = meta.warnings ? ('⚠️ ' + meta.warnings) : '';
+    }
+
+    document.getElementById('selMotor').addEventListener('change', actualizarMetadatosMotor);
+    actualizarMetadatosMotor();
+
     // ═══ EJECUCIÓN PRINCIPAL DE LA ORQUESTACIÓN ═══
     btnEjecutar.onclick = function() {
       var prodKey = document.getElementById('selProducto').value;
-      var motorSel = document.getElementById('selMotor').value || 'svgnest';
+      var motorSel = document.getElementById('selMotor').value || 'deepnest';
       var matSel = document.getElementById('selMaterial').value || 'algodon_24_1';
       var cantidad = parseInt(document.getElementById('inputCantidad').value) || 100;
       var ancho = parseInt(document.getElementById('inputAncho').value) || 1500;
@@ -347,6 +425,10 @@
       var spacing = parseInt(document.getElementById('inputSpacing').value) || 2;
       var rotaciones = parseInt(document.getElementById('selRotaciones').value) || 2;
       var iteracionesNesteo = parseInt(document.getElementById('inputIteraciones').value) || 3;
+
+      var r15Activo = document.getElementById('chkR15') ? document.getElementById('chkR15').checked : true;
+      var r15MinEdge = parseInt(document.getElementById('inputR15MinEdge').value) || 100;
+      var r15Cascada = document.getElementById('selR15Cascada') ? (document.getElementById('selR15Cascada').value === '1') : true;
 
       logDiv.innerHTML = '';
       document.getElementById('contenedorPlantillas').innerHTML = '';
@@ -397,7 +479,10 @@
           rotacionesRelleno: parseInt(document.getElementById('selRotacionesRelleno').value) || 4,
           spacing: spacing,
           iteracionesMax: iteracionesNesteo,
-          iteracionesMaxRelleno: iteracionesNesteo
+          iteracionesMaxRelleno: iteracionesNesteo,
+          r15_activo: r15Activo,
+          r15_min_edge_length_mm: r15MinEdge,
+          r15_activar_cascada: r15Cascada
         }
       };
 
@@ -419,6 +504,8 @@
         var util = rep.material_util || {};
         var res = rep.residuos_merma || {};
         var rollo = rep.estado_rollo || {};
+        var corteComp = rep.corte_compartido_r15 || {};
+        var moldesJuntados = corteComp.moldes_juntados !== undefined ? corteComp.moldes_juntados : 0;
 
         document.getElementById('resumenCards').style.display = 'grid';
         document.getElementById('statCapacidad').textContent = cap + ' prendas';
@@ -427,6 +514,10 @@
         document.getElementById('statPesoPrendas').textContent = (util.prendas_efectivas ? util.prendas_efectivas.peso_kg : (rep.kg_usados || '-')) + ' kg';
         document.getElementById('statConsumoRollo').textContent = (rollo.porcentaje_consumo !== undefined ? (rollo.porcentaje_consumo + '% (' + rollo.longitud_consumida_m + 'm)') : '-');
         document.getElementById('statFranjaRecuperada').textContent = (rep.devuelto_al_rollo && rep.devuelto_al_rollo.area_m2 > 0 ? (rep.devuelto_al_rollo.area_m2 + ' m² devuelta') : 'Sin corte 30%');
+        var elMJ = document.getElementById('statMoldesJuntados');
+        if (elMJ) {
+          elMJ.textContent = moldesJuntados > 0 ? (moldesJuntados + ' moldes') : '0 (Sin juntar)';
+        }
 
         // Renderizar Reporte Detallado de Materiales (%, m, kg, $)
         var reportBox = document.getElementById('contenedorReporteDetallado');

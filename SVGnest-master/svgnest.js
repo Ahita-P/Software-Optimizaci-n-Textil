@@ -389,9 +389,15 @@
 				else{
 					if(searchEdges){
 						nfp = GeometryUtil.noFitPolygon(A,B,false,searchEdges);
+						if(!nfp || nfp.length == 0){
+							nfp = minkowskiDifference(A,B);
+						}
 					}
 					else{
 						nfp = minkowskiDifference(A,B);
+						if(!nfp || nfp.length == 0){
+							nfp = GeometryUtil.noFitPolygon(A,B,false,true);
+						}
 					}
 					// sanity check
 					if(!nfp || nfp.length == 0){
@@ -511,6 +517,10 @@
 						}
 					}
 		
+					if(!clipperNfp || clipperNfp.length === 0){
+						return null;
+					}
+		
 					for(var i=0; i<clipperNfp.length; i++){
 						clipperNfp[i].x += B[0].x;
 						clipperNfp[i].y += B[0].y;
@@ -624,18 +634,20 @@
 					var p = list[i];
 					
 					var ischild = false;
-					for(j=0; j<list.length; j++){
-						if(j==i){
-							continue;
-						}
-						if(GeometryUtil.pointInPolygon(p[0], list[j]) === true){
-							if(!list[j].children){
-								list[j].children = [];
+					if(config.useHoles){
+						for(j=0; j<list.length; j++){
+							if(j==i){
+								continue;
 							}
-							list[j].children.push(p);
-							p.parent = list[j];
-							ischild = true;
-							break;
+							if(Math.abs(GeometryUtil.polygonArea(p)) < Math.abs(GeometryUtil.polygonArea(list[j])) && GeometryUtil.pointInPolygon(p[0], list[j]) === true){
+								if(!list[j].children){
+									list[j].children = [];
+								}
+								list[j].children.push(p);
+								p.parent = list[j];
+								ischild = true;
+								break;
+							}
 						}
 					}
 					

@@ -108,7 +108,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 					key = JSON.stringify({A:placed[j].id,B:path.id,inside:false,Arotation:placed[j].rotation,Brotation:path.rotation});
 					nfp = self.nfpCache[key];
 										
-					if(!nfp){
+					if(!nfp || nfp.length === 0){
 						error = true;
 						break;
 					}	
@@ -156,7 +156,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 					key = JSON.stringify({A:placed[j].id,B:path.id,inside:false,Arotation:placed[j].rotation,Brotation:path.rotation});
 					nfp = self.nfpCache[key];
 										
-					if(!nfp){
+					if(!nfp || nfp.length === 0){
 						continue;
 					}
 					

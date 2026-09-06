@@ -1,2 +1,28 @@
+# Dependencias de paquetes
+node_modules/
+
+# Tauri y compilaciones de escritorio (Rust / C++)
+src-tauri/
+
+# Informes académicos y documentos personales
+Informes y documentacion/
+
+# Archivos comprimidos de respaldo
 *.zip
 *.rar
+*.7z
+*.tar.gz
+
+# Logs y depuración
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Archivos del sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

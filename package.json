@@ -1,0 +1,27 @@
+{
+  "name": "proyecto-practicas-pre",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "tauri": "tauri"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ahita-P/Software-Optimizaci-n-Textil.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Ahita-P/Software-Optimizaci-n-Textil/issues"
+  },
+  "homepage": "https://github.com/Ahita-P/Software-Optimizaci-n-Textil#readme",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.4"
+  }
+}

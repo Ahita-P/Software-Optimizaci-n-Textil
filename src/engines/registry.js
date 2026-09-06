@@ -14,6 +14,7 @@
    * Registra un nuevo adaptador de motor.
    * @param {string} engineId - Identificador único (ej: 'svgnest', 'deepnest')
    * @param {Object} adapter - Objeto que implementa { nestOnce: function(pieces, canvas, options) }
+   *   Opcionalmente puede incluir: metadata: { relative_speed, supports_holes, supports_concave, ideal_for, warnings }
    */
   function registerEngine(engineId, adapter) {
     if (!engineId || typeof engineId !== 'string') {
@@ -48,11 +49,44 @@
     return Object.keys(ENGINES);
   }
 
+  /**
+   * Retorna los metadatos de capacidades de un motor específico.
+   * @param {string} engineId - Identificador del motor
+   * @returns {Object|null} Metadatos o null si no existe
+   */
+  function getEngineMetadata(engineId) {
+    var key = (engineId || '').toLowerCase();
+    var engine = ENGINES[key];
+    if (!engine) return null;
+    return engine.metadata || null;
+  }
+
+  /**
+   * Retorna un diccionario con los metadatos de todos los motores registrados.
+   * @returns {Object} { engineId: { name, metadata } }
+   */
+  function getAllEnginesMetadata() {
+    var result = {};
+    var keys = Object.keys(ENGINES);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var eng = ENGINES[k];
+      result[k] = {
+        name: eng.name || k,
+        engineId: eng.engineId || k,
+        metadata: eng.metadata || null
+      };
+    }
+    return result;
+  }
+
   var EngineRegistry = {
     ENGINES: ENGINES,
     registerEngine: registerEngine,
     getEngine: getEngine,
-    getAvailableEngines: getAvailableEngines
+    getAvailableEngines: getAvailableEngines,
+    getEngineMetadata: getEngineMetadata,
+    getAllEnginesMetadata: getAllEnginesMetadata
   };
 
   // Soporte para CommonJS (Node.js) y Navegador (window.NestingTextil)

@@ -75,6 +75,8 @@
         iteracionesMax: iterMax,
         rotations: rotCount,
         spacing: options.spacing !== undefined ? options.spacing : 2,
+        useHoles: options.useHoles !== undefined ? !!options.useHoles : true,
+        exploreConcave: options.exploreConcave !== undefined ? !!options.exploreConcave : true,
         onProgreso: options.onProgreso
       });
 
@@ -99,6 +101,13 @@
   var DeepnestAdapter = {
     engineId: 'deepnest',
     name: 'Deepnest (Minkowski / C++ Engine)',
+    metadata: {
+      relative_speed: 'slow',
+      supports_holes: true,
+      supports_concave: true,
+      ideal_for: 'Moldes complejos con curvas cerradas, escotes y optimización de alta densidad aprovechando aberturas internas.',
+      warnings: 'Mayor tiempo de cálculo por lienzo (Minkowski C++).'
+    },
     nestOnce: nestOnce
   };
 
