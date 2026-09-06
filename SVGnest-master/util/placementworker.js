@@ -74,6 +74,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 			r.rotation = paths[i].rotation;
 			r.source = paths[i].source;
 			r.id = paths[i].id;
+			if (paths[i].allowed_rotations) r.allowed_rotations = paths[i].allowed_rotations;
 			rotated.push(r);
 		}
 		

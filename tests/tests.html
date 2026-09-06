@@ -691,6 +691,104 @@
       assert(resBusqR15.superMoldesMap !== null && Object.keys(resBusqR15.superMoldesMap).length > 0, '17.2 buscarCapacidadMaxima entrega superMoldesMap mapeado');
       assert(resBusqR15.metricasR15 !== null && resBusqR15.metricasR15.moldes_juntados > 0, '17.3 Las métricas R15 de pre-acoplamiento registran moldes_juntados > 0');
 
+      // ═══ TEST 18: Super-Moldes de Prioridad 1 y Piezas de Relleno en 2da Etapa ═══
+      log('\n═══ TEST 18: Super-Moldes de Prioridad 1 y Piezas de Relleno en 2da Etapa ═══');
+      var piezasRecibidasEnRelleno = [];
+      var motorRellenoMock = {
+        nestear: function(piezas, canvas) {
+          piezasRecibidasEnRelleno = piezas.slice();
+          return Promise.resolve({
+            fitsCompletely: true,
+            porcentaje_uso: 0.88,
+            lienzos_usados: 1,
+            piezas_colocadas: piezas.length,
+            total_piezas: piezas.length,
+            no_colocadas: 0,
+            placements: piezas.map(function(p, idx) { return { piece_id: p.molde_id, x: idx * 80, y: 40, rotation_deg: 0 }; })
+          });
+        }
+      };
+
+      var plantillasMock = [{
+        template_id: 'Plantilla_Polo_Relleno_Test',
+        tipo: 'estándar',
+        unidades_por_plantilla: 1,
+        repeticiones: 1,
+        total_unidades_producidas: 1,
+        evaluacion_franja: { corte_30: false }
+      }];
+
+      // Caso A: r15_relleno_activo = false (por defecto: relleno entra con piezas sueltas)
+      var gorroMoldes = NestingTextil.datosSemilla.definicionesProductos['Gorro'].moldes;
+      await NestingTextil.ejecutarEtapaRelleno({
+        plantillas: plantillasMock,
+        productoAnclaId: 'Polo',
+        moldesAncla: poloMoldes,
+        productoRellenoId: 'Gorro',
+        moldesRelleno: gorroMoldes,
+        canvas: { ancho: 1500, alto: 2500 },
+        motor: motorRellenoMock,
+        config: { r15_activo: true, r15_relleno_activo: false, maxSearchIterationsRelleno: 1 }
+      });
+
+      var tieneSuperMoldeAncla = piezasRecibidasEnRelleno.some(function(p) {
+        return p.es_super_molde || (p.molde_id && p.molde_id.indexOf('SM_') !== -1);
+      });
+      assert(tieneSuperMoldeAncla, '18.1 El motor recibe los Super-Moldes de Prioridad 1 (Ancla) en la 2da etapa');
+
+      var piezasGorroEnviadas = piezasRecibidasEnRelleno.filter(function(p) {
+        return p.molde_id && p.molde_id.toLowerCase().indexOf('gorro') !== -1;
+      });
+      assert(piezasGorroEnviadas.length > 0, '18.2 Las piezas de relleno se envían junto con los supermoldes de ancla');
+      var gorroEsSuperMolde = piezasGorroEnviadas.some(function(p) { return p.es_super_molde; });
+      assertEqual(gorroEsSuperMolde, false, '18.3 Con r15_relleno_activo=false, el relleno entra desmembrado como piezas sueltas');
+
+      var plRes = plantillasMock[0].resultado_relleno;
+      assert(plRes !== undefined && plRes.resultado_combinado !== null, '18.4 Se almacena el resultado combinado en la plantilla');
+      assert(plRes.resultado_combinado.superMoldesMap !== undefined, '18.5 El resultado combinado conserva superMoldesMap para desempaquetado');
+
+      // ═══ FASE 19: Métricas Duales de Residuo (Bruto vs Final) y Comparativa de Eficiencia ═══
+      seccion('19. Métricas Duales de Residuo (Bruto vs Final) y Comparativa de Eficiencia');
+
+      var sheetsRellenoTest = [
+        {
+          fabric_id: 'principal',
+          template_id: 'Plantilla_Dual_Test',
+          repeticiones: 10,
+          unidades_por_plantilla: 3,
+          canvas: { ancho: 1500, alto: 2500 },
+          resultado: { porcentaje_uso: 0.65, desperdicio_pct: 35.0 },
+          resultado_relleno: {
+            producto_id: 'Gorro',
+            unidades_colocadas_por_lienzo: 6,
+            total_unidades_producidas: 60,
+            area_unitaria_m2: 0.05,
+            area_por_lienzo_m2: 0.30,
+            area_total_lote_m2: 3.00
+          }
+        }
+      ];
+
+      var repDual = NestingTextil.generarReporteMateriales({
+        sheets: sheetsRellenoTest,
+        materialCatalog: catTest,
+        fabricsConfig: fabricsMock
+      })[0];
+
+      assert(!!repDual.comparativa_eficiencia, '19.1 Contiene bloque comparativa_eficiencia');
+      assert(repDual.comparativa_eficiencia.residuo_bruto.area_m2 > 0, '19.2 Registra residuo bruto inicial (área blanca)');
+      assert(repDual.comparativa_eficiencia.residuo_final.area_m2 > 0, '19.3 Registra residuo final real (área blanca tras relleno)');
+      assert(repDual.comparativa_eficiencia.recuperacion.area_recuperada_m2 === 3.0, '19.4 Calcula área neta recuperada con relleno (3.0 m²)');
+      assert(repDual.comparativa_eficiencia.recuperacion.incremento_aprovechamiento_pct === 8.0, '19.5 Calcula incremento porcentual de aprovechamiento (+8.0%)');
+      assert(repDual.comparativa_eficiencia.recuperacion.unidades_relleno_producidas === 60, '19.6 Registra total de unidades secundarias producidas (+60)');
+      
+      // Verificación de balance total
+      var aTot = repDual.total_cortado.area_m2;
+      var aAncla = repDual.material_util.prendas_efectivas.area_m2;
+      var aRelleno = repDual.material_util.remanente_recuperado.area_m2;
+      var aResFinal = repDual.residuos_merma.area_m2;
+      assertEqual(Number((aAncla + aRelleno + aResFinal).toFixed(3)), aTot, '19.7 Balance cerrado exacto: Ancla + Relleno + Residuo Final = Total Cortado');
+
       // ═══ Actualizar resumen final ═══
       var resumenDiv = document.createElement('div');
       resumenDiv.className = 'resumen ' + (testsFallidos === 0 ? 'ok' : 'error');

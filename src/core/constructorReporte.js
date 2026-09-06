@@ -100,10 +100,13 @@ NestingTextil.construirResultadoFinal = function(resultadosPorTela, definiciones
           template_id: plantilla.template_id,
           repeticiones: plantilla.repeticiones,
           unidades_por_plantilla: plantilla.unidades_por_plantilla,
+          total_unidades_producidas: plantilla.total_unidades_producidas,
           desperdicio_pct: plantilla.resultado ? plantilla.resultado.desperdicio_pct : null,
           waste_percent: (plantilla.resultado && typeof plantilla.resultado.waste_percent === 'number') ? plantilla.resultado.waste_percent : (plantilla.resultado && plantilla.resultado.desperdicio_pct ? plantilla.resultado.desperdicio_pct : null),
           tipo: plantilla.tipo,
           resultado: plantilla.resultado,
+          resultado_relleno: plantilla.resultado_relleno || null,
+          evaluacion_franja: plantilla.evaluacion_franja || null,
           canvas: grupo.canvas
         });
         totalPlantillas++;

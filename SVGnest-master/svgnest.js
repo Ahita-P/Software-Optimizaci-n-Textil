@@ -615,7 +615,16 @@
 				
 				// todo: warn user if poly could not be processed and is excluded from the nest
 				if(poly && poly.length > 2 && Math.abs(GeometryUtil.polygonArea(poly)) > config.curveTolerance*config.curveTolerance){
-					poly.source = i;					
+					poly.source = i;
+					var rotStr = null;
+					if (paths[i].getAttribute) rotStr = paths[i].getAttribute('data-rotations');
+					if (!rotStr && paths[i].querySelector) {
+						var rChild = paths[i].querySelector('[data-rotations]');
+						if (rChild && rChild.getAttribute) rotStr = rChild.getAttribute('data-rotations');
+					}
+					if (rotStr) {
+						poly.allowed_rotations = rotStr.split(',').map(function(s){ return parseFloat(s.trim()); }).filter(function(n){ return !isNaN(n); });
+					}
 					polygons.push(poly);
 				}
 			}
@@ -853,8 +862,12 @@
 	GeneticAlgorithm.prototype.randomAngle = function(part){
 		
 		var angleList = [];
-		for(var i=0; i<Math.max(this.config.rotations,1); i++){
-			angleList.push(i*(360/this.config.rotations));
+		if (part && part.allowed_rotations && part.allowed_rotations.length > 0) {
+			angleList = part.allowed_rotations.slice(0);
+		} else {
+			for(var i=0; i<Math.max(this.config.rotations,1); i++){
+				angleList.push(i*(360/this.config.rotations));
+			}
 		}
 		
 		function shuffleArray(array) {

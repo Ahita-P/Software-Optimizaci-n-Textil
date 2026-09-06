@@ -75,8 +75,8 @@
         iteracionesMax: iterMax,
         rotations: rotCount,
         spacing: options.spacing !== undefined ? options.spacing : 2,
-        useHoles: options.useHoles !== undefined ? !!options.useHoles : true,
-        exploreConcave: options.exploreConcave !== undefined ? !!options.exploreConcave : true,
+        useHoles: options.useHoles !== undefined ? !!options.useHoles : false,
+        exploreConcave: options.exploreConcave !== undefined ? !!options.exploreConcave : false,
         onProgreso: options.onProgreso
       });
 

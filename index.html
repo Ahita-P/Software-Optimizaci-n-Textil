@@ -226,6 +226,25 @@
         </div>
       </div>
 
+      <!-- Casilla opcional para aplicar supermoldes al relleno -->
+      <div style="margin-top: 8px; padding: 6px 10px; background: #0f172a; border: 1px solid #334155; border-radius: 6px;">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0;">
+          <input type="checkbox" id="chkR15Relleno" style="width: auto; accent-color: #10b981;">
+          <span style="color: #6ee7b7; font-size: 11px; font-weight: 600; text-transform: none;">Aplicar lógica de supermoldes al relleno (opcional)</span>
+        </label>
+      </div>
+
+      <!-- ═══ MODO REDONDEO DE LIENZO (Capa Completa / Sin Plantilla Residual) ═══ -->
+      <div style="margin-top: 12px; padding: 10px; background: #0a1628; border: 1px solid #1e40af; border-radius: 6px;">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0;">
+          <input type="checkbox" id="chkRedondeoLienzo" style="width: auto; accent-color: #3b82f6;">
+          <span style="color: #60a5fa; font-weight: 600; font-size: 12px;">Modo Redondeo de Lienzo (Sin Plantilla Residual)</span>
+        </label>
+        <div style="color: #94a3b8; font-size: 10px; margin-top: 4px; padding-left: 24px;">
+          Elimina la plantilla residual y redondea al alza las capas del tendido estándar (L = ⌈Q/C⌉). Produce prendas extra útiles.
+        </div>
+      </div>
+
       <button class="principal" id="btnEjecutar" style="margin-top: 12px;">▶️ Ejecutar Nesting Textil</button>
       <button class="secundario" id="btnDetener" style="display:none;">⏹ Detener</button>
 
@@ -271,6 +290,14 @@
         <div class="stat-card">
           <div class="valor" id="statMoldesJuntados" style="color:#6ee7b7;">-</div>
           <div class="etiqueta">Moldes Juntados (R15)</div>
+        </div>
+        <div class="stat-card" id="statDemasiaCard" style="display:none;">
+          <div class="valor" id="statDemasia" style="color:#60a5fa;">-</div>
+          <div class="etiqueta">Demasía (Redondeo)</div>
+        </div>
+        <div class="stat-card" id="statRecuperacionCard" style="display:none;">
+          <div class="valor" id="statRecuperacion" style="color:#38bdf8;">-</div>
+          <div class="etiqueta">Recuperado (Relleno)</div>
         </div>
       </div>
 
@@ -429,6 +456,7 @@
       var r15Activo = document.getElementById('chkR15') ? document.getElementById('chkR15').checked : true;
       var r15MinEdge = parseInt(document.getElementById('inputR15MinEdge').value) || 100;
       var r15Cascada = document.getElementById('selR15Cascada') ? (document.getElementById('selR15Cascada').value === '1') : true;
+      var r15RellenoActivo = document.getElementById('chkR15Relleno') ? document.getElementById('chkR15Relleno').checked : false;
 
       logDiv.innerHTML = '';
       document.getElementById('contenedorPlantillas').innerHTML = '';
@@ -482,7 +510,9 @@
           iteracionesMaxRelleno: iteracionesNesteo,
           r15_activo: r15Activo,
           r15_min_edge_length_mm: r15MinEdge,
-          r15_activar_cascada: r15Cascada
+          r15_activar_cascada: r15Cascada,
+          r15_relleno_activo: r15RellenoActivo,
+          redondeo_lienzo: document.getElementById('chkRedondeoLienzo').checked
         }
       };
 
@@ -519,6 +549,34 @@
           elMJ.textContent = moldesJuntados > 0 ? (moldesJuntados + ' moldes') : '0 (Sin juntar)';
         }
 
+        // Mostrar demasía si se usó Modo Redondeo de Lienzo
+        var demasiaCard = document.getElementById('statDemasiaCard');
+        var demasiaEl = document.getElementById('statDemasia');
+        if (grupo && grupo.modo_redondeo && grupo.demasia_unidades !== undefined) {
+          demasiaCard.style.display = 'block';
+          var qSolicitadas = grupo.unidades_solicitadas || cantidad;
+          var qProducidas = grupo.total_unidades_producidas || (qSolicitadas + grupo.demasia_unidades);
+          demasiaEl.textContent = '+' + grupo.demasia_unidades;
+          demasiaEl.title = 'Solicitadas: ' + qSolicitadas + ' → Producidas: ' + qProducidas;
+          document.getElementById('statCapacidad').textContent = cap + ' prendas (×' + resultadoFinal.total_lienzos_fisicos + ' capas = ' + qProducidas + ')';
+        } else {
+          demasiaCard.style.display = 'none';
+        }
+
+        // Mostrar recuperación si se colocaron prendas de relleno
+        var recupCard = document.getElementById('statRecuperacionCard');
+        var recupEl = document.getElementById('statRecuperacion');
+        var compGlobal = rep.comparativa_eficiencia;
+        if (recupCard && recupEl) {
+          if (compGlobal && compGlobal.recuperacion && compGlobal.recuperacion.area_recuperada_m2 > 0) {
+            recupCard.style.display = 'block';
+            recupEl.textContent = '+' + compGlobal.recuperacion.incremento_aprovechamiento_pct + '% (+' + compGlobal.recuperacion.area_recuperada_m2 + ' m²)';
+            recupEl.title = 'Rescatados +' + compGlobal.recuperacion.area_recuperada_m2 + ' m² de retazos = +' + compGlobal.recuperacion.unidades_relleno_producidas + ' ' + (compGlobal.recuperacion.producto_relleno_id || 'gorro') + 's producidos';
+          } else {
+            recupCard.style.display = 'none';
+          }
+        }
+
         // Renderizar Reporte Detallado de Materiales (%, m, kg, $)
         var reportBox = document.getElementById('contenedorReporteDetallado');
         if (resultadoFinal.material_report && resultadoFinal.material_report.length > 0) {
@@ -529,9 +587,14 @@
             var r = resultadoFinal.material_report[rIdx];
             var rTot = r.total_cortado;
             var rUtil = r.material_util;
+            var rAncla = rUtil.prendas_efectivas;
+            var rRelleno = rUtil.remanente_recuperado || { area_m2: 0, longitud_m: 0, peso_kg: 0, costo_usd: 0, porcentaje: 0, unidades_producidas: 0 };
+            var rSubtot = rUtil.subtotal_aprovechable || rAncla;
             var rRes = r.residuos_merma;
             var rDev = r.devuelto_al_rollo || { area_m2: 0, longitud_m: 0, peso_kg: 0, valor_no_cobrado_usd: 0 };
             var rRollo = r.estado_rollo;
+            var rComp = r.comparativa_eficiencia || {};
+            var huboRelleno = rRelleno.area_m2 > 0;
 
             var html = '<div class="seccion-reporte">' +
               '<h3>📊 Balance Integral de Material — Tela: "' + r.fabric_id + '" (' + r.material_nombre + ')</h3>' +
@@ -548,15 +611,33 @@
                 '</thead>' +
                 '<tbody>' +
                   '<tr>' +
-                    '<td><span class="badge-util">🟢 Prendas Efectivas (Útil)</span></td>' +
-                    '<td><strong>' + rUtil.prendas_efectivas.porcentaje + '%</strong></td>' +
-                    '<td>' + rUtil.prendas_efectivas.longitud_m + ' m</td>' +
-                    '<td>' + rUtil.prendas_efectivas.area_m2 + ' m²</td>' +
-                    '<td>' + rUtil.prendas_efectivas.peso_kg + ' kg</td>' +
-                    '<td>$' + rUtil.prendas_efectivas.costo_usd + '</td>' +
+                    '<td><span class="badge-util">🟢 Prendas Principales (Resultado Bruto)</span></td>' +
+                    '<td><strong>' + rAncla.porcentaje + '%</strong></td>' +
+                    '<td>' + rAncla.longitud_m + ' m</td>' +
+                    '<td>' + rAncla.area_m2 + ' m²</td>' +
+                    '<td>' + rAncla.peso_kg + ' kg</td>' +
+                    '<td>$' + rAncla.costo_usd + '</td>' +
                   '</tr>' +
+                  (huboRelleno ? (
+                  '<tr style="background: rgba(56, 189, 248, 0.08);">' +
+                    '<td><span style="color: #38bdf8; font-weight: 600;">🔵 Relleno en Retazos (+' + rRelleno.unidades_producidas + ' ' + (rRelleno.producto_id || 'piezas') + ')</span></td>' +
+                    '<td style="color: #38bdf8;"><strong>+' + rRelleno.porcentaje + '%</strong></td>' +
+                    '<td>' + rRelleno.longitud_m + ' m</td>' +
+                    '<td>' + rRelleno.area_m2 + ' m²</td>' +
+                    '<td>' + rRelleno.peso_kg + ' kg</td>' +
+                    '<td style="color: #38bdf8;">+$' + rRelleno.costo_usd + ' (recuperado)</td>' +
+                  '</tr>' +
+                  '<tr style="background: rgba(52, 211, 153, 0.07); font-weight: 600; border-top: 1px dashed #334155;">' +
+                    '<td><span style="color: #34d399;">✨ SUBTOTAL MATERIAL APROVECHADO</span></td>' +
+                    '<td style="color: #34d399;"><strong>' + rSubtot.porcentaje + '%</strong></td>' +
+                    '<td>' + rSubtot.longitud_m + ' m</td>' +
+                    '<td>' + rSubtot.area_m2 + ' m²</td>' +
+                    '<td>' + rSubtot.peso_kg + ' kg</td>' +
+                    '<td>$' + rSubtot.costo_usd + '</td>' +
+                  '</tr>'
+                  ) : '') +
                   '<tr>' +
-                    '<td><span class="badge-merma">🔴 Residuos y Merma Real (Basura)</span></td>' +
+                    '<td><span class="badge-merma">🔴 ' + (huboRelleno ? 'Residuo Final Real (Área Blanca Sobrante)' : 'Residuos y Merma Real (Basura)') + '</span></td>' +
                     '<td><strong>' + rRes.porcentaje + '%</strong></td>' +
                     '<td>' + rRes.longitud_m + ' m</td>' +
                     '<td>' + rRes.area_m2 + ' m²</td>' +
@@ -582,8 +663,45 @@
                   '</tr>'
                   ) : '') +
                 '</tbody>' +
-              '</table>' +
-              '<div style="margin-top: 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; color: #94a3b8; background: #0f172a; padding: 8px 12px; border-radius: 4px;">' +
+              '</table>';
+
+            // Panel Comparativo de Eficiencia: Residuo Bruto vs Residuo Final
+            if (rComp && rComp.recuperacion && (huboRelleno || rComp.residuo_bruto)) {
+              var rb = rComp.residuo_bruto || {};
+              var rf = rComp.residuo_final || {};
+              var rec = rComp.recuperacion || {};
+
+              html += '<div style="margin-top: 14px; background: linear-gradient(135deg, #0b1329 0%, #111e38 100%); border: 1px solid #1e3a8a; border-radius: 8px; padding: 14px 16px;">' +
+                '<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 10px;">' +
+                  '<span style="color: #38bdf8; font-weight: 700; font-size: 13px;">⚡ Eficiencia del Software: Comparativa de Residuos (Bruto vs Final)</span>' +
+                  (huboRelleno ? '<span style="background: #0369a1; color: #e0f2fe; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px;">+' + rec.incremento_aprovechamiento_pct + '% Eficiencia Ganada</span>' : '<span style="color: #94a3b8; font-size: 11px;">Solo prendas ancla</span>') +
+                '</div>' +
+                '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; font-size: 12px;">' +
+                  '<div style="background: #070d19; border-left: 3px solid #f87171; padding: 8px 10px; border-radius: 4px;">' +
+                    '<div style="color: #94a3b8; font-size: 11px;">1. Residuo Bruto (Área Blanca Inicial)</div>' +
+                    '<div style="font-size: 16px; font-weight: 700; color: #f87171; margin-top: 2px;">' + (rb.area_m2 !== undefined ? rb.area_m2 : '-') + ' m² <span style="font-size: 11px; font-weight: 400; color: #cbd5e1;">(' + (rb.porcentaje !== undefined ? rb.porcentaje : '-') + '%)</span></div>' +
+                    '<div style="color: #64748b; font-size: 10px; margin-top: 2px;">Espacio blanco sin relleno (' + (rb.peso_kg !== undefined ? rb.peso_kg : '-') + ' kg)</div>' +
+                  '</div>' +
+                  '<div style="background: #070d19; border-left: 3px solid #38bdf8; padding: 8px 10px; border-radius: 4px;">' +
+                    '<div style="color: #94a3b8; font-size: 11px;">2. Recuperado con Relleno</div>' +
+                    '<div style="font-size: 16px; font-weight: 700; color: #38bdf8; margin-top: 2px;">+' + (rec.area_recuperada_m2 || 0) + ' m² <span style="font-size: 11px; font-weight: 400; color: #cbd5e1;">(+' + (rec.incremento_aprovechamiento_pct || 0) + '%)</span></div>' +
+                    '<div style="color: #38bdf8; font-size: 10px; margin-top: 2px; font-weight: 600;">+' + (rec.unidades_relleno_producidas || 0) + ' ' + (rec.producto_relleno_id || 'gorro') + 's producidos ($' + (rec.valor_recuperado_usd || 0) + ')</div>' +
+                  '</div>' +
+                  '<div style="background: #070d19; border-left: 3px solid #fbbf24; padding: 8px 10px; border-radius: 4px;">' +
+                    '<div style="color: #94a3b8; font-size: 11px;">3. Residuo Final (Área Blanca Real)</div>' +
+                    '<div style="font-size: 16px; font-weight: 700; color: #fbbf24; margin-top: 2px;">' + (rf.area_m2 !== undefined ? rf.area_m2 : '-') + ' m² <span style="font-size: 11px; font-weight: 400; color: #cbd5e1;">(' + (rf.porcentaje !== undefined ? rf.porcentaje : '-') + '%)</span></div>' +
+                    '<div style="color: #64748b; font-size: 10px; margin-top: 2px;">Desperdicio neto sobrante (' + (rf.peso_kg !== undefined ? rf.peso_kg : '-') + ' kg)</div>' +
+                  '</div>' +
+                  '<div style="background: #070d19; border-left: 3px solid #34d399; padding: 8px 10px; border-radius: 4px;">' +
+                    '<div style="color: #94a3b8; font-size: 11px;">4. Tasa de Rescate del Desperdicio</div>' +
+                    '<div style="font-size: 16px; font-weight: 700; color: #34d399; margin-top: 2px;">' + (rec.tasa_rescate_desperdicio_pct || 0) + '%</div>' +
+                    '<div style="color: #34d399; font-size: 10px; margin-top: 2px;">Del residuo inicial convertido en prendas</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+            }
+
+            html += '<div style="margin-top: 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; color: #94a3b8; background: #0f172a; padding: 8px 12px; border-radius: 4px;">' +
                 '<span><strong>📦 Control de Rollo:</strong> ' + rRollo.longitud_consumida_m + ' m consumidos de ' + rRollo.longitud_total_rollo_m + ' m (' + rRollo.porcentaje_consumo + '%) — Restante: ' + rRollo.longitud_remanente_rollo_m + ' m (' + rRollo.porcentaje_remanente + '%)</span>' +
                 (rRollo.advertencia ? '<span style="color: #f87171; font-weight: 600;">' + rRollo.advertencia + '</span>' : '<span style="color: #34d399;">✓ Stock suficiente</span>') +
               '</div>' +
@@ -610,13 +728,32 @@
               var resRellenoPl = pl.resultado_relleno || {};
               var rellenoColocado = resRellenoPl.unidades_colocadas_por_lienzo > 0;
 
+              var redondeoBadge = (grupo.modo_redondeo && !isResidual) ? ' <span style="background:#1e40af; color:#93c5fd; font-size:10px; padding:2px 6px; border-radius:3px; margin-left:6px;">🔄 Redondeo Activo</span>' : '';
+
               var headerHtml = '<div class="plantilla-header">' +
-                                 '<strong>' + (isResidual ? '🟡 Plantilla Residual' : '🟢 Plantilla Estándar') + ' — ' + pl.template_id + '</strong>' +
-                                 '<span class="plantilla-badge ' + (isResidual ? 'residual' : '') + '">' + pl.repeticiones + ' ' + (pl.repeticiones === 1 ? 'lienzo físico' : 'lienzos físicos repetidos') + '</span>' +
+                                 '<strong>' + (isResidual ? '🟡 Plantilla Residual' : '🟢 Plantilla Estándar') + ' — ' + pl.template_id + redondeoBadge + '</strong>' +
+                                 '<span class="plantilla-badge ' + (isResidual ? 'residual' : '') + '">' + pl.repeticiones + ' ' + (pl.repeticiones === 1 ? 'lienzo físico' : 'lienzos físicos (capas)') + '</span>' +
                                '</div>';
 
-              var usoPct = pl.resultado && pl.resultado.porcentaje_uso ? (pl.resultado.porcentaje_uso * 100).toFixed(1) : '-';
-              var despPct = pl.resultado && pl.resultado.desperdicio_pct ? pl.resultado.desperdicio_pct.toFixed(1) : '-';
+              var dpItem = (rep.desglose_plantillas && rep.desglose_plantillas[idx]) || {};
+              var rbPl = dpItem.resultado_bruto || {};
+              var rfPl = dpItem.resultado_final || {};
+
+              var usoBrutoPct = rbPl.porcentaje_uso !== undefined ? rbPl.porcentaje_uso : (pl.resultado && pl.resultado.porcentaje_uso ? (pl.resultado.porcentaje_uso * 100).toFixed(1) : '-');
+              var despBrutoPct = rbPl.porcentaje_residuo_blanco !== undefined ? rbPl.porcentaje_residuo_blanco : (pl.resultado && pl.resultado.desperdicio_pct ? pl.resultado.desperdicio_pct.toFixed(1) : '-');
+              var areaBrutaM2 = rbPl.area_util_m2 !== undefined ? rbPl.area_util_m2 : '-';
+              var areaResBrutoM2 = rbPl.area_residuo_blanco_m2 !== undefined ? rbPl.area_residuo_blanco_m2 : '-';
+
+              var usoFinalPct = rfPl.porcentaje_uso_total !== undefined ? rfPl.porcentaje_uso_total : usoBrutoPct;
+              var despFinalPct = rfPl.porcentaje_residuo_blanco !== undefined ? rfPl.porcentaje_residuo_blanco : despBrutoPct;
+              var areaTotalFinalM2 = rfPl.area_util_total_m2 !== undefined ? rfPl.area_util_total_m2 : areaBrutaM2;
+              var areaResFinalM2 = rfPl.area_residuo_blanco_m2 !== undefined ? rfPl.area_residuo_blanco_m2 : areaResBrutoM2;
+              var deltaEficiencia = rfPl.incremento_aprovechamiento_pct !== undefined ? rfPl.incremento_aprovechamiento_pct : (typeof usoFinalPct === 'number' && typeof usoBrutoPct === 'number' ? (usoFinalPct - usoBrutoPct).toFixed(1) : '0.0');
+
+              var demasiaInfoHtml = '';
+              if (grupo.modo_redondeo && grupo.demasia_unidades > 0 && !isResidual) {
+                demasiaInfoHtml = '<div style="color:#60a5fa; background:#0a1628; padding:4px 8px; border-radius:4px; margin-top:4px;"><strong>🔄 Modo Redondeo:</strong> ' + grupo.unidades_solicitadas + ' solicitadas → ' + grupo.total_unidades_producidas + ' producidas (+' + grupo.demasia_unidades + ' extra útiles)</div>';
+              }
 
               var infoHtml = '<div class="plantilla-info">' +
                                '<div><strong>Sets Ancla por lienzo:</strong> ' + pl.unidades_por_plantilla + ' ' + prodKey + 's</div>' +
@@ -625,9 +762,13 @@
                                (rellenoColocado 
                                  ? '<div style="color:#38bdf8;"><strong>Relleno (Prioridad 2):</strong> +' + resRellenoPl.unidades_colocadas_por_lienzo + ' ' + resRellenoPl.producto_id + 's/lienzo (Total: ' + resRellenoPl.total_unidades_producidas + ' ' + resRellenoPl.producto_id + 's)</div>'
                                  : '<div style="color:#94a3b8;"><strong>Relleno (Prioridad 2):</strong> 0 prendas ubicadas</div>') +
-                               '<div><strong>Aprovechamiento de tela:</strong> ' + usoPct + '%</div>' +
+                               '<div><strong>1. Aprovechamiento Bruto (Ancla):</strong> ' + usoBrutoPct + '% <span style="color:#94a3b8; font-size:11px;">(Residuo blanco: ' + despBrutoPct + '%)</span></div>' +
+                               (rellenoColocado 
+                                 ? '<div style="color:#34d399;"><strong>2. Aprovechamiento Final (Con Relleno):</strong> ' + usoFinalPct + '% <span style="color:#a7f3d0; font-size:11px;">(Residuo blanco final: ' + despFinalPct + '%) → <strong>+' + deltaEficiencia + '% ganado</strong></span></div>'
+                                 : '') +
                                (huboCorte30 ? '<div style="color:#f87171;"><strong>Regla 30%:</strong> ' + evalFranja.franja_pct + '% devuelto al rollo (corte en ' + evalFranja.punto_corte_mm + ' mm)</div>' : '') +
                                (evalFranja.espacio_relleno_incluye_franja ? '<div style="color:#fbbf24;"><strong>Regla 30%:</strong> Franja ' + evalFranja.franja_pct + '% disponible para relleno</div>' : '') +
+                               demasiaInfoHtml +
                              '</div>';
 
               // ═══ VISOR DE 3 ESCENARIOS NATIVOS ═══
@@ -639,9 +780,12 @@
               '</div>';
 
               // Escenario 1: Solo piezas del ancla
+              var esc1Info = 'Escenario 1 — Resultado Bruto: Solo piezas del producto ancla (' + prodKey + '). ' +
+                '<strong>Útil: ' + areaBrutaM2 + ' m² (' + usoBrutoPct + '%)</strong> | ' +
+                '<span style="color:#f87171;"><strong>Residuo Bruto (Parte Blanca): ' + areaResBrutoM2 + ' m² (' + despBrutoPct + '%)</strong></span>.';
               var esc1Html = '<div class="escenario-panel activo" id="esc1_' + uniqueId + '">' +
                 '<div class="plantilla-svg-box" id="svg_esc1_' + uniqueId + '"></div>' +
-                '<div class="escenario-info">Escenario 1 — Resultado bruto: solo piezas del producto ancla (' + prodKey + ').</div>' +
+                '<div class="escenario-info">' + esc1Info + '</div>' +
               '</div>';
 
               // Escenario 2: Análisis de espacio (Fondo amarillo nativo + Línea roja SVG)
@@ -657,7 +801,10 @@
 
               // Escenario 3: Resultado final con piezas del producto de relleno
               var esc3Info = rellenoColocado 
-                ? 'Escenario 3 — +' + resRellenoPl.unidades_colocadas_por_lienzo + ' ' + resRellenoPl.producto_id + 's colocados en los huecos libres por lienzo (Total: ' + resRellenoPl.total_unidades_producidas + ' prendas).'
+                ? ('Escenario 3 — Resultado Final: +' + resRellenoPl.unidades_colocadas_por_lienzo + ' ' + resRellenoPl.producto_id + 's colocados por lienzo (Total: ' + resRellenoPl.total_unidades_producidas + ' prendas). ' +
+                   '<strong>Útil total: ' + areaTotalFinalM2 + ' m² (' + usoFinalPct + '%)</strong> | ' +
+                   '<span style="color:#fbbf24;"><strong>Residuo Final (Parte Blanca): ' + areaResFinalM2 + ' m² (' + despFinalPct + '%)</strong></span> | ' +
+                   '<span style="color:#34d399;"><strong>🚀 Recuperación: +' + deltaEficiencia + '% de tela salvada</strong></span>.')
                 : 'Escenario 3 — No cupo ninguna unidad de relleno en este lienzo. Espacio libre queda como merma real.';
               var esc3Html = '<div class="escenario-panel" id="esc3_' + uniqueId + '">' +
                 '<div class="plantilla-svg-box" id="svg_esc3_' + uniqueId + '"></div>' +

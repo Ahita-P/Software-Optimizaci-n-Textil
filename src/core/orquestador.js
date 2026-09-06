@@ -308,7 +308,12 @@ function procesarGrupoTela(grupo, entrada, motor, log) {
           capacidad_maxima_lienzo: resAncla.capacidad_maxima_lienzo,
           plantillas: resAncla.plantillas,
           resultado_relleno: resRelleno,
-          piezas_no_colocadas: []
+          piezas_no_colocadas: [],
+          // Metadatos de Modo Redondeo de Lienzo (si aplica)
+          modo_redondeo: resAncla.modo_redondeo || false,
+          unidades_solicitadas: resAncla.unidades_solicitadas,
+          total_unidades_producidas: resAncla.total_unidades_producidas,
+          demasia_unidades: resAncla.demasia_unidades || 0
         });
       }
     })

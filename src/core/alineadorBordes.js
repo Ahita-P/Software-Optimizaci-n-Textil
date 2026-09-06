@@ -665,6 +665,7 @@
     config = config || {};
     var minEdge = config.min_edge_length_mm || CONFIG_DEFAULT.min_edge_length_mm;
     var activarCascada = config.activar_cascada !== undefined ? config.activar_cascada : CONFIG_DEFAULT.activar_cascada;
+    var prefijoId = config.prefijo_id || (config.producto_id ? ('SM_' + config.producto_id + '_') : 'SM_');
 
     // ── Paso 1: Expandir piezas a instancias individuales ──
     var instancias = [];
@@ -749,7 +750,7 @@
       }
 
       // ¡Par válido! Crear Super-Molde
-      var smId = 'SM_' + superMoldeId;
+      var smId = prefijoId + superMoldeId;
       superMoldeId++;
 
       // Calcular offset para normalizar el Super-Molde (que empiece en 0,0)
@@ -1133,7 +1134,8 @@
 
       for (var g = 0; g < grupos.length; g++) {
         var grupo = grupos[g];
-        if (grupo.getAttribute && grupo.getAttribute('data-desempaquetado') === 'true') continue;
+        if (!grupo.getAttribute || !grupo.getAttribute('transform')) continue;
+        if (grupo.getAttribute('data-desempaquetado') === 'true') continue;
         var elemInterior = grupo.querySelector('[data-molde]') || grupo.querySelector('[data-piece-id]') || grupo.querySelector('path') || grupo.querySelector('polygon') || grupo.querySelector('rect');
         if (!elemInterior) continue;
 
@@ -1143,11 +1145,16 @@
                      (grupo.getAttribute('id') || '');
 
         // Verificar si este grupo corresponde a un Super-Molde
-        var smIdMatch = null;
-        for (var s = 0; s < smIds.length; s++) {
-          if (dataId.indexOf(smIds[s]) !== -1) {
-            smIdMatch = smIds[s];
-            break;
+        var exactKey = elemInterior.getAttribute('data-piece-id') || elemInterior.getAttribute('data-molde');
+        var smIdMatch = (exactKey && superMoldesMap[exactKey]) ? exactKey : null;
+
+        if (!smIdMatch) {
+          for (var s = 0; s < smIds.length; s++) {
+            var regex = new RegExp('\\b' + smIds[s].replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\b');
+            if (regex.test(dataId)) {
+              smIdMatch = smIds[s];
+              break;
+            }
           }
         }
 

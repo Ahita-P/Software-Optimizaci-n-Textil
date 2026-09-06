@@ -30,17 +30,20 @@
       var pieceId = p.id || p.molde_id || ('piece_' + i);
       var color = p.color || '#3498db';
 
+      var rotPerm = p.rotaciones_permitidas || p.allowed_rotations || p.allowed_rotations_deg || null;
+      var rotAttr = (rotPerm && rotPerm.length) ? (' data-rotations="' + rotPerm.join(',') + '"') : '';
+
       for (var j = 0; j < qty; j++) {
         contador++;
         var elemId = 'p_' + contador + '_' + pieceId;
 
-        svgParts.push('  <g id="g_' + elemId + '">');
+        svgParts.push('  <g id="g_' + elemId + '"' + rotAttr + '>');
         if (pathD) {
-          svgParts.push('    <path id="' + elemId + '" d="' + pathD + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-piece-id="' + pieceId + '"/>');
+          svgParts.push('    <path id="' + elemId + '" d="' + pathD + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-piece-id="' + pieceId + '"' + rotAttr + '/>');
         } else {
           var w = p.width || 200;
           var h = p.height || 200;
-          svgParts.push('    <rect id="' + elemId + '" x="0" y="0" width="' + w + '" height="' + h + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-piece-id="' + pieceId + '"/>');
+          svgParts.push('    <rect id="' + elemId + '" x="0" y="0" width="' + w + '" height="' + h + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-piece-id="' + pieceId + '"' + rotAttr + '/>');
         }
         svgParts.push('  </g>');
       }
@@ -134,7 +137,8 @@
               var grupos = svgFinal.querySelectorAll('g');
               for (var g = 0; g < grupos.length; g++) {
                 var elemG = grupos[g];
-                var trans = elemG.getAttribute('transform') || '';
+                var trans = elemG.getAttribute('transform');
+                if (!trans) continue;
                 var pathChild = elemG.querySelector('[data-piece-id]') || elemG.querySelector('path') || elemG.querySelector('rect');
                 var pieceId = pathChild ? (pathChild.getAttribute('data-piece-id') || pathChild.getAttribute('id') || 'p_' + g) : 'p_' + g;
 
