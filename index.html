@@ -35,10 +35,14 @@
     button.secundario:hover { background: #475569; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Preview de moldes */
-    .preview-moldes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; }
-    .molde-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; background: #1e293b; padding: 4px 8px; border-radius: 4px; border: 1px solid #475569; }
-    .molde-color { width: 12px; height: 12px; border-radius: 3px; }
+    /* Preview de moldes interactivo */
+    .preview-moldes { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; }
+    .molde-card-item { display: flex; align-items: center; justify-content: space-between; background: #1e293b; padding: 6px 10px; border-radius: 6px; border: 1px solid #334155; transition: all 0.2s; }
+    .molde-card-item:hover { border-color: #475569; }
+    .molde-card-item.en-secundaria { border-color: #6366f1; background: #151838; }
+    .molde-info-left { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .molde-color { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+    .molde-toggle-btn { display: flex; align-items: center; gap: 6px; font-size: 11px; cursor: pointer; user-select: none; margin: 0; }
 
     /* Estado */
     .estado-box { margin-top: 12px; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
@@ -122,6 +126,41 @@
       <input type="number" id="inputCantidad" value="100" min="1" max="1000">
 
       <div id="previewMoldes" class="preview-moldes"></div>
+
+      <!-- Aviso de restricción anti-N -->
+      <div id="avisoRestriccionMoldes" style="display:none; margin-top:8px; color:#f87171; background:#450a0a; border:1px solid #dc2626; border-radius:6px; padding:8px 10px; font-size:12px; line-height:1.4;">
+        ⚠️ <strong>Acción no permitida:</strong> Al menos 1 molde debe permanecer en la tela principal (no es posible enviar todos los moldes al segundo lienzo).
+      </div>
+
+      <!-- Panel de configuración Lienzo 2 (Tela Secundaria) -->
+      <div id="panelTelaSecundaria" style="display:none; margin-top:12px; padding:12px; background:#0c1222; border:1px solid #6366f1; border-radius:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="color:#a5b4fc; font-size:13px;">🧵 Lienzo 2 (Tela Secundaria)</strong>
+          <span id="badgeMoldesSecundarios" style="background:#4338ca; color:#e0e7ff; font-size:11px; font-weight:600; padding:2px 8px; border-radius:10px;"></span>
+        </div>
+        <div style="color:#94a3b8; font-size:11px; margin-bottom:8px;">
+          Configuración propia de material y dimensiones para los moldes del segundo lienzo.
+        </div>
+
+        <label style="color:#a5b4fc;">Material Tela Secundaria:</label>
+        <select id="selMaterialSecundaria">
+          <option value="estampado_floral_A" selected>Estampado Floral A (200 g/m² — $22.0/m² — Ancho 1200 mm)</option>
+          <option value="rib_cuello_1x1">Rib 1x1 Complemento (250 g/m² — $15.0/m² — Ancho 900 mm)</option>
+          <option value="polar_invierno">Tela Polar Térmica (280 g/m² — $18.0/m² — Ancho 1600 mm)</option>
+          <option value="algodon_24_1">Algodón 24/1 Jersey (180 g/m² — $12.5/m² — Ancho 1500 mm)</option>
+        </select>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <div>
+            <label style="color:#a5b4fc;">Ancho Lienzo 2 (mm):</label>
+            <input type="number" id="inputAnchoSecundaria" value="1200" min="400" max="4000">
+          </div>
+          <div>
+            <label style="color:#a5b4fc;">Largo Lienzo 2 (mm):</label>
+            <input type="number" id="inputAltoSecundaria" value="2000" min="500" max="6000">
+          </div>
+        </div>
+      </div>
 
       <h2>🧵 2. Material y Dimensiones del Rollo (R11)</h2>
       <label>Material de Tela (Catálogo):</label>
@@ -263,6 +302,14 @@
       <h2>📊 Resultados del Corte Textil y Costeo (R11)</h2>
 
       <div id="resumenCards" class="resumen-cards" style="display:none;">
+        <!-- Tarjeta Especial: Sincronización Multi-Lienzo por MCM -->
+        <div id="cardMcmSincronizacion" style="display:none; grid-column: 1 / -1; background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); border: 1px solid #6366f1; border-radius: 8px; padding: 12px 16px; margin-bottom: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(165, 180, 252, 0.2); padding-bottom: 6px; margin-bottom: 8px;">
+            <span style="color: #c7d2fe; font-weight: 700; font-size: 14px;">🔄 Sincronización Multi-Lienzo por MCM</span>
+            <span id="badgeMcmEstado" style="background: #4f46e5; color: #fff; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 10px;">Cero Piezas Huérfanas</span>
+          </div>
+          <div id="descMcmSincronizacion" style="font-size: 12px; line-height: 1.6; color: #cbd5e1;"></div>
+        </div>
         <div class="stat-card">
           <div class="valor" id="statCapacidad">-</div>
           <div class="etiqueta">Capacidad / Lienzo</div>
@@ -381,19 +428,107 @@
       var prodKey = document.getElementById('selProducto').value;
       var def = NestingTextil.datosSemilla.definicionesProductos[prodKey];
       var container = document.getElementById('previewMoldes');
+      var aviso = document.getElementById('avisoRestriccionMoldes');
+      var panelSec = document.getElementById('panelTelaSecundaria');
+      if (aviso) aviso.style.display = 'none';
       container.innerHTML = '';
 
       if (def && def.moldes) {
+        var totalMoldes = def.moldes.length;
         for (var i = 0; i < def.moldes.length; i++) {
-          var m = def.moldes[i];
-          var badge = document.createElement('div');
-          badge.className = 'molde-badge';
-          badge.innerHTML = '<span class="molde-color" style="background:' + (m.color || '#38bdf8') + '"></span>' +
-                            '<span>' + m.nombre + ' (×' + m.qty_per_unit + ')</span>';
-          container.appendChild(badge);
+          (function(m) {
+            var itemDiv = document.createElement('div');
+            itemDiv.className = 'molde-card-item';
+            itemDiv.id = 'molde_item_' + m.id;
+
+            var leftDiv = document.createElement('div');
+            leftDiv.className = 'molde-info-left';
+            leftDiv.innerHTML = '<span class="molde-color" style="background:' + (m.color || '#38bdf8') + '"></span>' +
+                                '<span><strong>' + m.nombre + '</strong> (×' + m.qty_per_unit + ')</span>';
+
+            var rightLabel = document.createElement('label');
+            rightLabel.className = 'molde-toggle-btn';
+            rightLabel.innerHTML = '<input type="checkbox" class="chk-molde-secundaria" data-molde-id="' + m.id + '" style="width:auto; accent-color:#6366f1;"> ' +
+                                   '<span class="lbl-tela" style="color:#94a3b8;">Lienzo 2 (Secundaria)</span>';
+
+            var chk = rightLabel.querySelector('input');
+            chk.addEventListener('change', function(e) {
+              var chks = container.querySelectorAll('.chk-molde-secundaria:checked');
+              var seleccionados = chks.length;
+
+              // REGLA ESTRICTA 1 a N-1: No se permite seleccionar todos (N)
+              if (seleccionados >= totalMoldes) {
+                chk.checked = false; // Revertir selección
+                if (aviso) {
+                  aviso.style.display = 'block';
+                  aviso.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                actualizarEstadoPanelSecundaria();
+                return;
+              }
+
+              if (aviso) aviso.style.display = 'none';
+              actualizarEstadoPanelSecundaria();
+            });
+
+            itemDiv.appendChild(leftDiv);
+            itemDiv.appendChild(rightLabel);
+            container.appendChild(itemDiv);
+          })(def.moldes[i]);
         }
       }
+      actualizarEstadoPanelSecundaria();
     }
+
+    function actualizarEstadoPanelSecundaria() {
+      var container = document.getElementById('previewMoldes');
+      var chks = container ? container.querySelectorAll('.chk-molde-secundaria:checked') : [];
+      var totalMoldes = container ? container.querySelectorAll('.chk-molde-secundaria').length : 0;
+      var panelSec = document.getElementById('panelTelaSecundaria');
+      var badgeSec = document.getElementById('badgeMoldesSecundarios');
+
+      // Actualizar estilo visual de cada item
+      var items = container ? container.querySelectorAll('.molde-card-item') : [];
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var c = it.querySelector('.chk-molde-secundaria');
+        var lbl = it.querySelector('.lbl-tela');
+        if (c && c.checked) {
+          it.classList.add('en-secundaria');
+          if (lbl) {
+            lbl.style.color = '#a5b4fc';
+            lbl.style.fontWeight = '700';
+            lbl.textContent = '✓ En Lienzo 2 (Secundaria)';
+          }
+        } else {
+          it.classList.remove('en-secundaria');
+          if (lbl) {
+            lbl.style.color = '#94a3b8';
+            lbl.style.fontWeight = '400';
+            lbl.textContent = 'Lienzo 2 (Secundaria)';
+          }
+        }
+      }
+
+      if (chks.length > 0 && chks.length < totalMoldes) {
+        if (panelSec) panelSec.style.display = 'block';
+        if (badgeSec) badgeSec.textContent = chks.length + ' molde(s) en Lienzo 2, ' + (totalMoldes - chks.length) + ' en Lienzo 1';
+      } else {
+        if (panelSec) panelSec.style.display = 'none';
+      }
+    }
+
+    // Sincronizar ancho de rollo secundario con su material
+    function actualizarMaterialSecundariaSeleccionado() {
+      var matKey = document.getElementById('selMaterialSecundaria').value;
+      var catalog = NestingTextil.datosSemilla.materialCatalog;
+      var mat = catalog[matKey];
+      if (mat && mat.ancho_rollo) {
+        document.getElementById('inputAnchoSecundaria').value = mat.ancho_rollo;
+      }
+    }
+    var selMatSecEl = document.getElementById('selMaterialSecundaria');
+    if (selMatSecEl) selMatSecEl.addEventListener('change', actualizarMaterialSecundariaSeleccionado);
 
     document.getElementById('selProducto').addEventListener('change', actualizarPreviewMoldes);
     actualizarPreviewMoldes();
@@ -453,6 +588,48 @@
       var rotaciones = parseInt(document.getElementById('selRotaciones').value) || 2;
       var iteracionesNesteo = parseInt(document.getElementById('inputIteraciones').value) || 3;
 
+      var chksSec = document.querySelectorAll('.chk-molde-secundaria:checked');
+      var moldesSecundariosIds = [];
+      for (var cs = 0; cs < chksSec.length; cs++) {
+        moldesSecundariosIds.push(chksSec[cs].getAttribute('data-molde-id'));
+      }
+
+      // Validar regla estricta anti-N antes de ejecutar
+      var defActual = NestingTextil.datosSemilla.definicionesProductos[prodKey];
+      if (defActual && defActual.moldes && moldesSecundariosIds.length >= defActual.moldes.length) {
+        alert('⚠️ Al menos 1 molde debe permanecer en la tela principal (no es posible enviar todos los moldes al segundo lienzo).');
+        return;
+      }
+
+      // Clonar definiciones y asignar fabric_id si hay moldes secundarios
+      var defsUsadas = JSON.parse(JSON.stringify(NestingTextil.datosSemilla.definicionesProductos));
+      var telasUsadas = {
+        'principal': { material_id: matSel, largo_lienzo: alto, ancho: ancho, alto: alto }
+      };
+
+      if (moldesSecundariosIds.length > 0) {
+        var defProd = defsUsadas[prodKey];
+        for (var mp = 0; mp < defProd.moldes.length; mp++) {
+          var mItem = defProd.moldes[mp];
+          if (moldesSecundariosIds.indexOf(mItem.id) !== -1) {
+            mItem.fabric_id = 'secundaria';
+          } else {
+            mItem.fabric_id = 'principal';
+          }
+        }
+
+        var matSec = document.getElementById('selMaterialSecundaria').value || 'estampado_floral_A';
+        var anchoSec = parseInt(document.getElementById('inputAnchoSecundaria').value) || 1200;
+        var altoSec = parseInt(document.getElementById('inputAltoSecundaria').value) || 2000;
+
+        telasUsadas['secundaria'] = {
+          material_id: matSec,
+          largo_lienzo: altoSec,
+          ancho: anchoSec,
+          alto: altoSec
+        };
+      }
+
       var r15Activo = document.getElementById('chkR15') ? document.getElementById('chkR15').checked : true;
       var r15MinEdge = parseInt(document.getElementById('inputR15MinEdge').value) || 100;
       var r15Cascada = document.getElementById('selR15Cascada') ? (document.getElementById('selR15Cascada').value === '1') : true;
@@ -490,12 +667,10 @@
       }
 
       var entrada = {
-        definicionesProductos: NestingTextil.datosSemilla.definicionesProductos,
+        definicionesProductos: defsUsadas,
         materialCatalog: NestingTextil.datosSemilla.materialCatalog,
         orden: [{ producto: prodKey, cantidad: cantidad }],
-        telas: {
-          'principal': { material_id: matSel, largo_lienzo: alto, ancho: ancho, alto: alto }
-        },
+        telas: telasUsadas,
         productoRelleno: productoRelleno,
         umbral_desperdicio: 10,
         config: {
@@ -526,39 +701,83 @@
         btnEjecutar.disabled = false;
         btnDetener.style.display = 'none';
 
-        // Renderizar estadísticas
-        var grupo = resultadoFinal.gruposPorTela && resultadoFinal.gruposPorTela[0];
-        var cap = grupo ? grupo.capacidad_maxima_lienzo : '-';
-        var rep = (resultadoFinal.material_report && resultadoFinal.material_report[0]) || {};
-        var tot = rep.total_cortado || {};
-        var util = rep.material_util || {};
-        var res = rep.residuos_merma || {};
-        var rollo = rep.estado_rollo || {};
-        var corteComp = rep.corte_compartido_r15 || {};
-        var moldesJuntados = corteComp.moldes_juntados !== undefined ? corteComp.moldes_juntados : 0;
-
-        document.getElementById('resumenCards').style.display = 'grid';
-        document.getElementById('statCapacidad').textContent = cap + ' prendas';
-        document.getElementById('statLienzosFisicos').textContent = resultadoFinal.total_lienzos_fisicos;
-        document.getElementById('statCostoTotal').textContent = '$' + (tot.costo_usd !== undefined ? tot.costo_usd : (rep.costo_total || '-'));
-        document.getElementById('statPesoPrendas').textContent = (util.prendas_efectivas ? util.prendas_efectivas.peso_kg : (rep.kg_usados || '-')) + ' kg';
-        document.getElementById('statConsumoRollo').textContent = (rollo.porcentaje_consumo !== undefined ? (rollo.porcentaje_consumo + '% (' + rollo.longitud_consumida_m + 'm)') : '-');
-        document.getElementById('statFranjaRecuperada').textContent = (rep.devuelto_al_rollo && rep.devuelto_al_rollo.area_m2 > 0 ? (rep.devuelto_al_rollo.area_m2 + ' m² devuelta') : 'Sin corte 30%');
-        var elMJ = document.getElementById('statMoldesJuntados');
-        if (elMJ) {
-          elMJ.textContent = moldesJuntados > 0 ? (moldesJuntados + ' moldes') : '0 (Sin juntar)';
+        // Renderizar tarjeta MCM si aplica
+        var mcmCard = document.getElementById('cardMcmSincronizacion');
+        var mcmDesc = document.getElementById('descMcmSincronizacion');
+        if (resultadoFinal.sincronizacion_mcm && resultadoFinal.sincronizacion_mcm.activo) {
+          var sm = resultadoFinal.sincronizacion_mcm;
+          mcmCard.style.display = 'block';
+          var descHtml = '<div><strong>Capacidades detectadas:</strong> ';
+          var capsTexto = [];
+          for (var fId in sm.capas_por_tela) {
+            var gFound = (resultadoFinal.gruposPorTela || []).find(function(g) { return g.fabric_id === fId; });
+            var cVal = gFound ? gFound.capacidad_maxima_lienzo : '-';
+            capsTexto.push('Tela "' + fId + '" = ' + cVal + ' sets (' + sm.capas_por_tela[fId] + ' capas)');
+          }
+          descHtml += capsTexto.join(' | ') + ' &nbsp;→&nbsp; <span style="color:#a5b4fc; font-weight:700;">MCM = ' + sm.mcm + ' sets</span></div>';
+          descHtml += '<div style="margin-top:4px;"><strong>Producción Sincronizada:</strong> ' + sm.unidades_solicitadas + ' prendas solicitadas &nbsp;→&nbsp; <span style="color:#6ee7b7; font-weight:700;">' + sm.unidades_sincronizadas + ' prendas completas producidas</span> (+' + sm.demasia_unidades + ' extra por redondeo MCM).</div>';
+          descHtml += '<div style="margin-top:4px; color:#93c5fd;"><strong>Garantía de Corte:</strong> Ambas telas operan al 100% de ocupación en capas completas sin plantillas residuales. CERO piezas huérfanas / desparejadas.</div>';
+          mcmDesc.innerHTML = descHtml;
+        } else {
+          if (mcmCard) mcmCard.style.display = 'none';
         }
 
-        // Mostrar demasía si se usó Modo Redondeo de Lienzo
+        // Renderizar estadísticas consolidadas globales
+        var costoTotalGlobal = 0;
+        var pesoTotalGlobal = 0;
+        var moldesJuntadosTotal = 0;
+        if (resultadoFinal.material_report && resultadoFinal.material_report.length > 0) {
+          for (var mrIdx = 0; mrIdx < resultadoFinal.material_report.length; mrIdx++) {
+            var repItem = resultadoFinal.material_report[mrIdx];
+            if (repItem.total_cortado && repItem.total_cortado.costo_usd) {
+              costoTotalGlobal += repItem.total_cortado.costo_usd;
+            }
+            if (repItem.material_util && repItem.material_util.prendas_efectivas && repItem.material_util.prendas_efectivas.peso_kg) {
+              pesoTotalGlobal += repItem.material_util.prendas_efectivas.peso_kg;
+            }
+            if (repItem.corte_compartido_r15 && repItem.corte_compartido_r15.moldes_juntados) {
+              moldesJuntadosTotal += repItem.corte_compartido_r15.moldes_juntados;
+            }
+          }
+        }
+        costoTotalGlobal = Number(costoTotalGlobal.toFixed(2));
+        pesoTotalGlobal = Number(pesoTotalGlobal.toFixed(3));
+
+        var grupo0 = resultadoFinal.gruposPorTela && resultadoFinal.gruposPorTela[0];
+        var cap0 = grupo0 ? grupo0.capacidad_maxima_lienzo : '-';
+        var rep0 = (resultadoFinal.material_report && resultadoFinal.material_report[0]) || {};
+        var rollo0 = rep0.estado_rollo || {};
+
+        document.getElementById('resumenCards').style.display = 'grid';
+        if (resultadoFinal.sincronizacion_mcm && resultadoFinal.sincronizacion_mcm.activo) {
+          document.getElementById('statCapacidad').textContent = resultadoFinal.sincronizacion_mcm.unidades_sincronizadas + ' prendas';
+        } else {
+          document.getElementById('statCapacidad').textContent = cap0 + ' prendas';
+        }
+        document.getElementById('statLienzosFisicos').textContent = resultadoFinal.total_lienzos_fisicos + (resultadoFinal.gruposPorTela.length > 1 ? ' (' + resultadoFinal.gruposPorTela.length + ' telas)' : '');
+        document.getElementById('statCostoTotal').textContent = '$' + costoTotalGlobal;
+        document.getElementById('statPesoPrendas').textContent = pesoTotalGlobal + ' kg';
+        document.getElementById('statConsumoRollo').textContent = (rollo0.porcentaje_consumo !== undefined ? (rollo0.porcentaje_consumo + '% (' + rollo0.longitud_consumida_m + 'm)') : '-');
+        document.getElementById('statFranjaRecuperada').textContent = (rep0.devuelto_al_rollo && rep0.devuelto_al_rollo.area_m2 > 0 ? (rep0.devuelto_al_rollo.area_m2 + ' m² devuelta') : 'Sin corte 30%');
+        var elMJ = document.getElementById('statMoldesJuntados');
+        if (elMJ) {
+          elMJ.textContent = moldesJuntadosTotal > 0 ? (moldesJuntadosTotal + ' moldes') : '0 (Sin juntar)';
+        }
+
+        // Mostrar demasía si se usó Modo Redondeo de Lienzo o MCM
         var demasiaCard = document.getElementById('statDemasiaCard');
         var demasiaEl = document.getElementById('statDemasia');
-        if (grupo && grupo.modo_redondeo && grupo.demasia_unidades !== undefined) {
+        if (resultadoFinal.sincronizacion_mcm && resultadoFinal.sincronizacion_mcm.activo) {
           demasiaCard.style.display = 'block';
-          var qSolicitadas = grupo.unidades_solicitadas || cantidad;
-          var qProducidas = grupo.total_unidades_producidas || (qSolicitadas + grupo.demasia_unidades);
-          demasiaEl.textContent = '+' + grupo.demasia_unidades;
+          demasiaEl.textContent = '+' + resultadoFinal.sincronizacion_mcm.demasia_unidades;
+          demasiaEl.title = 'Solicitadas: ' + resultadoFinal.sincronizacion_mcm.unidades_solicitadas + ' → Producidas: ' + resultadoFinal.sincronizacion_mcm.unidades_sincronizadas + ' por redondeo MCM';
+        } else if (grupo0 && grupo0.modo_redondeo && grupo0.demasia_unidades !== undefined) {
+          demasiaCard.style.display = 'block';
+          var qSolicitadas = grupo0.unidades_solicitadas || cantidad;
+          var qProducidas = grupo0.total_unidades_producidas || (qSolicitadas + grupo0.demasia_unidades);
+          demasiaEl.textContent = '+' + grupo0.demasia_unidades;
           demasiaEl.title = 'Solicitadas: ' + qSolicitadas + ' → Producidas: ' + qProducidas;
-          document.getElementById('statCapacidad').textContent = cap + ' prendas (×' + resultadoFinal.total_lienzos_fisicos + ' capas = ' + qProducidas + ')';
+          document.getElementById('statCapacidad').textContent = cap0 + ' prendas (×' + resultadoFinal.total_lienzos_fisicos + ' capas = ' + qProducidas + ')';
         } else {
           demasiaCard.style.display = 'none';
         }
@@ -566,7 +785,7 @@
         // Mostrar recuperación si se colocaron prendas de relleno
         var recupCard = document.getElementById('statRecuperacionCard');
         var recupEl = document.getElementById('statRecuperacion');
-        var compGlobal = rep.comparativa_eficiencia;
+        var compGlobal = rep0.comparativa_eficiencia;
         if (recupCard && recupEl) {
           if (compGlobal && compGlobal.recuperacion && compGlobal.recuperacion.area_recuperada_m2 > 0) {
             recupCard.style.display = 'block';
@@ -673,7 +892,7 @@
 
               html += '<div style="margin-top: 14px; background: linear-gradient(135deg, #0b1329 0%, #111e38 100%); border: 1px solid #1e3a8a; border-radius: 8px; padding: 14px 16px;">' +
                 '<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 10px;">' +
-                  '<span style="color: #38bdf8; font-weight: 700; font-size: 13px;">⚡ Eficiencia del Software: Comparativa de Residuos (Bruto vs Final)</span>' +
+                  '<span style="color: #38bdf8; font-weight: 700; font-size: 13px;">⚡ Eficiencia del Software: Comparativa de Residuos (Bruto vs Final) — Tela: "' + r.fabric_id + '"</span>' +
                   (huboRelleno ? '<span style="background: #0369a1; color: #e0f2fe; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px;">+' + rec.incremento_aprovechamiento_pct + '% Eficiencia Ganada</span>' : '<span style="color: #94a3b8; font-size: 11px;">Solo prendas ancla</span>') +
                 '</div>' +
                 '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; font-size: 12px;">' +
@@ -711,122 +930,141 @@
           }
         }
 
-        // Renderizar cada Plantilla con Visor de 3 Escenarios Nativos
+        // Renderizar cada Plantilla con Visor de 3 Escenarios Nativos por cada Tela
         var contenedor = document.getElementById('contenedorPlantillas');
         contenedor.innerHTML = '';
 
-        if (grupo && grupo.plantillas) {
-          for (var i = 0; i < grupo.plantillas.length; i++) {
-            (function(idx) {
-              var pl = grupo.plantillas[idx];
-              var card = document.createElement('div');
-              card.className = 'plantilla-card';
+        var gruposPorTela = resultadoFinal.gruposPorTela || [];
+        for (var gIdx = 0; gIdx < gruposPorTela.length; gIdx++) {
+          var grupo = gruposPorTela[gIdx];
+          var repG = (resultadoFinal.material_report && resultadoFinal.material_report[gIdx]) || (resultadoFinal.material_report && resultadoFinal.material_report[0]) || {};
 
-              var isResidual = pl.tipo === 'residual';
-              var evalFranja = pl.evaluacion_franja || {};
-              var huboCorte30 = evalFranja.corte_30 === true;
-              var resRellenoPl = pl.resultado_relleno || {};
-              var rellenoColocado = resRellenoPl.unidades_colocadas_por_lienzo > 0;
+          // Encabezado de tela si hay más de 1 tela
+          if (gruposPorTela.length > 1) {
+            var telaHeader = document.createElement('div');
+            telaHeader.style.cssText = 'margin-top: 20px; margin-bottom: 10px; padding: 10px 14px; background: #18193a; border-left: 4px solid #6366f1; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;';
+            telaHeader.innerHTML = '<strong style="color:#c7d2fe; font-size:14px;">🧵 Lienzo Tela: "' + grupo.fabric_id + '" (' + (repG.material_nombre || 'Material') + ' — ' + grupo.canvas.ancho + '×' + grupo.canvas.alto + ' mm)</strong>' +
+              '<span style="background:#4338ca; color:#e0e7ff; font-size:11px; padding:2px 8px; border-radius:4px; font-weight:600;">' + (grupo.plantillas ? grupo.plantillas.length : 0) + ' Plantilla(s)</span>';
+            contenedor.appendChild(telaHeader);
+          }
 
-              var redondeoBadge = (grupo.modo_redondeo && !isResidual) ? ' <span style="background:#1e40af; color:#93c5fd; font-size:10px; padding:2px 6px; border-radius:3px; margin-left:6px;">🔄 Redondeo Activo</span>' : '';
+          if (grupo && grupo.plantillas) {
+            for (var i = 0; i < grupo.plantillas.length; i++) {
+              (function(idx, gIndex, currentGrupo, currentRep) {
+                var pl = currentGrupo.plantillas[idx];
+                var card = document.createElement('div');
+                card.className = 'plantilla-card';
 
-              var headerHtml = '<div class="plantilla-header">' +
-                                 '<strong>' + (isResidual ? '🟡 Plantilla Residual' : '🟢 Plantilla Estándar') + ' — ' + pl.template_id + redondeoBadge + '</strong>' +
-                                 '<span class="plantilla-badge ' + (isResidual ? 'residual' : '') + '">' + pl.repeticiones + ' ' + (pl.repeticiones === 1 ? 'lienzo físico' : 'lienzos físicos (capas)') + '</span>' +
+                var isResidual = pl.tipo === 'residual';
+                var evalFranja = pl.evaluacion_franja || {};
+                var huboCorte30 = evalFranja.corte_30 === true;
+                var resRellenoPl = pl.resultado_relleno || {};
+                var rellenoColocado = resRellenoPl.unidades_colocadas_por_lienzo > 0;
+
+                var redondeoBadge = (currentGrupo.modo_redondeo && !isResidual) ? ' <span style="background:#1e40af; color:#93c5fd; font-size:10px; padding:2px 6px; border-radius:3px; margin-left:6px;">🔄 Redondeo Activo</span>' : '';
+                var mcmBadge = (currentGrupo.sincronizacion_mcm && !isResidual) ? ' <span style="background:#4338ca; color:#e0e7ff; font-size:10px; padding:2px 6px; border-radius:3px; margin-left:4px;">⚡ Sincronizado MCM</span>' : '';
+
+                var headerHtml = '<div class="plantilla-header">' +
+                                   '<strong>' + (isResidual ? '🟡 Plantilla Residual' : '🟢 Plantilla Estándar') + ' — Tela "' + currentGrupo.fabric_id + '" (' + pl.template_id + ')' + redondeoBadge + mcmBadge + '</strong>' +
+                                   '<span class="plantilla-badge ' + (isResidual ? 'residual' : '') + '">' + pl.repeticiones + ' ' + (pl.repeticiones === 1 ? 'lienzo físico' : 'lienzos físicos (capas)') + '</span>' +
+                                 '</div>';
+
+                var dpItem = (currentRep.desglose_plantillas && currentRep.desglose_plantillas[idx]) || {};
+                var rbPl = dpItem.resultado_bruto || {};
+                var rfPl = dpItem.resultado_final || {};
+
+                var usoBrutoPct = rbPl.porcentaje_uso !== undefined ? rbPl.porcentaje_uso : (pl.resultado && pl.resultado.porcentaje_uso ? (pl.resultado.porcentaje_uso * 100).toFixed(1) : '-');
+                var despBrutoPct = rbPl.porcentaje_residuo_blanco !== undefined ? rbPl.porcentaje_residuo_blanco : (pl.resultado && pl.resultado.desperdicio_pct ? pl.resultado.desperdicio_pct.toFixed(1) : '-');
+                var areaBrutaM2 = rbPl.area_util_m2 !== undefined ? rbPl.area_util_m2 : '-';
+                var areaResBrutoM2 = rbPl.area_residuo_blanco_m2 !== undefined ? rbPl.area_residuo_blanco_m2 : '-';
+
+                var usoFinalPct = rfPl.porcentaje_uso_total !== undefined ? rfPl.porcentaje_uso_total : usoBrutoPct;
+                var despFinalPct = rfPl.porcentaje_residuo_blanco !== undefined ? rfPl.porcentaje_residuo_blanco : despBrutoPct;
+                var areaTotalFinalM2 = rfPl.area_util_total_m2 !== undefined ? rfPl.area_util_total_m2 : areaBrutaM2;
+                var areaResFinalM2 = rfPl.area_residuo_blanco_m2 !== undefined ? rfPl.area_residuo_blanco_m2 : areaResBrutoM2;
+                var deltaEficiencia = rfPl.incremento_aprovechamiento_pct !== undefined ? rfPl.incremento_aprovechamiento_pct : (typeof usoFinalPct === 'number' && typeof usoBrutoPct === 'number' ? (usoFinalPct - usoBrutoPct).toFixed(1) : '0.0');
+
+                var demasiaInfoHtml = '';
+                if (currentGrupo.sincronizacion_mcm && resultadoFinal.sincronizacion_mcm && !isResidual) {
+                  var sm = resultadoFinal.sincronizacion_mcm;
+                  demasiaInfoHtml = '<div style="color:#a5b4fc; background:#1e1b4b; border:1px solid #4338ca; padding:4px 8px; border-radius:4px; margin-top:4px;"><strong>🔄 Sincronización MCM:</strong> ' + sm.unidades_solicitadas + ' solicitadas → ' + sm.unidades_sincronizadas + ' producidas (+' + sm.demasia_unidades + ' extra). Capas: ' + pl.repeticiones + ' tendidas sin residual.</div>';
+                } else if (currentGrupo.modo_redondeo && currentGrupo.demasia_unidades > 0 && !isResidual) {
+                  demasiaInfoHtml = '<div style="color:#60a5fa; background:#0a1628; padding:4px 8px; border-radius:4px; margin-top:4px;"><strong>🔄 Modo Redondeo:</strong> ' + currentGrupo.unidades_solicitadas + ' solicitadas → ' + currentGrupo.total_unidades_producidas + ' producidas (+' + currentGrupo.demasia_unidades + ' extra útiles)</div>';
+                }
+
+                var infoHtml = '<div class="plantilla-info">' +
+                                 '<div><strong>Sets de este grupo por lienzo:</strong> ' + pl.unidades_por_plantilla + ' sets</div>' +
+                                 '<div><strong>Multiplicador físico:</strong> × ' + pl.repeticiones + ' lienzos</div>' +
+                                 '<div><strong>Total prendas completas de este grupo:</strong> ' + pl.total_unidades_producidas + '</div>' +
+                                 (rellenoColocado 
+                                   ? '<div style="color:#38bdf8;"><strong>Relleno (Prioridad 2):</strong> +' + resRellenoPl.unidades_colocadas_por_lienzo + ' ' + resRellenoPl.producto_id + 's/lienzo (Total: ' + resRellenoPl.total_unidades_producidas + ' ' + resRellenoPl.producto_id + 's)</div>'
+                                   : '<div style="color:#94a3b8;"><strong>Relleno (Prioridad 2):</strong> 0 prendas ubicadas</div>') +
+                                 '<div><strong>1. Aprovechamiento Bruto:</strong> ' + usoBrutoPct + '% <span style="color:#94a3b8; font-size:11px;">(Residuo blanco: ' + despBrutoPct + '%)</span></div>' +
+                                 (rellenoColocado 
+                                   ? '<div style="color:#34d399;"><strong>2. Aprovechamiento Final (Con Relleno):</strong> ' + usoFinalPct + '% <span style="color:#a7f3d0; font-size:11px;">(Residuo blanco final: ' + despFinalPct + '%) → <strong>+' + deltaEficiencia + '% ganado</strong></span></div>'
+                                   : '') +
+                                 (huboCorte30 ? '<div style="color:#f87171;"><strong>Regla 30%:</strong> ' + evalFranja.franja_pct + '% devuelto al rollo (corte en ' + evalFranja.punto_corte_mm + ' mm)</div>' : '') +
+                                 (evalFranja.espacio_relleno_incluye_franja ? '<div style="color:#fbbf24;"><strong>Regla 30%:</strong> Franja ' + evalFranja.franja_pct + '% disponible para relleno</div>' : '') +
+                                 demasiaInfoHtml +
                                '</div>';
 
-              var dpItem = (rep.desglose_plantillas && rep.desglose_plantillas[idx]) || {};
-              var rbPl = dpItem.resultado_bruto || {};
-              var rfPl = dpItem.resultado_final || {};
+                // ═══ VISOR DE 3 ESCENARIOS NATIVOS ═══
+                var uniqueId = 'pl_' + gIndex + '_' + idx;
+                var escNavHtml = '<div class="escenarios-nav">' +
+                  '<div class="escenario-tab activo" data-escenario="1" data-plantilla="' + uniqueId + '" onclick="cambiarEscenario(this)">1. Resultado Bruto</div>' +
+                  '<div class="escenario-tab" data-escenario="2" data-plantilla="' + uniqueId + '" onclick="cambiarEscenario(this)">2. Análisis de Espacio</div>' +
+                  '<div class="escenario-tab" data-escenario="3" data-plantilla="' + uniqueId + '" onclick="cambiarEscenario(this)">3. Resultado Final</div>' +
+                '</div>';
 
-              var usoBrutoPct = rbPl.porcentaje_uso !== undefined ? rbPl.porcentaje_uso : (pl.resultado && pl.resultado.porcentaje_uso ? (pl.resultado.porcentaje_uso * 100).toFixed(1) : '-');
-              var despBrutoPct = rbPl.porcentaje_residuo_blanco !== undefined ? rbPl.porcentaje_residuo_blanco : (pl.resultado && pl.resultado.desperdicio_pct ? pl.resultado.desperdicio_pct.toFixed(1) : '-');
-              var areaBrutaM2 = rbPl.area_util_m2 !== undefined ? rbPl.area_util_m2 : '-';
-              var areaResBrutoM2 = rbPl.area_residuo_blanco_m2 !== undefined ? rbPl.area_residuo_blanco_m2 : '-';
+                // Escenario 1: Solo piezas del ancla
+                var esc1Info = 'Escenario 1 — Resultado Bruto: Solo piezas de este grupo de tela. ' +
+                  '<strong>Útil: ' + areaBrutaM2 + ' m² (' + usoBrutoPct + '%)</strong> | ' +
+                  '<span style="color:#f87171;"><strong>Residuo Bruto (Parte Blanca): ' + areaResBrutoM2 + ' m² (' + despBrutoPct + '%)</strong></span>.';
+                var esc1Html = '<div class="escenario-panel activo" id="esc1_' + uniqueId + '">' +
+                  '<div class="plantilla-svg-box" id="svg_esc1_' + uniqueId + '"></div>' +
+                  '<div class="escenario-info">' + esc1Info + '</div>' +
+                '</div>';
 
-              var usoFinalPct = rfPl.porcentaje_uso_total !== undefined ? rfPl.porcentaje_uso_total : usoBrutoPct;
-              var despFinalPct = rfPl.porcentaje_residuo_blanco !== undefined ? rfPl.porcentaje_residuo_blanco : despBrutoPct;
-              var areaTotalFinalM2 = rfPl.area_util_total_m2 !== undefined ? rfPl.area_util_total_m2 : areaBrutaM2;
-              var areaResFinalM2 = rfPl.area_residuo_blanco_m2 !== undefined ? rfPl.area_residuo_blanco_m2 : areaResBrutoM2;
-              var deltaEficiencia = rfPl.incremento_aprovechamiento_pct !== undefined ? rfPl.incremento_aprovechamiento_pct : (typeof usoFinalPct === 'number' && typeof usoBrutoPct === 'number' ? (usoFinalPct - usoBrutoPct).toFixed(1) : '0.0');
+                // Escenario 2: Análisis de espacio (Fondo amarillo nativo + Línea roja SVG)
+                var esc2Info = huboCorte30 
+                  ? 'Escenario 2 — Línea roja: corte recto al 30% en ' + evalFranja.punto_corte_mm + ' mm. Área devuelta al rollo sin sombrear. Fondo amarillo: huecos internos disponibles para relleno.'
+                  : (evalFranja.espacio_relleno_incluye_franja 
+                    ? 'Escenario 2 — Franja sobrante (' + evalFranja.franja_pct + '%) incluida como espacio para relleno (fondo amarillo).'
+                    : 'Escenario 2 — Huecos internos sombreados en amarillo.');
+                var esc2Html = '<div class="escenario-panel" id="esc2_' + uniqueId + '">' +
+                  '<div class="plantilla-svg-box" id="svg_esc2_' + uniqueId + '"></div>' +
+                  '<div class="escenario-info">' + esc2Info + '</div>' +
+                '</div>';
 
-              var demasiaInfoHtml = '';
-              if (grupo.modo_redondeo && grupo.demasia_unidades > 0 && !isResidual) {
-                demasiaInfoHtml = '<div style="color:#60a5fa; background:#0a1628; padding:4px 8px; border-radius:4px; margin-top:4px;"><strong>🔄 Modo Redondeo:</strong> ' + grupo.unidades_solicitadas + ' solicitadas → ' + grupo.total_unidades_producidas + ' producidas (+' + grupo.demasia_unidades + ' extra útiles)</div>';
-              }
+                // Escenario 3: Resultado final con piezas del producto de relleno
+                var esc3Info = rellenoColocado 
+                  ? ('Escenario 3 — Resultado Final: +' + resRellenoPl.unidades_colocadas_por_lienzo + ' ' + resRellenoPl.producto_id + 's colocados por lienzo (Total: ' + resRellenoPl.total_unidades_producidas + ' prendas). ' +
+                     '<strong>Útil total: ' + areaTotalFinalM2 + ' m² (' + usoFinalPct + '%)</strong> | ' +
+                     '<span style="color:#fbbf24;"><strong>Residuo Final (Parte Blanca): ' + areaResFinalM2 + ' m² (' + despFinalPct + '%)</strong></span> | ' +
+                     '<span style="color:#34d399;"><strong>🚀 Recuperación: +' + deltaEficiencia + '% de tela salvada</strong></span>.')
+                  : 'Escenario 3 — No cupo ninguna unidad de relleno en este lienzo. Espacio libre queda como merma real.';
+                var esc3Html = '<div class="escenario-panel" id="esc3_' + uniqueId + '">' +
+                  '<div class="plantilla-svg-box" id="svg_esc3_' + uniqueId + '"></div>' +
+                  '<div class="escenario-info">' + esc3Info + '</div>' +
+                '</div>';
 
-              var infoHtml = '<div class="plantilla-info">' +
-                               '<div><strong>Sets Ancla por lienzo:</strong> ' + pl.unidades_por_plantilla + ' ' + prodKey + 's</div>' +
-                               '<div><strong>Multiplicador físico:</strong> × ' + pl.repeticiones + ' lienzos</div>' +
-                               '<div><strong>Total prendas ancla:</strong> ' + pl.total_unidades_producidas + ' ' + prodKey + 's</div>' +
-                               (rellenoColocado 
-                                 ? '<div style="color:#38bdf8;"><strong>Relleno (Prioridad 2):</strong> +' + resRellenoPl.unidades_colocadas_por_lienzo + ' ' + resRellenoPl.producto_id + 's/lienzo (Total: ' + resRellenoPl.total_unidades_producidas + ' ' + resRellenoPl.producto_id + 's)</div>'
-                                 : '<div style="color:#94a3b8;"><strong>Relleno (Prioridad 2):</strong> 0 prendas ubicadas</div>') +
-                               '<div><strong>1. Aprovechamiento Bruto (Ancla):</strong> ' + usoBrutoPct + '% <span style="color:#94a3b8; font-size:11px;">(Residuo blanco: ' + despBrutoPct + '%)</span></div>' +
-                               (rellenoColocado 
-                                 ? '<div style="color:#34d399;"><strong>2. Aprovechamiento Final (Con Relleno):</strong> ' + usoFinalPct + '% <span style="color:#a7f3d0; font-size:11px;">(Residuo blanco final: ' + despFinalPct + '%) → <strong>+' + deltaEficiencia + '% ganado</strong></span></div>'
-                                 : '') +
-                               (huboCorte30 ? '<div style="color:#f87171;"><strong>Regla 30%:</strong> ' + evalFranja.franja_pct + '% devuelto al rollo (corte en ' + evalFranja.punto_corte_mm + ' mm)</div>' : '') +
-                               (evalFranja.espacio_relleno_incluye_franja ? '<div style="color:#fbbf24;"><strong>Regla 30%:</strong> Franja ' + evalFranja.franja_pct + '% disponible para relleno</div>' : '') +
-                               demasiaInfoHtml +
-                             '</div>';
+                card.innerHTML = headerHtml + '<div class="plantilla-body">' + infoHtml + 
+                  '<div>' + escNavHtml + esc1Html + esc2Html + esc3Html + '</div>' +
+                '</div>';
+                contenedor.appendChild(card);
 
-              // ═══ VISOR DE 3 ESCENARIOS NATIVOS ═══
-              var uniqueId = 'pl_' + idx;
-              var escNavHtml = '<div class="escenarios-nav">' +
-                '<div class="escenario-tab activo" data-escenario="1" data-plantilla="' + uniqueId + '" onclick="cambiarEscenario(this)">1. Resultado Bruto</div>' +
-                '<div class="escenario-tab" data-escenario="2" data-plantilla="' + uniqueId + '" onclick="cambiarEscenario(this)">2. Análisis de Espacio</div>' +
-                '<div class="escenario-tab" data-escenario="3" data-plantilla="' + uniqueId + '" onclick="cambiarEscenario(this)">3. Resultado Final</div>' +
-              '</div>';
+                // Incrustar los SVGs Nativos directamente
+                var box1 = document.getElementById('svg_esc1_' + uniqueId);
+                if (box1 && pl.escenario_1_svg) box1.appendChild(pl.escenario_1_svg);
 
-              // Escenario 1: Solo piezas del ancla
-              var esc1Info = 'Escenario 1 — Resultado Bruto: Solo piezas del producto ancla (' + prodKey + '). ' +
-                '<strong>Útil: ' + areaBrutaM2 + ' m² (' + usoBrutoPct + '%)</strong> | ' +
-                '<span style="color:#f87171;"><strong>Residuo Bruto (Parte Blanca): ' + areaResBrutoM2 + ' m² (' + despBrutoPct + '%)</strong></span>.';
-              var esc1Html = '<div class="escenario-panel activo" id="esc1_' + uniqueId + '">' +
-                '<div class="plantilla-svg-box" id="svg_esc1_' + uniqueId + '"></div>' +
-                '<div class="escenario-info">' + esc1Info + '</div>' +
-              '</div>';
+                var box2 = document.getElementById('svg_esc2_' + uniqueId);
+                if (box2 && pl.escenario_2_svg) box2.appendChild(pl.escenario_2_svg);
 
-              // Escenario 2: Análisis de espacio (Fondo amarillo nativo + Línea roja SVG)
-              var esc2Info = huboCorte30 
-                ? 'Escenario 2 — Línea roja: corte recto al 30% en ' + evalFranja.punto_corte_mm + ' mm. Área devuelta al rollo sin sombrear. Fondo amarillo: huecos internos disponibles para relleno.'
-                : (evalFranja.espacio_relleno_incluye_franja 
-                  ? 'Escenario 2 — Franja sobrante (' + evalFranja.franja_pct + '%) incluida como espacio para relleno (fondo amarillo).'
-                  : 'Escenario 2 — Huecos internos sombreados en amarillo.');
-              var esc2Html = '<div class="escenario-panel" id="esc2_' + uniqueId + '">' +
-                '<div class="plantilla-svg-box" id="svg_esc2_' + uniqueId + '"></div>' +
-                '<div class="escenario-info">' + esc2Info + '</div>' +
-              '</div>';
+                var box3 = document.getElementById('svg_esc3_' + uniqueId);
+                if (box3 && pl.escenario_3_svg) box3.appendChild(pl.escenario_3_svg);
 
-              // Escenario 3: Resultado final con piezas del producto de relleno
-              var esc3Info = rellenoColocado 
-                ? ('Escenario 3 — Resultado Final: +' + resRellenoPl.unidades_colocadas_por_lienzo + ' ' + resRellenoPl.producto_id + 's colocados por lienzo (Total: ' + resRellenoPl.total_unidades_producidas + ' prendas). ' +
-                   '<strong>Útil total: ' + areaTotalFinalM2 + ' m² (' + usoFinalPct + '%)</strong> | ' +
-                   '<span style="color:#fbbf24;"><strong>Residuo Final (Parte Blanca): ' + areaResFinalM2 + ' m² (' + despFinalPct + '%)</strong></span> | ' +
-                   '<span style="color:#34d399;"><strong>🚀 Recuperación: +' + deltaEficiencia + '% de tela salvada</strong></span>.')
-                : 'Escenario 3 — No cupo ninguna unidad de relleno en este lienzo. Espacio libre queda como merma real.';
-              var esc3Html = '<div class="escenario-panel" id="esc3_' + uniqueId + '">' +
-                '<div class="plantilla-svg-box" id="svg_esc3_' + uniqueId + '"></div>' +
-                '<div class="escenario-info">' + esc3Info + '</div>' +
-              '</div>';
-
-              card.innerHTML = headerHtml + '<div class="plantilla-body">' + infoHtml + 
-                '<div>' + escNavHtml + esc1Html + esc2Html + esc3Html + '</div>' +
-              '</div>';
-              contenedor.appendChild(card);
-
-              // Incrustar los SVGs Nativos directamente
-              var box1 = document.getElementById('svg_esc1_' + uniqueId);
-              if (box1 && pl.escenario_1_svg) box1.appendChild(pl.escenario_1_svg);
-
-              var box2 = document.getElementById('svg_esc2_' + uniqueId);
-              if (box2 && pl.escenario_2_svg) box2.appendChild(pl.escenario_2_svg);
-
-              var box3 = document.getElementById('svg_esc3_' + uniqueId);
-              if (box3 && pl.escenario_3_svg) box3.appendChild(pl.escenario_3_svg);
-
-            })(i);
+              })(i, gIdx, grupo, repG);
+            }
           }
         }
       })

@@ -46,6 +46,7 @@
   <script src="../src/motor/nestearUnaVez.js"></script>
   <script src="../src/core/orquestadorAncla.js"></script>
   <script src="../src/core/constructorReporte.js"></script>
+  <script src="../src/core/orquestador.js"></script>
 
   <script>
     // ═══ Framework de tests mínimo ═══
@@ -788,6 +789,82 @@
       var aRelleno = repDual.material_util.remanente_recuperado.area_m2;
       var aResFinal = repDual.residuos_merma.area_m2;
       assertEqual(Number((aAncla + aRelleno + aResFinal).toFixed(3)), aTot, '19.7 Balance cerrado exacto: Ancla + Relleno + Residuo Final = Total Cortado');
+
+      // ═══ FASE 20: Multi-Lienzo y Sincronización MCM ═══
+      seccion('20. Multi-Lienzo y Sincronización MCM');
+
+      // 20.1 Funciones Matemáticas MCM y MCD
+      assertEqual(NestingTextil.calcularMCD(12, 18), 6, '20.1 calcularMCD(12, 18) = 6');
+      assertEqual(NestingTextil.calcularMCM(3, 4), 12, '20.2 calcularMCM(3, 4) = 12');
+      assertEqual(NestingTextil.calcularMCM(3, 5), 15, '20.3 calcularMCM(3, 5) = 15');
+      assertEqual(NestingTextil.calcularMCM(7, 11), 77, '20.4 calcularMCM(7, 11) = 77');
+      assertEqual(NestingTextil.calcularMCM(4, 6), 12, '20.5 calcularMCM(4, 6) = 12');
+      assertEqual(NestingTextil.calcularMCMArray([3, 4, 5]), 60, '20.6 calcularMCMArray([3, 4, 5]) = 60');
+
+      // 20.2 Fórmulas de Sincronización para Pedido Q = 100
+      var c1 = 3, c2 = 4, Q = 100;
+      var mcmVal = NestingTextil.calcularMCM(c1, c2);
+      var qSync = Math.ceil(Q / mcmVal) * mcmVal;
+      var l1 = qSync / c1;
+      var l2 = qSync / c2;
+      assertEqual(mcmVal, 12, '20.7 MCM(3, 4) = 12');
+      assertEqual(qSync, 108, '20.8 Q_sincronizado para Q=100 es 108 (+8 demasía)');
+      assertEqual(l1, 36, '20.9 Capas tela 1 = 36');
+      assertEqual(l2, 27, '20.10 Capas tela 2 = 27');
+      assertEqual(l1 * c1, l2 * c2, '20.11 Cero piezas huérfanas: L1*C1 == L2*C2');
+      assertEqual(l1 * c1 - qSync, 0, '20.12 Cero piezas sobrantes sueltas');
+
+      // 20.3 Ejecución Multi-Lienzo en Pipeline con Redondeo
+      var defsMulti = JSON.parse(JSON.stringify(NestingTextil.datosSemilla.definicionesProductos));
+      var poloMoldesMulti = defsMulti['Polo'].moldes;
+      poloMoldesMulti[0].fabric_id = 'principal';
+      poloMoldesMulti[1].fabric_id = 'principal';
+      poloMoldesMulti[2].fabric_id = 'secundaria';
+
+      var mockMotorMulti = {
+        nestear: function(piezas, canvas, config) {
+          var totalPiezas = 0;
+          for (var i = 0; i < piezas.length; i++) totalPiezas += (piezas[i].cantidad_total || 1);
+          var fits = totalPiezas <= 8;
+          return Promise.resolve({
+            fitsCompletely: fits,
+            porcentaje_uso: fits ? 0.75 : 0.95,
+            desperdicio_pct: fits ? 25 : 5,
+            placements: []
+          });
+        }
+      };
+
+      var entradaMulti = {
+        definicionesProductos: defsMulti,
+        materialCatalog: NestingTextil.datosSemilla.materialCatalog,
+        orden: [{ producto: 'Polo', cantidad: 50 }],
+        telas: {
+          'principal': { material_id: 'algodon_24_1', largo_lienzo: 2500, ancho: 1500, alto: 2500 },
+          'secundaria': { material_id: 'estampado_floral_A', largo_lienzo: 2000, ancho: 1200, alto: 2000 }
+        },
+        config: {
+          engine: 'deepnest',
+          iteracionesMax: 1,
+          redondeo_lienzo: true
+        }
+      };
+
+      var resMulti = await NestingTextil.ejecutarPipeline(entradaMulti, mockMotorMulti, { onLog: function() {} });
+      assert(!!resMulti.sincronizacion_mcm, '20.13 Pipeline activa bloque sincronizacion_mcm');
+      assertEqual(resMulti.gruposPorTela.length, 2, '20.14 Genera exactamente 2 grupos por tela');
+      assertEqual(resMulti.gruposPorTela[0].plantillas.length, 1, '20.15 Tela principal tiene 1 plantilla (100% estándar, 0 residuales)');
+      assertEqual(resMulti.gruposPorTela[1].plantillas.length, 1, '20.16 Tela secundaria tiene 1 plantilla (100% estándar, 0 residuales)');
+      assertEqual(resMulti.gruposPorTela[0].total_unidades_producidas, resMulti.gruposPorTela[1].total_unidades_producidas, '20.17 Ambas telas producen exactamente la misma cantidad de conjuntos');
+      assert(resMulti.completitud_productos[0].completable >= 50, '20.18 Prendas completables satisfacen o superan el pedido');
+
+      // 20.4 Pipeline Multi-Lienzo Modo Normal (Sin Redondeo)
+      var entradaMultiNormal = JSON.parse(JSON.stringify(entradaMulti));
+      entradaMultiNormal.config.redondeo_lienzo = false;
+      var resMultiNormal = await NestingTextil.ejecutarPipeline(entradaMultiNormal, mockMotorMulti, { onLog: function() {} });
+      assert(!resMultiNormal.sincronizacion_mcm, '20.19 Modo normal no activa sincronización MCM');
+      assertEqual(resMultiNormal.gruposPorTela.length, 2, '20.20 Genera 2 grupos por tela en modo normal');
+      assertEqual(resMultiNormal.completitud_productos[0].completable, 50, '20.21 Completa exactamente las 50 prendas solicitadas');
 
       // ═══ Actualizar resumen final ═══
       var resumenDiv = document.createElement('div');

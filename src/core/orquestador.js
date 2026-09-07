@@ -54,6 +54,8 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
       // ═══ Fases 3-6: Procesar cada grupo de tela ═══
       var resultadosPorTela = [];
       var gruposPendientes = gruposTela.slice();
+      var sincronizacionMcmInfo = null;
+      var infosCapacidadPorTela = {};
 
       function procesarSiguienteGrupo() {
         if (gruposPendientes.length === 0) {
@@ -70,6 +72,11 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
           // Adjuntar las plantillas completas con sus SVGs para renderizado
           resultadoFinal.gruposPorTela = resultadosPorTela;
 
+          // Adjuntar metadatos de sincronización MCM si aplica
+          if (sincronizacionMcmInfo) {
+            resultadoFinal.sincronizacion_mcm = sincronizacionMcmInfo;
+          }
+
           log('═══════════════════════════════════════════════════════');
           log('🏁 RESULTADO DEL PROCESO DE CORTE:');
           log('  • Total Plantillas distintas: ' + resultadoFinal.total_plantillas);
@@ -77,6 +84,17 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
           for (var k = 0; k < resultadoFinal.completitud_productos.length; k++) {
             var cp = resultadoFinal.completitud_productos[k];
             log('  • Producto ' + cp.producto + ': ' + cp.completable + ' de ' + cp.solicitado + ' prendas completadas (100%) ✓');
+          }
+
+          if (sincronizacionMcmInfo) {
+            log('───────────────────────────────────────────────────────');
+            log('🔄 SINCRONIZACIÓN MCM MULTI-LIENZO:');
+            log('  • Solicitadas: ' + sincronizacionMcmInfo.unidades_solicitadas + ' prendas → Producidas: ' + sincronizacionMcmInfo.unidades_sincronizadas + ' prendas completas (+' + sincronizacionMcmInfo.demasia_unidades + ' demasía útil)');
+            log('  • MCM de capacidades: ' + sincronizacionMcmInfo.mcm + ' sets');
+            for (var fId in sincronizacionMcmInfo.capas_por_tela) {
+              log('  • Tela "' + fId + '": ' + sincronizacionMcmInfo.capas_por_tela[fId] + ' capas físicas (100% ocupación, 0 plantillas residuales)');
+            }
+            log('  • CERO piezas huérfanas: todas las piezas cortadas forman productos completos.');
           }
 
           if (resultadoFinal.material_report && resultadoFinal.material_report.length > 0) {
@@ -141,7 +159,12 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
         log('───────────────────────────────────────────────────────');
         log('✂️ Procesando sub-orden para Tela: ' + grupo.fabric_id);
 
-        procesarGrupoTela(grupo, entrada, motor, log)
+        var opcionesGrupo = {
+          unidadesSincronizadas: sincronizacionMcmInfo ? sincronizacionMcmInfo.unidades_sincronizadas : null,
+          infoCapacidadPrevia: infosCapacidadPorTela[grupo.fabric_id] || null
+        };
+
+        procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo)
           .then(function(resultadoGrupo) {
             resultadosPorTela.push(resultadoGrupo);
             procesarSiguienteGrupo();
@@ -149,7 +172,114 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
           .catch(reject);
       }
 
-      procesarSiguienteGrupo();
+      // ═══ FASE PREVIA: Descubrir Capacidades y Sincronizar MCM si hay Multi-Lienzo con Redondeo ═══
+      if (entrada.config && entrada.config.redondeo_lienzo && gruposTela.length > 1) {
+        log('───────────────────────────────────────────────────────');
+        log('🔄 Multi-Lienzo detectado (' + gruposTela.length + ' telas) con Modo Redondeo activo.');
+        log('🔍 Fase A: Buscando capacidades máximas independientes por tela para sincronización MCM...');
+
+        var idxDesc = 0;
+        var capacidades = [];
+        var gruposInfo = [];
+
+        function descubrirSiguienteCapacidad() {
+          if (idxDesc >= gruposTela.length) {
+            // Calcular MCM
+            var mcmVal = NestingTextil.calcularMCMArray(capacidades);
+            var qSolicitado = (entrada.orden && entrada.orden[0] && entrada.orden[0].cantidad) || 100;
+            var qSincronizado = Math.ceil(qSolicitado / mcmVal) * mcmVal;
+            var demasia = qSincronizado - qSolicitado;
+
+            var capasPorTela = {};
+            for (var ci = 0; ci < gruposInfo.length; ci++) {
+              var gInf = gruposInfo[ci];
+              capasPorTela[gInf.fabric_id] = Math.round(qSincronizado / gInf.capacidad);
+            }
+
+            sincronizacionMcmInfo = {
+              activo: true,
+              mcm: mcmVal,
+              unidades_solicitadas: qSolicitado,
+              unidades_sincronizadas: qSincronizado,
+              demasia_unidades: demasia,
+              c1: capacidades[0] || null,
+              c2: capacidades[1] || null,
+              capacidades: capacidades,
+              capas_por_tela: capasPorTela,
+              capas_tela_1: capasPorTela[gruposTela[0].fabric_id] || 0,
+              capas_tela_2: (gruposTela[1] && capasPorTela[gruposTela[1].fabric_id]) || 0
+            };
+
+            log('📐 Sincronización MCM Calculada:');
+            log('  • Capacidades por lienzo: ' + gruposInfo.map(function(gi) { return gi.fabric_id + ' = ' + gi.capacidad + ' sets'; }).join(' | ') + ' → MCM = ' + mcmVal);
+            log('  • Producción Sincronizada: ' + qSolicitado + ' solicitadas → ' + qSincronizado + ' prendas completas (+' + demasia + ' demasía útil)');
+            for (var fKey in capasPorTela) {
+              log('  • Tela "' + fKey + '": ' + capasPorTela[fKey] + ' capas tendidas (100% llenas, sin residual).');
+            }
+            log('  • Garantía: CERO piezas huérfanas / desparejadas entre telas.');
+            log('───────────────────────────────────────────────────────');
+
+            procesarSiguienteGrupo();
+            return;
+          }
+
+          var gActual = gruposTela[idxDesc];
+          idxDesc++;
+
+          // Extraer ancla del grupo
+          var moldesAnclaG = [];
+          for (var mi = 0; mi < gActual.moldes.length; mi++) {
+            if (gActual.moldes[mi].prioridad === 1) {
+              moldesAnclaG.push(gActual.moldes[mi]);
+            }
+          }
+          if (moldesAnclaG.length === 0) {
+            descubrirSiguienteCapacidad();
+            return;
+          }
+
+          var prodAncla = moldesAnclaG[0].producto_id;
+          var defProd = entrada.definicionesProductos[prodAncla];
+          var moldesCompG = [];
+          if (defProd && defProd.moldes) {
+            for (var dmIdx = 0; dmIdx < defProd.moldes.length; dmIdx++) {
+              var dm = defProd.moldes[dmIdx];
+              if (dm.fabric_id === gActual.fabric_id) {
+                moldesCompG.push(dm);
+              }
+            }
+          }
+          if (moldesCompG.length === 0) moldesCompG = moldesAnclaG;
+
+          log('  🔎 Buscando capacidad máxima para Tela "' + gActual.fabric_id + '"...');
+          var cache = NestingTextil.crearCacheLayouts ? NestingTextil.crearCacheLayouts() : null;
+
+          NestingTextil.buscarCapacidadMaxima({
+            moldesProducto: moldesCompG,
+            canvas: gActual.canvas,
+            productoId: prodAncla,
+            fabricId: gActual.fabric_id,
+            motor: motor,
+            cache: cache,
+            limitePedido: (entrada.orden && entrada.orden[0] && entrada.orden[0].cantidad) || 100,
+            config: entrada.config || {},
+            onProgreso: log
+          })
+          .then(function(infoCap) {
+            var cVal = (typeof infoCap === 'object' && infoCap.capacidad !== undefined) ? infoCap.capacidad : infoCap;
+            infosCapacidadPorTela[gActual.fabric_id] = infoCap;
+            capacidades.push(cVal);
+            gruposInfo.push({ fabric_id: gActual.fabric_id, capacidad: cVal });
+            log('  ✓ Tela "' + gActual.fabric_id + '": Capacidad C = ' + cVal + ' sets por lienzo.');
+            descubrirSiguienteCapacidad();
+          })
+          .catch(reject);
+        }
+
+        descubrirSiguienteCapacidad();
+      } else {
+        procesarSiguienteGrupo();
+      }
 
     } catch (e) {
       reject(e);
@@ -157,7 +287,7 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
   });
 };
 
-function procesarGrupoTela(grupo, entrada, motor, log) {
+function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
   return new Promise(function(resolve, reject) {
     var moldePorPrioridad = {};
     for (var i = 0; i < grupo.moldes.length; i++) {
@@ -200,12 +330,16 @@ function procesarGrupoTela(grupo, entrada, motor, log) {
       moldesCompletos = moldesAncla;
     }
 
-    var cache = NestingTextil.crearCacheLayouts();
+    var cache = NestingTextil.crearCacheLayouts ? NestingTextil.crearCacheLayouts() : null;
+    var cantidadSincronizada = opcionesGrupo && opcionesGrupo.unidadesSincronizadas;
+    var infoCapacidadPrevia = opcionesGrupo && opcionesGrupo.infoCapacidadPrevia;
 
     // ═══ 1RA ETAPA: Resolver el ancla ═══
     NestingTextil.calcularPlantillasAncla({
       productoId: productoAncla,
       cantidadTotal: cantidadUnidades,
+      unidadesSincronizadas: cantidadSincronizada || undefined,
+      infoCapacidadPrevia: infoCapacidadPrevia || undefined,
       moldesProducto: moldesCompletos,
       canvas: grupo.canvas,
       fabricId: grupo.fabric_id,
@@ -309,9 +443,11 @@ function procesarGrupoTela(grupo, entrada, motor, log) {
           plantillas: resAncla.plantillas,
           resultado_relleno: resRelleno,
           piezas_no_colocadas: [],
-          // Metadatos de Modo Redondeo de Lienzo (si aplica)
+          // Metadatos de Modo Redondeo de Lienzo y Sincronización MCM (si aplica)
           modo_redondeo: resAncla.modo_redondeo || false,
+          sincronizacion_mcm: resAncla.sincronizacion_mcm || false,
           unidades_solicitadas: resAncla.unidades_solicitadas,
+          unidades_sincronizadas: resAncla.unidades_sincronizadas || null,
           total_unidades_producidas: resAncla.total_unidades_producidas,
           demasia_unidades: resAncla.demasia_unidades || 0
         });

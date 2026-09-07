@@ -15,6 +15,46 @@
 var NestingTextil = window.NestingTextil || {};
 
 /**
+ * Máximo Común Divisor (Algoritmo de Euclides).
+ */
+function calcularMCD(a, b) {
+  a = Math.abs(Math.round(a || 0));
+  b = Math.abs(Math.round(b || 0));
+  while (b) {
+    var t = b;
+    b = a % b;
+    a = t;
+  }
+  return a || 1;
+}
+
+/**
+ * Mínimo Común Múltiplo de dos enteros.
+ */
+function calcularMCM(a, b) {
+  a = Math.abs(Math.round(a || 0));
+  b = Math.abs(Math.round(b || 0));
+  if (!a || !b) return a || b || 1;
+  return Math.round((a * b) / calcularMCD(a, b));
+}
+
+/**
+ * Mínimo Común Múltiplo de un array de enteros.
+ */
+function calcularMCMArray(arr) {
+  if (!arr || !arr.length) return 1;
+  var res = arr[0];
+  for (var i = 1; i < arr.length; i++) {
+    res = calcularMCM(res, arr[i]);
+  }
+  return res;
+}
+
+NestingTextil.calcularMCD = calcularMCD;
+NestingTextil.calcularMCM = calcularMCM;
+NestingTextil.calcularMCMArray = calcularMCMArray;
+
+/**
  * Calcula el área geométrica de un molde en unidades cuadradas (mm²/px²).
  */
 NestingTextil.calcularAreaMolde = function(molde) {
@@ -457,17 +497,24 @@ NestingTextil.calcularPlantillasAncla = function(params) {
     var factorMaximoDirecto = 0.80; // Si el pedido ocupa más del 80% del lienzo, matemáticamente requiere multi-lienzo
 
     function ejecutarBusquedaMultiLienzo() {
-      NestingTextil.buscarCapacidadMaxima({
-        moldesProducto: moldesProducto,
-        canvas: canvas,
-        productoId: productoId,
-        fabricId: fabricId,
-        motor: motor,
-        cache: cache,
-        limitePedido: cantidadTotal,
-        config: config,
-        onProgreso: onLog
-      })
+      var promCapacidad;
+      if (params.infoCapacidadPrevia) {
+        promCapacidad = Promise.resolve(params.infoCapacidadPrevia);
+      } else {
+        promCapacidad = NestingTextil.buscarCapacidadMaxima({
+          moldesProducto: moldesProducto,
+          canvas: canvas,
+          productoId: productoId,
+          fabricId: fabricId,
+          motor: motor,
+          cache: cache,
+          limitePedido: cantidadTotal,
+          config: config,
+          onProgreso: onLog
+        });
+      }
+
+      promCapacidad
       .then(function(infoCapacidad) {
         var capacidadC = (typeof infoCapacidad === 'object' && infoCapacidad.capacidad !== undefined) ? infoCapacidad.capacidad : infoCapacidad;
         var layoutEstandarYaCalculado = (typeof infoCapacidad === 'object' && infoCapacidad.resultadoLayout) ? infoCapacidad.resultadoLayout : null;
@@ -479,9 +526,20 @@ NestingTextil.calcularPlantillasAncla = function(params) {
 
         var plantillas = [];
 
-        // ═══ MODO REDONDEO DE LIENZO: Math.ceil + sin residual ═══
+        // ═══ MODO REDONDEO / SINCRONIZACIÓN MCM ═══
         var repeticionesEstandar, sobrantePrendas;
-        if (modoRedondeo) {
+        if (params.unidadesSincronizadas !== undefined && params.unidadesSincronizadas > 0) {
+          // Sincronización MCM multi-lienzo
+          repeticionesEstandar = Math.round(params.unidadesSincronizadas / capacidadC);
+          sobrantePrendas = 0; // Cero residuales
+          var totalPrendasProducidas = repeticionesEstandar * capacidadC;
+          var demasiaPrendas = totalPrendasProducidas - cantidadTotal;
+
+          onLog('📐 SINCRONIZACIÓN MCM MULTI-LIENZO ACTIVA (Tela "' + fabricId + '"):');
+          onLog('  • Plantilla Estándar: ' + capacidadC + ' sets × ' + repeticionesEstandar + ' capas = ' + totalPrendasProducidas + ' conjuntos producidos.');
+          onLog('  • Meta MCM: ' + params.unidadesSincronizadas + ' prendas completas (+' + demasiaPrendas + ' demasía útil).');
+          onLog('  • Plantilla Residual: OMITIDA (ambos lienzos al 100% de capacidad).');
+        } else if (modoRedondeo) {
           repeticionesEstandar = Math.ceil(cantidadTotal / capacidadC);
           sobrantePrendas = 0; // Eliminamos la plantilla residual
           var totalPrendasProducidas = repeticionesEstandar * capacidadC;
@@ -523,8 +581,15 @@ NestingTextil.calcularPlantillasAncla = function(params) {
               plantillas: plantillas
             };
 
-            // Adjuntar metadatos de redondeo si aplica
-            if (modoRedondeo) {
+            // Adjuntar metadatos de redondeo o sincronización MCM si aplica
+            if (params.unidadesSincronizadas !== undefined && params.unidadesSincronizadas > 0) {
+              resolveMeta.total_unidades_producidas = repeticionesEstandar * capacidadC;
+              resolveMeta.demasia_unidades = (repeticionesEstandar * capacidadC) - cantidadTotal;
+              resolveMeta.modo_redondeo = true;
+              resolveMeta.sincronizacion_mcm = true;
+              resolveMeta.unidades_sincronizadas = params.unidadesSincronizadas;
+              onLog('⚡ Sincronización MCM completada para tela "' + fabricId + '": ' + resolveMeta.total_unidades_producidas + ' conjuntos producidos (' + cantidadTotal + ' solicitadas, +' + resolveMeta.demasia_unidades + ' extra).');
+            } else if (modoRedondeo) {
               resolveMeta.total_unidades_producidas = repeticionesEstandar * capacidadC;
               resolveMeta.demasia_unidades = (repeticionesEstandar * capacidadC) - cantidadTotal;
               resolveMeta.modo_redondeo = true;
@@ -607,10 +672,14 @@ NestingTextil.calcularPlantillasAncla = function(params) {
       .catch(reject);
     }
 
-    // ═══ MODO REDONDEO: Siempre saltar Paso 0 para buscar capacidad máxima C ═══
-    if (modoRedondeo) {
-      onLog('📐 MODO REDONDEO DE LIENZO: Omitiendo Paso 0 (intento directo) para buscar capacidad máxima C del lienzo completo.');
-      onLog('🔍 Paso 1: Buscando capacidad máxima por lienzo...');
+    // ═══ MODO REDONDEO / SINCRONIZACIÓN MCM: Siempre saltar Paso 0 para buscar capacidad máxima C ═══
+    if (modoRedondeo || (params.unidadesSincronizadas !== undefined && params.unidadesSincronizadas > 0) || params.infoCapacidadPrevia) {
+      if (params.infoCapacidadPrevia) {
+        onLog('📐 Utilizando capacidad validada previa C = ' + params.infoCapacidadPrevia.capacidad + ' para tela "' + fabricId + '".');
+      } else {
+        onLog('📐 MODO REDONDEO DE LIENZO: Omitiendo Paso 0 (intento directo) para buscar capacidad máxima C del lienzo completo.');
+        onLog('🔍 Paso 1: Buscando capacidad máxima por lienzo...');
+      }
       ejecutarBusquedaMultiLienzo();
     }
     // ═══ PASO 0: INTENTO DIRECTO SOLO SI EL ÁREA DEL PEDIDO ES VIABLE EN 1 LIENZO ═══
