@@ -58,17 +58,17 @@ NestingTextil.crearMotorNesting = function(opciones) {
         svgParts.push('  <g id="g_' + elemId + '"' + rotAttr + '>');
 
         if (pieza.svgPath) {
-          svgParts.push('    <path id="' + elemId + '" d="' + pieza.svgPath + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-molde="' + moldeId + '"' + rotAttr + '/>');
+          svgParts.push('    <path id="' + elemId + '" d="' + pieza.svgPath + '" fill="none" stroke="' + color + '" stroke-width="2" data-molde="' + moldeId + '"' + rotAttr + '/>');
         } else if (pieza.poligono && pieza.poligono.length > 0) {
           var pts = [];
           for (var k = 0; k < pieza.poligono.length; k++) {
             pts.push(pieza.poligono[k].x + ',' + pieza.poligono[k].y);
           }
-          svgParts.push('    <polygon id="' + elemId + '" points="' + pts.join(' ') + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-molde="' + moldeId + '"' + rotAttr + '/>');
+          svgParts.push('    <polygon id="' + elemId + '" points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2" data-molde="' + moldeId + '"' + rotAttr + '/>');
         } else {
           var w = pieza.ancho || 200;
           var h = pieza.alto || 200;
-          svgParts.push('    <rect id="' + elemId + '" x="10" y="10" width="' + w + '" height="' + h + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-molde="' + moldeId + '"' + rotAttr + '/>');
+          svgParts.push('    <rect id="' + elemId + '" x="10" y="10" width="' + w + '" height="' + h + '" fill="none" stroke="' + color + '" stroke-width="2" data-molde="' + moldeId + '"' + rotAttr + '/>');
         }
 
         svgParts.push('  </g>');

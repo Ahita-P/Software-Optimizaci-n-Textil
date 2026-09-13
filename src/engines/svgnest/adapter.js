@@ -39,11 +39,11 @@
 
         svgParts.push('  <g id="g_' + elemId + '"' + rotAttr + '>');
         if (pathD) {
-          svgParts.push('    <path id="' + elemId + '" d="' + pathD + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-piece-id="' + pieceId + '"' + rotAttr + '/>');
+          svgParts.push('    <path id="' + elemId + '" d="' + pathD + '" fill="none" stroke="' + color + '" stroke-width="2" data-piece-id="' + pieceId + '"' + rotAttr + '/>');
         } else {
           var w = p.width || 200;
           var h = p.height || 200;
-          svgParts.push('    <rect id="' + elemId + '" x="0" y="0" width="' + w + '" height="' + h + '" fill="' + color + '" fill-opacity="0.25" stroke="' + color + '" stroke-width="2" data-piece-id="' + pieceId + '"' + rotAttr + '/>');
+          svgParts.push('    <rect id="' + elemId + '" x="0" y="0" width="' + w + '" height="' + h + '" fill="none" stroke="' + color + '" stroke-width="2" data-piece-id="' + pieceId + '"' + rotAttr + '/>');
         }
         svgParts.push('  </g>');
       }

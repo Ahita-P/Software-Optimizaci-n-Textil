@@ -251,6 +251,10 @@
       }
     }
 
+    // Asegurar que el lienzo conserve su proporción física exacta (xMidYMid meet) sin distorsión
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svg.setAttribute("style", "max-width: 100%; max-height: 280px; height: auto; border-radius: 4px; aspect-ratio: " + vbWidth + " / " + vbHeight + ";");
+
     var puntoCorteX = evalFranja.punto_corte_mm || vbWidth;
 
     if (numEscenario === 1) {

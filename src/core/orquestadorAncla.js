@@ -55,6 +55,34 @@ NestingTextil.calcularMCM = calcularMCM;
 NestingTextil.calcularMCMArray = calcularMCMArray;
 
 /**
+ * Genera el array de rotaciones angulares según la cantidad de grados de libertad deseados.
+ * 2 -> [0, 180]
+ * 4 -> [0, 90, 180, 270]
+ * 8 -> Cada 45°
+ * 12 -> Cada 30°
+ * 24 -> Cada 15° (0°, 15°, 30°, ..., 345°)
+ */
+function calcularArrayRotaciones(numRots, fallback) {
+  if (numRots === 2) return [0, 180];
+  if (numRots === 4) return [0, 90, 180, 270];
+  if (numRots === 8) return [0, 45, 90, 135, 180, 225, 270, 315];
+  if (numRots === 12) return [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+  if (numRots === 24) {
+    var rots24 = [];
+    for (var a = 0; a < 360; a += 15) rots24.push(a);
+    return rots24;
+  }
+  if (typeof numRots === 'number' && numRots > 0) {
+    var step = 360 / numRots;
+    var res = [];
+    for (var s = 0; s < 360; s += step) res.push(Math.round(s));
+    return res;
+  }
+  return fallback || [0, 180];
+}
+NestingTextil.calcularArrayRotaciones = calcularArrayRotaciones;
+
+/**
  * Calcula el área geométrica de un molde en unidades cuadradas (mm²/px²).
  */
 NestingTextil.calcularAreaMolde = function(molde) {
@@ -225,7 +253,7 @@ NestingTextil.buscarCapacidadMaxima = function(params) {
         svgPath: m.svgPath || null,
         poligono: m.poligono || null,
         color: m.color || '#3498db',
-        rotaciones_permitidas: [0, 180],
+        rotaciones_permitidas: m.rotaciones_permitidas || calcularArrayRotaciones(config.rotations, [0, 180]),
         permitir_espejo: !!m.permitir_espejo
       });
     }
@@ -785,13 +813,13 @@ NestingTextil.ejecutarEtapaRelleno = function(params) {
   onLog('🔲 2DA ETAPA: Búsqueda Automática de Capacidad de Relleno para "' + productoRellenoId + '"');
 
   var iteracionesMotor = config.iteracionesMaxRelleno || config.iteracionesMax || 3;
-  var maxPruebasCapacidad = config.maxSearchIterationsRelleno || 5; // Criterio de parada
+  var maxPruebasCapacidad = config.maxSearchIterationsRelleno || 15; // Criterio de parada (máx sets probados)
 
   // ═══ R15: Configuración de Super-Moldes para la 2da etapa ═══
   var r15Activo = config.r15_activo !== undefined ? !!config.r15_activo : false;
   var r15RellenoActivo = config.r15_relleno_activo !== undefined ? !!config.r15_relleno_activo : false;
   var configR15 = {
-    min_edge_length_mm: config.r15_min_edge_length_mm || 100,
+    min_edge_length_mm: config.r15_min_edge_length_mm || 50,
     tolerance_angle_deg: config.r15_tolerance_angle_deg || 1.0,
     activar_cascada: config.r15_activar_cascada !== undefined ? config.r15_activar_cascada : true
   };
@@ -816,11 +844,12 @@ NestingTextil.ejecutarEtapaRelleno = function(params) {
   }
 
   function crearPiezasRelleno(numSets) {
-    var rotacionesConfig = (config && config.rotacionesRelleno === 2) ? [0, 180] : [0, 90, 180, 270];
     var piezas = [];
     for (var i = 0; i < moldesRelleno.length; i++) {
       var m = moldesRelleno[i];
-      var rots = (config && config.rotacionesRelleno === 2) ? (m.rotaciones_permitidas || [0, 180]) : [0, 90, 180, 270];
+      var rots = (config && config.rotacionesRelleno === 2)
+        ? (m.rotaciones_permitidas || [0, 180])
+        : calcularArrayRotaciones(config && config.rotacionesRelleno, [0, 90, 180, 270]);
       piezas.push({
         molde_id: m.molde_id || m.id,
         nombre: m.nombre || m.id,
@@ -891,12 +920,18 @@ NestingTextil.ejecutarEtapaRelleno = function(params) {
       // Búsqueda adaptativa de capacidad de relleno K
       var mejorK = 0;
       var mejorLayoutCombinado = null;
-      var pruebas = 0;
+      var buscarMaximo = config.buscarMaximoRelleno !== false;
+      var targetFijo = config.cantidadFijaRelleno ? Math.max(1, parseInt(config.cantidadFijaRelleno)) : 5;
 
       function probarK(kCandidato) {
-        pruebas++;
-        if (pruebas > maxPruebasCapacidad) {
+        if (buscarMaximo && kCandidato > maxPruebasCapacidad) {
+          onLog('    ⏹ Límite de búsqueda alcanzado (' + maxPruebasCapacidad + ' sets probados). Capacidad final: ' + mejorK + ' sets.');
           finalizarPlantilla(mejorK, mejorLayoutCombinado);
+          return;
+        }
+        if (!buscarMaximo && kCandidato <= 0) {
+          onLog('    ⏹ No cabe ningún set de relleno en el espacio disponible.');
+          finalizarPlantilla(0, null);
           return;
         }
 
@@ -918,9 +953,9 @@ NestingTextil.ejecutarEtapaRelleno = function(params) {
         var piezasCombinadas = piezasBaseAncla.concat(piezasRellenoParaMotor);
         var superMoldesMapCombinado = Object.assign({}, superMoldesMapAncla, superMoldesMapRelleno);
 
-        onLog('    • Probando ' + kCandidato + ' sets de "' + productoRellenoId + '" (con ' + ((config && config.rotacionesRelleno === 2) ? '2' : '4') + ' rotaciones) en [' + pl.template_id + ']...');
+        var numRot = (config && config.rotacionesRelleno) ? config.rotacionesRelleno : 4;
+        onLog('    • Probando ' + kCandidato + ' sets de "' + productoRellenoId + '" (con ' + numRot + ' rotaciones) en [' + pl.template_id + ']...');
 
-        var numRot = (config && config.rotacionesRelleno === 2) ? 2 : 4;
         var iters = Math.max(8, iteracionesMotor);
         motor.nestear(piezasCombinadas, canvasEfectivo, {
           iteracionesMax: iters,
@@ -932,17 +967,27 @@ NestingTextil.ejecutarEtapaRelleno = function(params) {
         })
           .then(function(resComb) {
             if (resComb.fitsCompletely) {
-              onLog('      ✓ ' + kCandidato + ' sets sí caben en los huecos libres.');
-              mejorK = kCandidato;
-              // Desempaquetar Super-Moldes combinados (ancla + relleno) para restituir curvas, colores y líneas verdes de corte
               var layoutDesempaquetado = aplicarDesempaquetadoR15Helper(resComb, superMoldesMapCombinado, r15Activo);
               layoutDesempaquetado.superMoldesMap = superMoldesMapCombinado;
+              mejorK = kCandidato;
               mejorLayoutCombinado = layoutDesempaquetado;
-              // Probar siguiente cantidad mayor
-              probarK(kCandidato + 1);
+
+              if (!buscarMaximo) {
+                onLog('      ✓ ' + kCandidato + ' sets de relleno caben exitosamente.');
+                finalizarPlantilla(mejorK, mejorLayoutCombinado);
+              } else {
+                onLog('      ✓ ' + kCandidato + ' sets sí caben en los huecos libres.');
+                // Probar siguiente cantidad mayor
+                probarK(kCandidato + 1);
+              }
             } else {
-              onLog('      ✗ ' + kCandidato + ' sets no caben. Capacidad máxima confirmada: ' + mejorK + ' sets.');
-              finalizarPlantilla(mejorK, mejorLayoutCombinado);
+              if (!buscarMaximo) {
+                onLog('      ✗ ' + kCandidato + ' sets no caben. Probando con ' + (kCandidato - 1) + ' sets...');
+                probarK(kCandidato - 1);
+              } else {
+                onLog('      ✗ ' + kCandidato + ' sets no caben. Capacidad máxima confirmada: ' + mejorK + ' sets.');
+                finalizarPlantilla(mejorK, mejorLayoutCombinado);
+              }
             }
           })
           .catch(function() {
@@ -985,8 +1030,12 @@ NestingTextil.ejecutarEtapaRelleno = function(params) {
         procesarSiguientePlantilla();
       }
 
-      // Iniciar prueba con K = 1
-      probarK(1);
+      // Iniciar búsqueda
+      if (buscarMaximo) {
+        probarK(1);
+      } else {
+        probarK(targetFijo);
+      }
     }
 
     procesarSiguientePlantilla();

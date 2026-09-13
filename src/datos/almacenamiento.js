@@ -13,6 +13,7 @@ NestingTextil.almacenamiento = {
   CLAVE_PRODUCTOS: 'nestingTextil_productos',
   CLAVE_TELAS: 'nestingTextil_telas',
   CLAVE_UMBRAL: 'nestingTextil_umbral',
+  CLAVE_PRODUCTOS_USUARIO: 'nestingTextil_productos_usuario',
 
   /**
    * Guarda las definiciones de productos en localStorage.
@@ -40,6 +41,34 @@ NestingTextil.almacenamiento = {
       console.error('Error cargando productos:', e);
     }
     return NestingTextil.datosSemilla.definicionesProductos;
+  },
+
+  /**
+   * Guarda los productos creados por el usuario (separados de los semilla).
+   */
+  guardarProductosUsuario: function(productos) {
+    try {
+      localStorage.setItem(this.CLAVE_PRODUCTOS_USUARIO, JSON.stringify(productos));
+      return true;
+    } catch (e) {
+      console.error('Error guardando productos del usuario:', e);
+      return false;
+    }
+  },
+
+  /**
+   * Carga los productos del usuario. Si no existen, retorna objeto vacío.
+   */
+  cargarProductosUsuario: function() {
+    try {
+      var datos = localStorage.getItem(this.CLAVE_PRODUCTOS_USUARIO);
+      if (datos) {
+        return JSON.parse(datos);
+      }
+    } catch (e) {
+      console.error('Error cargando productos del usuario:', e);
+    }
+    return {};
   },
 
   /**
@@ -105,6 +134,7 @@ NestingTextil.almacenamiento = {
     localStorage.removeItem(this.CLAVE_PRODUCTOS);
     localStorage.removeItem(this.CLAVE_TELAS);
     localStorage.removeItem(this.CLAVE_UMBRAL);
+    localStorage.removeItem(this.CLAVE_PRODUCTOS_USUARIO);
   }
 };
 

@@ -26,7 +26,7 @@
       var pathD = p.svg_path || p.svgPath;
       var pieceId = p.id || p.molde_id || ('piece_' + i);
       var color = p.color || '#9b59b6';
-      var rotaciones = p.allowed_rotations_deg || [0, 180];
+      var rotaciones = p.rotaciones_permitidas || p.allowed_rotations || p.allowed_rotations_deg || [0, 180];
       var mirror = !!p.allow_mirror;
 
       listaPiezas.push({

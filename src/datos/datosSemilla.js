@@ -130,7 +130,7 @@ NestingTextil.datosSemilla = {
     'Gorro': {
       nombre: 'Gorro de Invierno / Beanie',
       prioridad: 2,
-      descripcion: 'Gorro de invierno (1 Delantero + 1 Trasero + 1 Diadema)',
+      descripcion: 'Gorro de invierno (1 Delantero + 1 Trasero)',
       moldes: [
         {
           id: 'Gorro-Delantero',
@@ -153,17 +153,6 @@ NestingTextil.datosSemilla = {
           color: '#8e44ad',
           // Domo posterior de invierno
           svgPath: 'M 10 200 L 250 200 C 245 110 210 30 130 20 C 50 30 15 110 10 200 Z'
-        },
-        {
-          id: 'Gorro-Diadema',
-          nombre: 'Diadema / Banda',
-          qty_per_unit: 1,
-          fabric_id: 'principal',
-          rotaciones_permitidas: [0, 180],
-          permitir_espejo: false,
-          color: '#2c3e50',
-          // Tira rectangular de diadema que rodea la base del gorro
-          svgPath: 'M 10 10 L 490 10 L 490 90 L 10 90 Z'
         }
       ]
     }

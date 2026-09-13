@@ -26,7 +26,8 @@
   // ═══════════════════════════════════════════════════════════════
 
   var CONFIG_DEFAULT = {
-    min_edge_length_mm: 100,       // Longitud mínima para considerar un borde recto alineable
+    min_edge_length_mm: 50,        // Longitud mínima para considerar un borde recto alineable (50mm cubre entrepiernas de enterizos)
+    min_edge_ratio: 0.70,          // Proporción mínima entre longitudes de bordes (min/max >= 0.70)
     tolerance_angle_deg: 1.0,      // Tolerancia angular para paralelismo (grados)
     activar_cascada: true          // Si true, intenta acoplar sobrantes al Super-Molde
   };
@@ -130,17 +131,25 @@
             vertices.push({ x: curX, y: curY });
           }
         } else if (cmd === 'H') {
-          curX = parseFloat(tokens[i]); i++;
-          vertices.push({ x: curX, y: curY });
+          while (i < tokens.length && /[-+0-9.]/.test(tokens[i])) {
+            curX = parseFloat(tokens[i]); i++;
+            vertices.push({ x: curX, y: curY });
+          }
         } else if (cmd === 'h') {
-          curX += parseFloat(tokens[i]); i++;
-          vertices.push({ x: curX, y: curY });
+          while (i < tokens.length && /[-+0-9.]/.test(tokens[i])) {
+            curX += parseFloat(tokens[i]); i++;
+            vertices.push({ x: curX, y: curY });
+          }
         } else if (cmd === 'V') {
-          curY = parseFloat(tokens[i]); i++;
-          vertices.push({ x: curX, y: curY });
+          while (i < tokens.length && /[-+0-9.]/.test(tokens[i])) {
+            curY = parseFloat(tokens[i]); i++;
+            vertices.push({ x: curX, y: curY });
+          }
         } else if (cmd === 'v') {
-          curY += parseFloat(tokens[i]); i++;
-          vertices.push({ x: curX, y: curY });
+          while (i < tokens.length && /[-+0-9.]/.test(tokens[i])) {
+            curY += parseFloat(tokens[i]); i++;
+            vertices.push({ x: curX, y: curY });
+          }
         } else if (cmd === 'Z' || cmd === 'z') {
           if (Math.abs(curX - startX) > EPSILON || Math.abs(curY - startY) > EPSILON) {
             vertices.push({ x: startX, y: startY });
@@ -250,11 +259,15 @@
             lineales.push(true);
           }
         } else if (cmd === 'H' || cmd === 'h') {
-          i++;
-          lineales.push(true);
+          while (i < tokens.length && /[-+0-9.]/.test(tokens[i])) {
+            i++;
+            lineales.push(true);
+          }
         } else if (cmd === 'V' || cmd === 'v') {
-          i++;
-          lineales.push(true);
+          while (i < tokens.length && /[-+0-9.]/.test(tokens[i])) {
+            i++;
+            lineales.push(true);
+          }
         } else if (cmd === 'Z' || cmd === 'z') {
           lineales.push(true); // cierre es lineal
         } else if (cmd === 'C' || cmd === 'c') {
@@ -290,10 +303,82 @@
   }
 
   /**
+   * Fusiona segmentos colineales contiguos que tengan la misma orientación (tolerancia angular).
+   * Maneja tanto segmentos intermedios (piquetes, marcas de centro CAD) como el cierre cíclico (wrap-around Z).
+   * 
+   * @param {Array<Object>} segmentos - Lista de segmentos { inicio, fin, dx, dy, longitud, esLineal }
+   * @param {number} [tolDeg=1.0] - Tolerancia angular en grados
+   * @returns {Array<Object>} Segmentos consolidados
+   */
+  function fusionarSegmentosColineales(segmentos, tolDeg) {
+    if (!segmentos || segmentos.length < 2) return segmentos || [];
+    tolDeg = tolDeg || 1.0;
+    var minCos = Math.cos(tolDeg * DEG_TO_RAD);
+
+    var fusionados = [];
+    var actual = Object.assign({}, segmentos[0]);
+
+    for (var i = 1; i < segmentos.length; i++) {
+      var sig = segmentos[i];
+
+      if (actual.esLineal && sig.esLineal && actual.longitud > EPSILON && sig.longitud > EPSILON) {
+        var u1x = actual.dx / actual.longitud;
+        var u1y = actual.dy / actual.longitud;
+        var u2x = sig.dx / sig.longitud;
+        var u2y = sig.dy / sig.longitud;
+        var dot = u1x * u2x + u1y * u2y;
+
+        if (dot >= minCos) {
+          // Son colineales con la misma dirección: extender actual hasta sig.fin
+          actual.fin = { x: sig.fin.x, y: sig.fin.y };
+          actual.dx = actual.fin.x - actual.inicio.x;
+          actual.dy = actual.fin.y - actual.inicio.y;
+          actual.longitud = Math.sqrt(actual.dx * actual.dx + actual.dy * actual.dy);
+          continue;
+        }
+      }
+
+      fusionados.push(actual);
+      actual = Object.assign({}, sig);
+    }
+    fusionados.push(actual);
+
+    // Verificar cierre wrap-around (último segmento con primer segmento si el polígono es cerrado)
+    if (fusionados.length >= 2) {
+      var primero = fusionados[0];
+      var ultimo = fusionados[fusionados.length - 1];
+
+      if (primero.esLineal && ultimo.esLineal && primero.longitud > EPSILON && ultimo.longitud > EPSILON) {
+        var distTouch = Math.hypot(ultimo.fin.x - primero.inicio.x, ultimo.fin.y - primero.inicio.y);
+        if (distTouch < 0.2) {
+          var uPx = primero.dx / primero.longitud;
+          var uPy = primero.dy / primero.longitud;
+          var uUx = ultimo.dx / ultimo.longitud;
+          var uUy = ultimo.dy / ultimo.longitud;
+          var dotWrap = uPx * uUx + uPy * uUy;
+
+          if (dotWrap >= minCos) {
+            // Fusionar último con primero
+            primero.inicio = { x: ultimo.inicio.x, y: ultimo.inicio.y };
+            primero.dx = primero.fin.x - primero.inicio.x;
+            primero.dy = primero.fin.y - primero.inicio.y;
+            primero.longitud = Math.sqrt(primero.dx * primero.dx + primero.dy * primero.dy);
+            fusionados.pop();
+          }
+        }
+      }
+    }
+
+    return fusionados;
+  }
+
+  /**
    * Extrae todos los bordes rectos de un svgPath que superen la longitud mínima.
    * 
    * Solo se consideran segmentos producidos por comandos lineales (L, H, V, Z),
    * NO los producidos por curvas (C, Q, S, A).
+   * Fusiona previamente segmentos colineales contiguos (piquetes / muescas CAD)
+   * para reconstituir costuras rectas completas al 100%.
    * 
    * @param {string} svgPath - Cadena SVG path del molde
    * @param {number} minLengthMm - Longitud mínima en mm para considerar alineable
@@ -307,38 +392,55 @@
 
     var lineales = detectarSegmentosLineales(svgPath);
 
-    var bordes = [];
-    // Número de segmentos = vertices.length - 1 (ya que Z cierra y agrega vértice de regreso)
+    // 1. Construir segmentos primitivos entre vértices
+    var segmentosPrimitivos = [];
     var numSegmentos = vertices.length - 1;
 
     for (var i = 0; i < numSegmentos; i++) {
-      // Si sabemos que este segmento es curvo, saltar
-      if (i < lineales.length && lineales[i] === false) continue;
-
       var a = vertices[i];
       var b = vertices[i + 1];
 
       var dx = b.x - a.x;
       var dy = b.y - a.y;
       var longitud = Math.sqrt(dx * dx + dy * dy);
+      var esLineal = (i < lineales.length) ? (lineales[i] !== false) : true;
 
-      if (longitud < minLengthMm) continue;
+      segmentosPrimitivos.push({
+        inicio: { x: a.x, y: a.y },
+        fin: { x: b.x, y: b.y },
+        dx: dx,
+        dy: dy,
+        longitud: longitud,
+        esLineal: esLineal,
+        indice_segmento: i
+      });
+    }
 
-      var angulo_rad = Math.atan2(dy, dx);
+    // 2. Consolidar segmentos colineales contiguos
+    var segmentosConsolidados = fusionarSegmentosColineales(segmentosPrimitivos, 1.0);
+
+    // 3. Filtrar los que superen la longitud mínima
+    var bordes = [];
+    for (var j = 0; j < segmentosConsolidados.length; j++) {
+      var seg = segmentosConsolidados[j];
+      if (!seg.esLineal) continue;
+      if (seg.longitud < minLengthMm) continue;
+
+      var angulo_rad = Math.atan2(seg.dy, seg.dx);
       var angulo_deg = angulo_rad * RAD_TO_DEG;
 
       // Normal exterior (asumiendo orientación antihoraria del polígono)
-      var nx = dy / longitud;
-      var ny = -dx / longitud;
+      var nx = seg.dy / seg.longitud;
+      var ny = -seg.dx / seg.longitud;
 
       bordes.push({
-        inicio: { x: a.x, y: a.y },
-        fin: { x: b.x, y: b.y },
-        longitud: longitud,
+        inicio: { x: seg.inicio.x, y: seg.inicio.y },
+        fin: { x: seg.fin.x, y: seg.fin.y },
+        longitud: seg.longitud,
         angulo_rad: angulo_rad,
         angulo_deg: angulo_deg,
         normal: { x: nx, y: ny },
-        indice_segmento: i
+        indice_segmento: seg.indice_segmento
       });
     }
 
@@ -578,6 +680,7 @@
     config = config || CONFIG_DEFAULT;
     var minEdge = config.min_edge_length_mm || CONFIG_DEFAULT.min_edge_length_mm;
     var tolAngle = config.tolerance_angle_deg || CONFIG_DEFAULT.tolerance_angle_deg;
+    var minRatio = (config.min_edge_ratio !== undefined) ? config.min_edge_ratio : CONFIG_DEFAULT.min_edge_ratio;
 
     // Pre-calcular bordes rectos de cada pieza
     var bordesPorPieza = [];
@@ -604,8 +707,12 @@
             var bordeA = infoA.bordes[ea];
             var bordeB = infoB.bordes[eb];
 
-            // Verificar paralelismo en la orientación actual (rotación 0°)
-            // También verificar con las rotaciones permitidas de la pieza B
+            // 1. Validar compatibilidad de longitud: no acoplar bordes de tamaños dispares (ej. 40mm con 400mm)
+            var minL = Math.min(bordeA.longitud, bordeB.longitud);
+            var maxL = Math.max(bordeA.longitud, bordeB.longitud);
+            if (maxL > 0 && (minL / maxL) < minRatio) continue;
+
+            // Verificar paralelismo en la orientación actual y con las rotaciones permitidas de la pieza B
             var rotacionesB = infoB.pieza.rotaciones_permitidas || [0, 180];
 
             for (var r = 0; r < rotacionesB.length; r++) {
@@ -615,7 +722,13 @@
               var anguloB_rotado = bordeB.angulo_deg + rotB;
 
               if (sonParalelos(bordeA.angulo_deg, anguloB_rotado, tolAngle)) {
-                var longitudCompartida = Math.min(bordeA.longitud, bordeB.longitud);
+                // 2. Validar que las normales exteriores sean opuestas (cara a cara exterior)
+                // Evita que las siluetas apunten hacia el mismo lado y se penetren
+                var nB_rot = rotarPunto(bordeB.normal.x, bordeB.normal.y, rotB);
+                var dotNormal = (bordeA.normal.x * nB_rot.x) + (bordeA.normal.y * nB_rot.y);
+                if (dotNormal > -0.85) continue;
+
+                var longitudCompartida = minL;
 
                 pares.push({
                   indice_pieza_a: a,
@@ -759,7 +872,19 @@
       var smOriginX = Math.min(finalBboxA.minX, finalBboxB.minX);
       var smOriginY = Math.min(finalBboxA.minY, finalBboxB.minY);
 
-      var sm = {
+        // Calcular segmento exacto de contacto compartido (100% de la longitud común)
+        var lenA = bordeA.longitud;
+        var minL = par.longitud_compartida || Math.min(lenA, bordeB.longitud);
+        var cAx = (bordeA.inicio.x + bordeA.fin.x) / 2;
+        var cAy = (bordeA.inicio.y + bordeA.fin.y) / 2;
+        var ux = (bordeA.fin.x - bordeA.inicio.x) / (lenA || 1);
+        var uy = (bordeA.fin.y - bordeA.inicio.y) / (lenA || 1);
+        var halfL = minL / 2;
+
+        var pInicioComp = { x: cAx - ux * halfL - smOriginX, y: cAy - uy * halfL - smOriginY };
+        var pFinComp = { x: cAx + ux * halfL - smOriginX, y: cAy + uy * halfL - smOriginY };
+
+        var sm = {
         id: smId,
         tipo: 'super_molde',
         componentes: [
@@ -787,9 +912,9 @@
           }
         ],
         lineas_compartidas: [{
-          inicio: { x: bordeA.inicio.x - smOriginX, y: bordeA.inicio.y - smOriginY },
-          fin: { x: bordeA.fin.x - smOriginX, y: bordeA.fin.y - smOriginY },
-          longitud: par.longitud_compartida
+          inicio: pInicioComp,
+          fin: pFinComp,
+          longitud: minL
         }],
         // Calcular las rotaciones permitidas del Super-Molde como la intersección de sus componentes
         rotaciones_permitidas: interseccionRotaciones(
@@ -832,6 +957,13 @@
 
                 if (sonParalelos(bordesSM[bs].angulo_deg, angSob, config.tolerance_angle_deg || CONFIG_DEFAULT.tolerance_angle_deg)) {
                   var ahorro = Math.min(bordesSM[bs].longitud, bordesSobrante[bo].longitud);
+                  var maxLen = Math.max(bordesSM[bs].longitud, bordesSobrante[bo].longitud);
+                  var minRat = (config.min_edge_ratio !== undefined) ? config.min_edge_ratio : CONFIG_DEFAULT.min_edge_ratio;
+                  if (maxLen > 0 && (ahorro / maxLen) < minRat) continue;
+
+                  var nSob_rot = rotarPunto(bordesSobrante[bo].normal.x, bordesSobrante[bo].normal.y, rotSob);
+                  var dotNorm = (bordesSM[bs].normal.x * nSob_rot.x) + (bordesSM[bs].normal.y * nSob_rot.y);
+                  if (dotNorm > -0.85) continue;
 
                   if (ahorro > mejorAhorro) {
                     var vecAcople = calcularVectorAcoplamiento(bordesSM[bs], bordesSobrante[bo], rotSob);
@@ -889,10 +1021,18 @@
               rotaciones_permitidas: sobrante.rotaciones_permitidas
             });
 
+            var lenBSM = mejorAcople.borde_sm.longitud;
+            var minLCas = mejorAcople.longitud_compartida;
+            var cAxCas = (mejorAcople.borde_sm.inicio.x + mejorAcople.borde_sm.fin.x) / 2;
+            var cAyCas = (mejorAcople.borde_sm.inicio.y + mejorAcople.borde_sm.fin.y) / 2;
+            var uxCas = (mejorAcople.borde_sm.fin.x - mejorAcople.borde_sm.inicio.x) / (lenBSM || 1);
+            var uyCas = (mejorAcople.borde_sm.fin.y - mejorAcople.borde_sm.inicio.y) / (lenBSM || 1);
+            var halfLCas = minLCas / 2;
+
             smActual.lineas_compartidas.push({
-              inicio: mejorAcople.borde_sm.inicio,
-              fin: mejorAcople.borde_sm.fin,
-              longitud: mejorAcople.longitud_compartida
+              inicio: { x: cAxCas - uxCas * halfLCas, y: cAyCas - uyCas * halfLCas },
+              fin: { x: cAxCas + uxCas * halfLCas, y: cAyCas + uyCas * halfLCas },
+              longitud: minLCas
             });
 
             // Recalcular rotaciones permitidas del SM
@@ -1070,25 +1210,57 @@
     if (clipperLib && poligonos.length > 1) {
       try {
         var scale = 1000;
-        var clipper = new clipperLib.Clipper();
+        // 1. Morphological closing: expandir levemente (+0.2mm = 200 unidades) para soldar
+        //    las caras en contacto y absorber cualquier discrepancia de coma flotante.
+        var co = new clipperLib.ClipperOffset();
         for (var pi = 0; pi < poligonos.length; pi++) {
-          var clipPath = poligonos[pi].map(function(pt) {
+          var cPath = poligonos[pi].map(function(pt) {
             return { X: Math.round(pt.x * scale), Y: Math.round(pt.y * scale) };
           });
-          clipper.AddPath(clipPath, pi === 0 ? clipperLib.PolyType.ptSubject : clipperLib.PolyType.ptClip, true);
+          co.AddPath(cPath, clipperLib.JoinType.jtMiter, clipperLib.EndType.etClosedPolygon);
         }
-        var solution = new clipperLib.Paths();
-        var success = clipper.Execute(
-          clipperLib.ClipType.ctUnion,
-          solution,
-          clipperLib.PolyFillType.pftNonZero,
-          clipperLib.PolyFillType.pftNonZero
-        );
-        if (success && solution.length > 0) {
-          // Tomar el contorno exterior de mayor tamaño
-          var pathUnificado = 'M ' + (solution[0][0].X / scale).toFixed(1) + ' ' + (solution[0][0].Y / scale).toFixed(1);
-          for (var sj = 1; sj < solution[0].length; sj++) {
-            pathUnificado += ' L ' + (solution[0][sj].X / scale).toFixed(1) + ' ' + (solution[0][sj].Y / scale).toFixed(1);
+        var expanded = new clipperLib.Paths();
+        co.Execute(expanded, 200); // +0.2 mm
+
+        // 2. Desinflar de regreso (-0.2mm = -200 unidades) para restaurar dimensiones milimétricas exactas
+        var co2 = new clipperLib.ClipperOffset();
+        co2.AddPaths(expanded, clipperLib.JoinType.jtMiter, clipperLib.EndType.etClosedPolygon);
+        var deflated = new clipperLib.Paths();
+        co2.Execute(deflated, -200);
+
+        var candidata = (deflated && deflated.length > 0) ? deflated : null;
+
+        // Fallback: si el offset no arrojó caminos, intentar ctUnion directa
+        if (!candidata || candidata.length === 0) {
+          var clipper = new clipperLib.Clipper();
+          for (var pj = 0; pj < poligonos.length; pj++) {
+            var clipP = poligonos[pj].map(function(pt) {
+              return { X: Math.round(pt.x * scale), Y: Math.round(pt.y * scale) };
+            });
+            clipper.AddPath(clipP, pj === 0 ? clipperLib.PolyType.ptSubject : clipperLib.PolyType.ptClip, true);
+          }
+          var solution = new clipperLib.Paths();
+          var success = clipper.Execute(
+            clipperLib.ClipType.ctUnion,
+            solution,
+            clipperLib.PolyFillType.pftNonZero,
+            clipperLib.PolyFillType.pftNonZero
+          );
+          if (success && solution.length > 0) {
+            candidata = solution;
+          }
+        }
+
+        if (candidata && candidata.length > 0) {
+          // Ordenar por área descendente para tomar el contorno exterior envolvente
+          candidata.sort(function(ca, cb) {
+            return Math.abs(clipperLib.Clipper.Area(cb)) - Math.abs(clipperLib.Clipper.Area(ca));
+          });
+
+          var outer = candidata[0];
+          var pathUnificado = 'M ' + (outer[0].X / scale).toFixed(1) + ' ' + (outer[0].Y / scale).toFixed(1);
+          for (var sj = 1; sj < outer.length; sj++) {
+            pathUnificado += ' L ' + (outer[sj].X / scale).toFixed(1) + ' ' + (outer[sj].Y / scale).toFixed(1);
           }
           pathUnificado += ' Z';
           return pathUnificado;
@@ -1209,10 +1381,9 @@
               if (compTx || compTy) compTrans += 'translate(' + compTx.toFixed(1) + ' ' + compTy.toFixed(1) + ') ';
               if (compRot) compTrans += 'rotate(' + compRot + ')';
               if (compTrans) pathComp.setAttribute('transform', compTrans.trim());
-              pathComp.setAttribute('fill', comp.color || '#3498db');
-              pathComp.setAttribute('fill-opacity', '0.35');
+              pathComp.setAttribute('fill', 'none');
               pathComp.setAttribute('stroke', comp.color || '#3498db');
-              pathComp.setAttribute('stroke-width', '2');
+              pathComp.setAttribute('stroke-width', '2.5');
               pathComp.setAttribute('data-molde', comp.molde_id);
               pathComp.setAttribute('data-supermolde', smIdMatch);
               grupo.appendChild(pathComp);
@@ -1343,7 +1514,11 @@
   // ═══════════════════════════════════════════════════════════════
 
   NestingTextil.extraerBordesRectos = extraerBordesRectos;
+  NestingTextil.fusionarSegmentosColineales = fusionarSegmentosColineales;
+  NestingTextil.detectarSegmentosLineales = detectarSegmentosLineales;
   NestingTextil.parsearVerticesSvg = parsearVerticesSvg;
+  NestingTextil.generarParesCandidatos = generarParesCandidatos;
+  NestingTextil.construirSvgSuperMolde = construirSvgSuperMolde;
   NestingTextil.crearSuperMoldes = crearSuperMoldes;
   NestingTextil.desempaquetarSuperMoldes = desempaquetarSuperMoldes;
   NestingTextil.calcularMetricasCorteCompartido = calcularMetricasCorteCompartido;
@@ -1352,7 +1527,11 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       extraerBordesRectos: extraerBordesRectos,
+      fusionarSegmentosColineales: fusionarSegmentosColineales,
+      detectarSegmentosLineales: detectarSegmentosLineales,
       parsearVerticesSvg: parsearVerticesSvg,
+      generarParesCandidatos: generarParesCandidatos,
+      construirSvgSuperMolde: construirSvgSuperMolde,
       crearSuperMoldes: crearSuperMoldes,
       desempaquetarSuperMoldes: desempaquetarSuperMoldes,
       calcularMetricasCorteCompartido: calcularMetricasCorteCompartido,

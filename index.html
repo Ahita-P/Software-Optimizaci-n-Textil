@@ -41,7 +41,7 @@
     .molde-card-item:hover { border-color: #475569; }
     .molde-card-item.en-secundaria { border-color: #6366f1; background: #151838; }
     .molde-info-left { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-    .molde-color { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+    .molde-color { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; background: transparent; border: 2.5px solid #38bdf8; box-sizing: border-box; }
     .molde-toggle-btn { display: flex; align-items: center; gap: 6px; font-size: 11px; cursor: pointer; user-select: none; margin: 0; }
 
     /* Estado */
@@ -102,12 +102,333 @@
     .zona-devuelta { position: absolute; background: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(239,68,68,0.08) 5px, rgba(239,68,68,0.08) 10px); height: 100%; z-index: 5; pointer-events: none; }
     .zona-relleno { position: absolute; background: rgba(250, 204, 21, 0.15); height: 100%; z-index: 5; pointer-events: none; }
     .escenario-info { font-size: 11px; color: #94a3b8; margin-top: 6px; padding: 4px 8px; background: #1e293b; border-radius: 4px; }
+
+    /* ═══ PANEL DE GESTIÓN DE PRODUCTOS ═══ */
+    .gestion-productos-panel {
+      background: linear-gradient(135deg, #0f172a 0%, #1a1f3a 100%);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .gestion-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .gestion-header h2 {
+      margin: 0;
+      border: none;
+      padding: 0;
+    }
+    .gestion-toggle {
+      color: #64748b;
+      font-size: 18px;
+      transition: transform 0.3s;
+    }
+    .gestion-toggle.abierto {
+      transform: rotate(180deg);
+    }
+    .gestion-body {
+      display: none;
+    }
+    .gestion-body.abierto {
+      display: block;
+      animation: fadeInPanel 0.3s ease;
+    }
+    @keyframes fadeInPanel {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Formulario nuevo producto */
+    .form-nuevo-producto {
+      background: #0f172a;
+      border: 1px dashed #475569;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .form-nuevo-producto.visible {
+      display: block;
+      animation: fadeInPanel 0.25s ease;
+    }
+    .form-nuevo-producto .grid-3 {
+      display: grid;
+      grid-template-columns: 2fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    /* Lista de productos */
+    .productos-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .producto-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      overflow: hidden;
+      transition: all 0.2s;
+    }
+    .producto-card:hover {
+      border-color: #475569;
+    }
+    .producto-card.semilla {
+      border-left: 3px solid #475569;
+    }
+    .producto-card.usuario {
+      border-left: 3px solid #6366f1;
+    }
+    .producto-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .producto-card-header:hover {
+      background: #253048;
+    }
+    .producto-nombre {
+      font-weight: 600;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+    .producto-badges {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .badge-prio {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+    .badge-prio-1 {
+      background: #065f46;
+      color: #6ee7b7;
+    }
+    .badge-prio-2 {
+      background: #78350f;
+      color: #fcd34d;
+    }
+    .badge-semilla {
+      background: #374151;
+      color: #9ca3af;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .badge-usuario {
+      background: #312e81;
+      color: #c7d2fe;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .producto-card-body {
+      display: none;
+      padding: 0 14px 14px;
+      border-top: 1px solid #334155;
+    }
+    .producto-card-body.abierto {
+      display: block;
+      animation: fadeInPanel 0.2s ease;
+    }
+
+    /* Moldes dentro de producto */
+    .moldes-lista-gestion {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .molde-gestion-item {
+      display: grid;
+      grid-template-columns: 80px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .molde-svg-preview {
+      width: 70px;
+      height: 55px;
+      background: #fff;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .molde-svg-preview svg {
+      width: 100%;
+      height: 100%;
+    }
+    .molde-detalle {
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .molde-detalle .nombre { font-weight: 600; color: #e2e8f0; }
+    .molde-detalle .dims {
+      color: #38bdf8;
+      font-weight: 600;
+      font-size: 11px;
+      background: #0c4a6e;
+      padding: 1px 6px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .molde-detalle .meta { color: #94a3b8; font-size: 11px; }
+    .molde-acciones {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Zona de carga SVG (drag & drop visual) */
+    .zona-carga-svg {
+      border: 2px dashed #475569;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 10px;
+      background: #0a0f1a;
+    }
+    .zona-carga-svg:hover {
+      border-color: #6366f1;
+      background: #0f1529;
+    }
+    .zona-carga-svg.arrastrando {
+      border-color: #38bdf8;
+      background: #0c2a4a;
+    }
+    .zona-carga-svg .icono { font-size: 28px; margin-bottom: 4px; }
+    .zona-carga-svg .texto { color: #94a3b8; font-size: 12px; }
+    .zona-carga-svg .texto-resaltado { color: #6366f1; font-weight: 600; }
+
+    /* Diálogo de confirmación de molde */
+    .dialogo-molde {
+      display: none;
+      background: #1e293b;
+      border: 1px solid #6366f1;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 10px;
+      animation: fadeInPanel 0.25s ease;
+    }
+    .dialogo-molde.visible {
+      display: block;
+    }
+    .dialogo-preview-svg {
+      width: 100%;
+      max-height: 180px;
+      background: #fff;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .dialogo-preview-svg svg {
+      max-width: 100%;
+      max-height: 160px;
+    }
+    .dims-detectadas {
+      background: #0c4a6e;
+      color: #7dd3fc;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .btn-sm {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+    .btn-danger {
+      background: #7f1d1d;
+      color: #fca5a5;
+    }
+    .btn-danger:hover {
+      background: #991b1b;
+    }
+    .btn-success {
+      background: #065f46;
+      color: #6ee7b7;
+    }
+    .btn-success:hover {
+      background: #047857;
+    }
   </style>
 </head>
 <body>
 
   <h1>🧵 Sistema de Nesting Textil Multi-Lienzo</h1>
   <div class="subtitulo">Optimización y orquestación de corte textil sobre motor SVGnest (100% local)</div>
+
+  <!-- ═══ PANEL DE GESTIÓN DE PRODUCTOS ═══ -->
+  <div class="gestion-productos-panel" id="panelGestionProductos">
+    <div class="gestion-header" id="gestionHeaderToggle">
+      <h2>📦 Gestión de Productos y Moldes SVG</h2>
+      <span class="gestion-toggle" id="gestionToggleIcon">▼</span>
+    </div>
+    <div class="gestion-body" id="gestionBody">
+
+      <!-- Botón para mostrar formulario -->
+      <button class="secundario" id="btnMostrarFormProducto" style="margin-bottom: 12px;">➕ Nuevo Producto</button>
+
+      <!-- Formulario de creación -->
+      <div class="form-nuevo-producto" id="formNuevoProducto">
+        <div style="font-weight: 600; color: #a5b4fc; margin-bottom: 8px; font-size: 13px;">Crear Nuevo Producto</div>
+        <div class="form-nuevo-producto grid-3" style="display: grid; border: none; padding: 0; margin: 0;">
+          <div>
+            <label>Nombre del Producto:</label>
+            <input type="text" id="inputNombreProducto" placeholder="Ej: Camisa Casual">
+          </div>
+          <div>
+            <label>Prioridad:</label>
+            <select id="selPrioridadProducto">
+              <option value="1">1 — Principal</option>
+              <option value="2">2 — Relleno</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: end;">
+            <button class="btn-sm btn-success" id="btnGuardarProducto">✓ Crear</button>
+            <button class="btn-sm" id="btnCancelarProducto" style="background:#334155; color:#cbd5e1;">✕</button>
+          </div>
+        </div>
+        <div style="margin-top: 6px;">
+          <label>Descripción (opcional):</label>
+          <input type="text" id="inputDescProducto" placeholder="Ej: Camisa adulto manga larga">
+        </div>
+        <div id="errorFormProducto" style="display:none; color:#f87171; font-size:12px; margin-top:6px;"></div>
+      </div>
+
+      <!-- Lista de productos -->
+      <div class="productos-lista" id="listaProductos">
+        <!-- Se genera dinámicamente -->
+      </div>
+    </div>
+  </div>
 
   <div class="panel-grid">
     
@@ -117,9 +438,7 @@
 
       <label>Producto a Fabricar:</label>
       <select id="selProducto">
-        <option value="Polo">Polo Clásico (1 Delantero + 1 Trasero + 2 Mangas)</option>
-        <option value="Short">Short Deportivo (2 Delanteros + 2 Traseros)</option>
-        <option value="Gorro">Gorro de Invierno / Beanie (1 Delantero + 1 Trasero + 1 Diadema)</option>
+        <!-- Poblado dinámicamente por JS -->
       </select>
 
       <label>Cantidad Solicitada (Prendas completas):</label>
@@ -144,41 +463,56 @@
 
         <label style="color:#a5b4fc;">Material Tela Secundaria:</label>
         <select id="selMaterialSecundaria">
-          <option value="estampado_floral_A" selected>Estampado Floral A (200 g/m² — $22.0/m² — Ancho 1200 mm)</option>
-          <option value="rib_cuello_1x1">Rib 1x1 Complemento (250 g/m² — $15.0/m² — Ancho 900 mm)</option>
-          <option value="polar_invierno">Tela Polar Térmica (280 g/m² — $18.0/m² — Ancho 1600 mm)</option>
-          <option value="algodon_24_1">Algodón 24/1 Jersey (180 g/m² — $12.5/m² — Ancho 1500 mm)</option>
+          <option value="estampado_floral_A" selected>Estampado Floral A (200 g/m² — $22.0/m² — Ancho 120 cm)</option>
+          <option value="rib_cuello_1x1">Rib 1x1 Complemento (250 g/m² — $15.0/m² — Ancho 90 cm)</option>
+          <option value="polar_invierno">Tela Polar Térmica (280 g/m² — $18.0/m² — Ancho 160 cm)</option>
+          <option value="algodon_24_1">Algodón 24/1 Jersey (180 g/m² — $12.5/m² — Ancho 150 cm)</option>
         </select>
 
         <div class="grid-2" style="margin-top:8px;">
           <div>
-            <label style="color:#a5b4fc;">Ancho Lienzo 2 (mm):</label>
-            <input type="number" id="inputAnchoSecundaria" value="1200" min="400" max="4000">
+            <label style="color:#a5b4fc;">Ancho Lienzo 2 (cm):</label>
+            <input type="number" id="inputAnchoSecundaria" value="120" min="40" max="400" step="0.5" title="Ancho del rollo secundario en cm">
           </div>
           <div>
-            <label style="color:#a5b4fc;">Largo Lienzo 2 (mm):</label>
-            <input type="number" id="inputAltoSecundaria" value="2000" min="500" max="6000">
+            <label style="color:#a5b4fc;">Largo Lienzo 2 (cm):</label>
+            <input type="number" id="inputAltoSecundaria" value="200" min="50" max="600" step="0.5" title="Longitud de corte del segundo lienzo en cm">
           </div>
         </div>
       </div>
 
-      <h2>🧵 2. Material y Dimensiones del Rollo (R11)</h2>
+      <h2>🧵 2. Material y Dimensiones del Lienzo (cm)</h2>
       <label>Material de Tela (Catálogo):</label>
       <select id="selMaterial">
-        <option value="algodon_24_1" selected>Algodón 24/1 Jersey (180 g/m² — $12.5/m² — Ancho 1500 mm)</option>
-        <option value="estampado_floral_A">Estampado Floral A (200 g/m² — $22.0/m² — Ancho 1200 mm)</option>
-        <option value="rib_cuello_1x1">Rib 1x1 Complemento (250 g/m² — $15.0/m² — Ancho 900 mm)</option>
-        <option value="polar_invierno">Tela Polar Térmica (280 g/m² — $18.0/m² — Ancho 1600 mm)</option>
+        <option value="algodon_24_1" selected>Algodón 24/1 Jersey (180 g/m² — $12.5/m² — Ancho 150 cm)</option>
+        <option value="estampado_floral_A">Estampado Floral A (200 g/m² — $22.0/m² — Ancho 120 cm)</option>
+        <option value="rib_cuello_1x1">Rib 1x1 Complemento (250 g/m² — $15.0/m² — Ancho 90 cm)</option>
+        <option value="polar_invierno">Tela Polar Térmica (280 g/m² — $18.0/m² — Ancho 160 cm)</option>
       </select>
 
       <div class="grid-2" style="margin-top: 10px;">
         <div>
-          <label>Ancho Rollo (mm):</label>
-          <input type="number" id="inputAncho" value="1500" min="500" max="4000" title="Ancho transversal fijo del rollo">
+          <label>Ancho Rollo (cm):</label>
+          <input type="number" id="inputAncho" value="150" min="40" max="400" step="0.5" title="Ancho transversal fijo del rollo en cm">
         </div>
         <div>
-          <label>Largo de Lienzo (mm):</label>
-          <input type="number" id="inputAlto" value="2500" min="500" max="6000" title="Longitud de cada corte de lienzo">
+          <label>Largo de Lienzo (cm):</label>
+          <input type="number" id="inputAlto" value="250" min="50" max="600" step="0.5" title="Longitud de cada corte de lienzo en cm">
+        </div>
+      </div>
+
+      <!-- Previsualizador Visual Proporcional del Lienzo -->
+      <div id="boxLienzoProporcional" style="margin-top: 10px; padding: 10px 12px; background: #070d19; border: 1px solid #1e293b; border-radius: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <span style="font-size: 11px; font-weight: 600; color: #38bdf8;">📐 Lienzo Proporcional (Escala Real)</span>
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #94a3b8; cursor: pointer; margin: 0;">
+            <input type="checkbox" id="chkLockProporcion" style="width: auto; accent-color: #38bdf8;">
+            <span>🔒 Proporción <strong id="txtProporcionRatio" style="color:#e2e8f0;">1 : 1.67</strong></span>
+          </label>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0b1329; border: 1px dashed #334155; border-radius: 6px; padding: 10px 6px;">
+          <div id="lienzoMiniaturaSvg" style="display: flex; justify-content: center; align-items: center; width: 100%;"></div>
+          <div id="lienzoInfoMedidas" style="font-size: 11px; color: #cbd5e1; margin-top: 6px; text-align: center;"></div>
         </div>
       </div>
 
@@ -219,7 +553,7 @@
         <div class="grid-2" style="margin-top: 8px;">
           <div>
             <label style="font-size: 11px;">Borde mín. (mm):</label>
-            <input type="number" id="inputR15MinEdge" value="100" min="20" max="500" style="font-size: 12px;">
+            <input type="number" id="inputR15MinEdge" value="50" min="20" max="500" style="font-size: 12px;">
           </div>
           <div>
             <label style="font-size: 11px;">Acoplar sobrantes:</label>
@@ -234,33 +568,38 @@
       <div style="margin-top: 10px;">
         <label>Rotaciones Permitidas:</label>
         <select id="selRotaciones">
-          <option value="2" selected>2 (0°, 180° - Conforme al hilo textil)</option>
-          <option value="4">4 (0°, 90°, 180°, 270°)</option>
+          <option value="2" selected>2 (0°, 180° — Hilo textil)</option>
+          <option value="4">4 (0°, 90°, 180°, 270° — Cuadrante)</option>
+          <option value="8">8 (Cada 45° — Octantes)</option>
+          <option value="12">12 (Cada 30° — Alta libertad)</option>
+          <option value="24">24 (Cada 15° — Máxima libertad angular)</option>
         </select>
       </div>
 
       <h2 style="margin-top: 16px;">🔲 3. Producto de Relleno (2da Etapa — Prioridad 2)</h2>
       <label>Producto de Relleno:</label>
       <select id="selProductoRelleno">
-        <option value="Gorro" selected>Gorro de Invierno (Prioridad 2)</option>
-        <option value="Short">Short Deportivo</option>
-        <option value="Polo">Polo Clásico</option>
-        <option value="">(Ninguno — Desactivar 2da etapa)</option>
+        <!-- Poblado dinámicamente por JS -->
       </select>
       <div class="grid-2" style="margin-top: 8px;">
         <div>
-          <label>Criterio de Parada Relleno:</label>
-          <select id="selIteracionesRelleno">
-            <option value="3" selected>3 Pruebas (Rápido)</option>
-            <option value="5">5 Pruebas (Equilibrado)</option>
-            <option value="8">8 Pruebas (Búsqueda Profunda)</option>
-          </select>
+          <label>Cantidad de Prendas Relleno:</label>
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 2px;">
+            <input type="number" id="inputCantidadRelleno" value="5" min="1" max="50" style="flex: 1; padding: 6px 8px; font-size: 13px;" disabled>
+            <label style="display: flex; align-items: center; gap: 4px; font-size: 11px; margin: 0; cursor: pointer; white-space: nowrap; color: #38bdf8; user-select: none;">
+              <input type="checkbox" id="chkMaxRelleno" checked style="width: auto; margin: 0; accent-color: #38bdf8;" onchange="document.getElementById('inputCantidadRelleno').disabled = this.checked;">
+              <span style="font-weight: 700;">Máx (hasta 15)</span>
+            </label>
+          </div>
         </div>
         <div>
           <label>Rotaciones Relleno:</label>
           <select id="selRotacionesRelleno">
-            <option value="4" selected>4 (0°, 90°, 180°, 270°)</option>
+            <option value="4" selected>4 (0°, 90°, 180°, 270° — Cuadrante)</option>
             <option value="2">2 (0°, 180° — Hilo textil)</option>
+            <option value="8">8 (Cada 45° — Octantes)</option>
+            <option value="12">12 (Cada 30° — Alta libertad)</option>
+            <option value="24">24 (Cada 15° — Máxima libertad angular)</option>
           </select>
         </div>
       </div>
@@ -383,6 +722,7 @@
   <!-- ═══ SCRIPTS de Orquestación ═══ -->
   <script src="src/datos/datosSemilla.js"></script>
   <script src="src/datos/almacenamiento.js"></script>
+  <script src="src/datos/gestorProductos.js"></script>
   <script src="src/core/expandirProducto.js"></script>
   <script src="src/core/particionarPorTela.js"></script>
   <script src="src/core/calculadorMateriales.js"></script>
@@ -407,6 +747,483 @@
       logDiv.scrollTop = logDiv.scrollHeight;
     }
 
+    // ═══════════════════════════════════════════════════════
+    // ═══ SISTEMA DE GESTIÓN DE PRODUCTOS Y MOLDES SVG ═══
+    // ═══════════════════════════════════════════════════════
+
+    /**
+     * Poblar los <select> de productos dinámicamente (semilla + usuario).
+     */
+    function poblarSelectsProductos() {
+      var todos = NestingTextil.gestorProductos.obtenerTodosLosProductos();
+      var selProd = document.getElementById('selProducto');
+      var selRelleno = document.getElementById('selProductoRelleno');
+      var valorActualProd = selProd.value;
+      var valorActualRelleno = selRelleno.value;
+
+      selProd.innerHTML = '';
+      selRelleno.innerHTML = '';
+
+      // Opción vacía de relleno
+      var optNone = document.createElement('option');
+      optNone.value = '';
+      optNone.textContent = '(Ninguno — Desactivar 2da etapa)';
+      selRelleno.appendChild(optNone);
+
+      for (var key in todos) {
+        if (!todos.hasOwnProperty(key)) continue;
+        var prod = todos[key];
+
+        // Verificar que tenga moldes para poder ser fabricado
+        var tieneMoldes = prod.moldes && prod.moldes.length > 0;
+        var etiqueta = NestingTextil.gestorProductos.generarEtiquetaSelect(key, prod);
+
+        // Select principal
+        var opt1 = document.createElement('option');
+        opt1.value = key;
+        opt1.textContent = etiqueta;
+        if (!tieneMoldes) {
+          opt1.textContent = '⚠️ ' + prod.nombre + ' (Sin moldes)';
+          opt1.disabled = true;
+        }
+        selProd.appendChild(opt1);
+
+        // Select relleno
+        var opt2 = document.createElement('option');
+        opt2.value = key;
+        opt2.textContent = etiqueta;
+        if (!tieneMoldes) {
+          opt2.textContent = '⚠️ ' + prod.nombre + ' (Sin moldes)';
+          opt2.disabled = true;
+        }
+        selRelleno.appendChild(opt2);
+      }
+
+      // Restaurar selecciones previas si aún existen
+      if (valorActualProd && selProd.querySelector('option[value="' + valorActualProd + '"]')) {
+        selProd.value = valorActualProd;
+      }
+      if (valorActualRelleno && selRelleno.querySelector('option[value="' + valorActualRelleno + '"]')) {
+        selRelleno.value = valorActualRelleno;
+      } else {
+        selRelleno.value = '';
+      }
+    }
+
+    /**
+     * Renderiza la lista de todos los productos en el panel de gestión.
+     */
+    function renderizarListaProductos() {
+      var todos = NestingTextil.gestorProductos.obtenerTodosLosProductos();
+      var lista = document.getElementById('listaProductos');
+      lista.innerHTML = '';
+
+      for (var key in todos) {
+        if (!todos.hasOwnProperty(key)) continue;
+        var prod = todos[key];
+        var esSemilla = prod._esSemilla !== false;
+        var esUsuario = prod.esUsuario === true;
+
+        var card = document.createElement('div');
+        card.className = 'producto-card ' + (esUsuario ? 'usuario' : 'semilla');
+        card.id = 'prod_card_' + key;
+
+        // Header
+        var header = document.createElement('div');
+        header.className = 'producto-card-header';
+        header.innerHTML =
+          '<span class="producto-nombre">📦 ' + prod.nombre + '</span>' +
+          '<div class="producto-badges">' +
+            '<span class="badge-prio badge-prio-' + (prod.prioridad || 1) + '">Prio ' + (prod.prioridad || 1) + '</span>' +
+            '<span class="' + (esUsuario ? 'badge-usuario' : 'badge-semilla') + '">' + (esUsuario ? '👤 Usuario' : '📋 Sistema') + '</span>' +
+            '<span style="color:#64748b; font-size:12px;">' + (prod.moldes ? prod.moldes.length : 0) + ' molde(s) ▾</span>' +
+          '</div>';
+        header.setAttribute('data-prod-id', key);
+        header.addEventListener('click', function() {
+          var body = this.parentNode.querySelector('.producto-card-body');
+          if (body) body.classList.toggle('abierto');
+        });
+
+        // Body
+        var body = document.createElement('div');
+        body.className = 'producto-card-body';
+        body.id = 'prod_body_' + key;
+
+        if (prod.descripcion) {
+          body.innerHTML += '<div style="color:#94a3b8; font-size:12px; margin-top:8px; font-style:italic;">' + prod.descripcion + '</div>';
+        }
+
+        // Lista de moldes
+        var moldesHtml = '<div class="moldes-lista-gestion">';
+        if (prod.moldes && prod.moldes.length > 0) {
+          for (var mi = 0; mi < prod.moldes.length; mi++) {
+            var m = prod.moldes[mi];
+            var anchoOrig = m.ancho_original || '';
+            var altoOrig = m.alto_original || '';
+            var unidadOrig = m.unidad_original || 'cm';
+            // Si proviene de versión previa con px y números > 80, convertir a cm
+            if (unidadOrig === 'px' && anchoOrig > 80) {
+              anchoOrig = Math.round((anchoOrig / 10) * 100) / 100;
+              altoOrig = Math.round((altoOrig / 10) * 100) / 100;
+              unidadOrig = 'cm';
+            }
+            var dimsTexto = (anchoOrig && altoOrig)
+              ? anchoOrig + ' × ' + altoOrig + ' ' + unidadOrig
+              : 'Dims. del path';
+
+            // Construir SVG de preview
+            var svgPreview = '';
+            if (m.svgPath) {
+              var vb = m.svgViewBox || calcViewBoxFromPath(m.svgPath);
+              svgPreview = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet">' +
+                '<path d="' + m.svgPath + '" fill="none" stroke="' + (m.color || '#3498db') + '" stroke-width="2.5"/></svg>';
+            }
+
+            moldesHtml += '<div class="molde-gestion-item">' +
+              '<div class="molde-svg-preview">' + svgPreview + '</div>' +
+              '<div class="molde-detalle">' +
+                '<div class="nombre">' + m.nombre + ' <span style="display:inline-block; width:11px; height:11px; border:2.5px solid ' + (m.color || '#3498db') + '; border-radius:50%; background:transparent; vertical-align:middle; margin-left:4px;" title="Color del borde"></span></div>' +
+                '<div><span class="dims">📐 ' + dimsTexto + '</span></div>' +
+                '<div class="meta">×' + m.qty_per_unit + ' por prenda · Rot: [' + (m.rotaciones_permitidas || []).join('°, ') + '°]</div>' +
+              '</div>' +
+              '<div class="molde-acciones">' +
+                (esUsuario ? '<button class="btn-sm btn-danger" onclick="eliminarMoldeUI(\'' + key + '\', \'' + m.id + '\')">🗑️</button>' : '') +
+              '</div>' +
+            '</div>';
+          }
+        } else {
+          moldesHtml += '<div style="color:#64748b; font-size:12px; font-style:italic; padding:8px;">Sin moldes asociados. Carga un SVG para comenzar.</div>';
+        }
+        moldesHtml += '</div>';
+        body.innerHTML += moldesHtml;
+
+        // Zona de carga SVG (solo para productos del usuario)
+        if (esUsuario) {
+          var zonaCarga = document.createElement('div');
+          zonaCarga.className = 'zona-carga-svg';
+          zonaCarga.id = 'zona_carga_' + key;
+          zonaCarga.innerHTML =
+            '<div class="icono">📄</div>' +
+            '<div class="texto">Arrastra un archivo <span class="texto-resaltado">.SVG</span> aquí o <span class="texto-resaltado">haz clic</span> para seleccionar</div>';
+
+          // Input file oculto
+          var inputFile = document.createElement('input');
+          inputFile.type = 'file';
+          inputFile.accept = '.svg';
+          inputFile.style.display = 'none';
+          inputFile.id = 'file_input_' + key;
+          inputFile.setAttribute('data-prod-id', key);
+          inputFile.addEventListener('change', function(e) {
+            var prodId = this.getAttribute('data-prod-id');
+            if (this.files && this.files[0]) {
+              procesarArchivoSVG(prodId, this.files[0]);
+            }
+          });
+
+          zonaCarga.addEventListener('click', function() {
+            var prodId = this.id.replace('zona_carga_', '');
+            document.getElementById('file_input_' + prodId).click();
+          });
+
+          // Drag and drop
+          zonaCarga.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.classList.add('arrastrando');
+          });
+          zonaCarga.addEventListener('dragleave', function() {
+            this.classList.remove('arrastrando');
+          });
+          zonaCarga.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.classList.remove('arrastrando');
+            var prodId = this.id.replace('zona_carga_', '');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+              procesarArchivoSVG(prodId, e.dataTransfer.files[0]);
+            }
+          });
+
+          body.appendChild(zonaCarga);
+          body.appendChild(inputFile);
+
+          // Diálogo de confirmación de molde
+          var dialogo = document.createElement('div');
+          dialogo.className = 'dialogo-molde';
+          dialogo.id = 'dialogo_molde_' + key;
+          body.appendChild(dialogo);
+
+          // Botón eliminar producto
+          var btnElim = document.createElement('button');
+          btnElim.className = 'btn-sm btn-danger';
+          btnElim.style.marginTop = '10px';
+          btnElim.textContent = '🗑️ Eliminar Producto';
+          btnElim.setAttribute('data-prod-id', key);
+          btnElim.addEventListener('click', function(e) {
+            e.stopPropagation();
+            var prodId = this.getAttribute('data-prod-id');
+            if (confirm('¿Eliminar el producto "' + prodId + '" y todos sus moldes?')) {
+              NestingTextil.gestorProductos.eliminarProducto(prodId);
+              renderizarListaProductos();
+              poblarSelectsProductos();
+              actualizarPreviewMoldes();
+            }
+          });
+          body.appendChild(btnElim);
+        }
+
+        card.appendChild(header);
+        card.appendChild(body);
+        lista.appendChild(card);
+      }
+    }
+
+    /**
+     * Calcula un viewBox simple a partir de un svgPath.
+     */
+    function calcViewBoxFromPath(svgPath) {
+      var nums = svgPath.match(/-?[\d.]+/g);
+      if (!nums || nums.length < 4) return '0 0 300 300';
+      var xs = [], ys = [];
+      for (var i = 0; i < nums.length - 1; i += 2) {
+        xs.push(parseFloat(nums[i]));
+        ys.push(parseFloat(nums[i + 1]));
+      }
+      var minX = Math.min.apply(null, xs);
+      var minY = Math.min.apply(null, ys);
+      var maxX = Math.max.apply(null, xs);
+      var maxY = Math.max.apply(null, ys);
+      var pad = 10;
+      return (minX - pad) + ' ' + (minY - pad) + ' ' + (maxX - minX + pad * 2) + ' ' + (maxY - minY + pad * 2);
+    }
+    // Expose for inline usage in template
+    window._calcViewBoxFromPath = calcViewBoxFromPath;
+
+    /**
+     * Procesa un archivo SVG cargado y muestra el diálogo de confirmación.
+     */
+    function procesarArchivoSVG(productoId, archivo) {
+      if (!archivo.name.toLowerCase().endsWith('.svg')) {
+        alert('Solo se permiten archivos .SVG');
+        return;
+      }
+
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var svgString = e.target.result;
+        try {
+          var dims = NestingTextil.gestorProductos.extraerDimensionesSVG(svgString);
+          mostrarDialogoMolde(productoId, svgString, dims);
+        } catch (err) {
+          alert('Error procesando SVG: ' + err.message);
+        }
+      };
+      reader.readAsText(archivo);
+    }
+
+    /**
+     * Muestra el diálogo de confirmación con preview y dimensiones.
+     */
+    function mostrarDialogoMolde(productoId, svgString, dims) {
+      var dialogo = document.getElementById('dialogo_molde_' + productoId);
+      if (!dialogo) return;
+
+      // Parsear SVG para preview visual
+      var parser = new DOMParser();
+      var doc = parser.parseFromString(svgString, 'image/svg+xml');
+      var svgEl = doc.querySelector('svg');
+      var previewHtml = '';
+      if (svgEl) {
+        // Asegurar que tenga viewBox para escalar correctamente en preview
+        if (!svgEl.getAttribute('viewBox') && dims.ancho && dims.alto) {
+          svgEl.setAttribute('viewBox', '0 0 ' + dims.ancho + ' ' + dims.alto);
+        }
+        svgEl.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        svgEl.removeAttribute('width');
+        svgEl.removeAttribute('height');
+        svgEl.style.maxWidth = '100%';
+        svgEl.style.maxHeight = '160px';
+
+        // Por defecto en moldes: definir borde (stroke) y sin relleno (fill="none")
+        var shapes = svgEl.querySelectorAll('path, polygon, rect, circle, ellipse, polyline');
+        for (var si = 0; si < shapes.length; si++) {
+          shapes[si].setAttribute('fill', 'none');
+          shapes[si].setAttribute('stroke', '#3498db');
+          shapes[si].setAttribute('stroke-width', '2.5');
+        }
+        previewHtml = svgEl.outerHTML;
+      }
+
+      var anchoCm = dims.ancho_cm || dims.ancho;
+      var altoCm = dims.alto_cm || dims.alto;
+      anchoCm = Math.round(anchoCm * 100) / 100;
+      altoCm = Math.round(altoCm * 100) / 100;
+      var anchoMm = Math.round(anchoCm * 10 * 100) / 100;
+      var altoMm = Math.round(altoCm * 10 * 100) / 100;
+
+      dialogo.innerHTML =
+        '<div style="font-weight:600; color:#a5b4fc; font-size:13px; margin-bottom:8px;">✅ SVG Detectado — Confirmar Molde</div>' +
+        '<div class="dialogo-preview-svg">' + previewHtml + '</div>' +
+        '<div class="dims-detectadas" style="display:flex; flex-direction:column; gap:2px; padding:8px 12px; background:rgba(30,58,138,0.25); border:1px solid #38bdf8; border-radius:6px; margin:8px 0;">' +
+          '<div>📐 Dimensiones detectadas: <strong style="color:#38bdf8; font-size:14px;">' + anchoCm + ' × ' + altoCm + ' cm</strong> <span style="background:#0369a1; color:#e0f2fe; font-size:10px; font-weight:700; padding:1px 6px; border-radius:3px; margin-left:6px;">🔒 Proporción 1:1 (N×N)</span></div>' +
+          '<div style="font-size:11px; color:#94a3b8;">Escala milimétrica de corte: <strong>' + anchoMm + ' × ' + altoMm + ' mm</strong> · Silueta protegida: <strong>1 : ' + ((altoCm/anchoCm).toFixed(2)) + '</strong></div>' +
+        '</div>' +
+        '<div class="grid-2" style="gap:8px; margin-bottom:8px;">' +
+          '<div><label style="font-size:11px; color:#94a3b8;">Ancho Real (cm):</label><input type="number" id="dlg_ancho_' + productoId + '" value="' + anchoCm + '" step="0.1" style="font-weight:700; color:#38bdf8; background:#0f172a; border:1px solid #334155; border-radius:4px; padding:6px 8px; width:100%;"></div>' +
+          '<div><label style="font-size:11px; color:#94a3b8;">Alto Real (cm):</label><input type="number" id="dlg_alto_' + productoId + '" value="' + altoCm + '" step="0.1" style="font-weight:700; color:#38bdf8; background:#0f172a; border:1px solid #334155; border-radius:4px; padding:6px 8px; width:100%;"></div>' +
+        '</div>' +
+        '<div class="grid-2" style="gap:8px;">' +
+          '<div><label>Nombre del Molde:</label><input type="text" id="dlg_nombre_' + productoId + '" placeholder="Ej: Delantero"></div>' +
+          '<div><label>Cantidad por Prenda:</label><input type="number" id="dlg_qty_' + productoId + '" value="1" min="1" max="20"></div>' +
+        '</div>' +
+        '<div class="grid-2" style="gap:8px; margin-top:6px;">' +
+          '<div><label>Color del Borde:</label><input type="color" id="dlg_color_' + productoId + '" value="#3498db" style="height:36px; cursor:pointer;" title="Color del borde del molde"></div>' +
+          '<div><label>Rotaciones:</label><select id="dlg_rot_' + productoId + '">' +
+            '<option value="0,180" selected>0°, 180° (Hilo textil)</option>' +
+            '<option value="0,90,180,270">0°, 90°, 180°, 270° (Cuadrante)</option>' +
+            '<option value="0,45,90,135,180,225,270,315">Cada 45° (8 rotaciones)</option>' +
+            '<option value="0,30,60,90,120,150,180,210,240,270,300,330">Cada 30° (12 rotaciones)</option>' +
+            '<option value="0,15,30,45,60,75,90,105,120,135,150,165,180,195,210,225,240,255,270,285,300,315,330,345">Cada 15° (24 rotaciones — Máxima libertad)</option>' +
+            '<option value="0">Solo 0° (Sin rotar)</option>' +
+          '</select></div>' +
+        '</div>' +
+        '<div style="font-size:10px; color:#64748b; margin-top:6px; line-height:1.3;">' +
+          'ℹ️ Medidas en <strong>centímetros</strong>. Escala <strong>N × N uniforme</strong> activa: la silueta, curvas y ángulos originales se conservan con 100% de fidelidad al patrón.' +
+        '</div>' +
+        '<div style="display:flex; gap:8px; margin-top:12px;">' +
+          '<button class="btn-sm btn-success" id="dlg_confirmar_' + productoId + '">✓ Asociar Molde</button>' +
+          '<button class="btn-sm" id="dlg_cancelar_' + productoId + '" style="background:#334155; color:#cbd5e1;">✕ Cancelar</button>' +
+        '</div>';
+
+      dialogo.classList.add('visible');
+
+      // Vincular ancho y alto con bloqueo de proporción N x N
+      var inAnchoMolde = document.getElementById('dlg_ancho_' + productoId);
+      var inAltoMolde = document.getElementById('dlg_alto_' + productoId);
+      var ratioOriginal = (anchoCm > 0) ? (altoCm / anchoCm) : 1;
+
+      if (inAnchoMolde && inAltoMolde && ratioOriginal > 0) {
+        inAnchoMolde.addEventListener('input', function() {
+          var wVal = parseFloat(inAnchoMolde.value);
+          if (!isNaN(wVal) && wVal > 0) {
+            inAltoMolde.value = Math.round(wVal * ratioOriginal * 100) / 100;
+          }
+        });
+        inAltoMolde.addEventListener('input', function() {
+          var hVal = parseFloat(inAltoMolde.value);
+          if (!isNaN(hVal) && hVal > 0) {
+            inAnchoMolde.value = Math.round((hVal / ratioOriginal) * 100) / 100;
+          }
+        });
+      }
+
+      // Escuchar cambios en el color para actualizar dinámicamente el borde del preview SVG
+      var colorInput = document.getElementById('dlg_color_' + productoId);
+      if (colorInput) {
+        colorInput.addEventListener('input', function() {
+          var pSvg = dialogo.querySelector('.dialogo-preview-svg svg');
+          if (pSvg) {
+            var elems = pSvg.querySelectorAll('path, polygon, rect, circle, ellipse, polyline');
+            for (var ei = 0; ei < elems.length; ei++) {
+              elems[ei].setAttribute('stroke', colorInput.value);
+              elems[ei].setAttribute('fill', 'none');
+            }
+          }
+        });
+      }
+
+      // Botón confirmar
+      document.getElementById('dlg_confirmar_' + productoId).onclick = function() {
+        var nombre = document.getElementById('dlg_nombre_' + productoId).value || ('Molde ' + (Date.now() % 1000));
+        var qty = parseInt(document.getElementById('dlg_qty_' + productoId).value) || 1;
+        var color = document.getElementById('dlg_color_' + productoId).value || '#3498db';
+        var rotStr = document.getElementById('dlg_rot_' + productoId).value;
+        var rotaciones = rotStr.split(',').map(function(r) { return parseInt(r); });
+        var anchoInput = parseFloat(document.getElementById('dlg_ancho_' + productoId).value) || anchoCm;
+        var altoInput = parseFloat(document.getElementById('dlg_alto_' + productoId).value) || (anchoInput * ratioOriginal);
+
+        try {
+          NestingTextil.gestorProductos.agregarMolde(productoId, svgString, {
+            nombre: nombre,
+            qty_per_unit: qty,
+            color: color,
+            rotaciones: rotaciones,
+            ancho_cm: anchoInput,
+            alto_cm: altoInput
+          });
+
+          dialogo.classList.remove('visible');
+          dialogo.innerHTML = '';
+          renderizarListaProductos();
+          poblarSelectsProductos();
+          actualizarPreviewMoldes();
+
+          // Reabrir el body del producto para ver el resultado
+          setTimeout(function() {
+            var bodyEl = document.getElementById('prod_body_' + productoId);
+            if (bodyEl) bodyEl.classList.add('abierto');
+          }, 100);
+        } catch (err) {
+          alert('Error al agregar molde: ' + err.message);
+        }
+      };
+
+      // Botón cancelar
+      document.getElementById('dlg_cancelar_' + productoId).onclick = function() {
+        dialogo.classList.remove('visible');
+        dialogo.innerHTML = '';
+      };
+    }
+
+    /**
+     * Eliminar un molde desde la UI.
+     */
+    function eliminarMoldeUI(productoId, moldeId) {
+      if (!confirm('¿Eliminar el molde "' + moldeId + '"?')) return;
+      NestingTextil.gestorProductos.eliminarMolde(productoId, moldeId);
+      renderizarListaProductos();
+      poblarSelectsProductos();
+      actualizarPreviewMoldes();
+    }
+    window.eliminarMoldeUI = eliminarMoldeUI;
+
+    // ═══ TOGGLE del panel de gestión ═══
+    document.getElementById('gestionHeaderToggle').addEventListener('click', function() {
+      var body = document.getElementById('gestionBody');
+      var icon = document.getElementById('gestionToggleIcon');
+      body.classList.toggle('abierto');
+      icon.classList.toggle('abierto');
+    });
+
+    // ═══ Formulario de nuevo producto ═══
+    document.getElementById('btnMostrarFormProducto').addEventListener('click', function() {
+      document.getElementById('formNuevoProducto').classList.toggle('visible');
+    });
+    document.getElementById('btnCancelarProducto').addEventListener('click', function() {
+      document.getElementById('formNuevoProducto').classList.remove('visible');
+    });
+    document.getElementById('btnGuardarProducto').addEventListener('click', function() {
+      var nombre = document.getElementById('inputNombreProducto').value;
+      var prioridad = document.getElementById('selPrioridadProducto').value;
+      var desc = document.getElementById('inputDescProducto').value;
+      var errDiv = document.getElementById('errorFormProducto');
+
+      try {
+        NestingTextil.gestorProductos.crearProducto(nombre, desc, prioridad);
+        document.getElementById('inputNombreProducto').value = '';
+        document.getElementById('inputDescProducto').value = '';
+        document.getElementById('formNuevoProducto').classList.remove('visible');
+        errDiv.style.display = 'none';
+        renderizarListaProductos();
+        poblarSelectsProductos();
+      } catch (e) {
+        errDiv.textContent = '⚠️ ' + e.message;
+        errDiv.style.display = 'block';
+      }
+    });
+
+    // ═══ Inicializar panel ═══
+    renderizarListaProductos();
+    poblarSelectsProductos();
+
     function setEstado(texto, tipo) {
       estadoBox.className = 'estado-box estado-' + tipo;
       estadoBox.innerHTML = '<span>' + texto + '</span>';
@@ -426,7 +1243,8 @@
     // Actualizar preview de moldes del producto seleccionado
     function actualizarPreviewMoldes() {
       var prodKey = document.getElementById('selProducto').value;
-      var def = NestingTextil.datosSemilla.definicionesProductos[prodKey];
+      var todos = NestingTextil.gestorProductos.obtenerTodosLosProductos();
+      var def = todos[prodKey];
       var container = document.getElementById('previewMoldes');
       var aviso = document.getElementById('avisoRestriccionMoldes');
       var panelSec = document.getElementById('panelTelaSecundaria');
@@ -443,7 +1261,7 @@
 
             var leftDiv = document.createElement('div');
             leftDiv.className = 'molde-info-left';
-            leftDiv.innerHTML = '<span class="molde-color" style="background:' + (m.color || '#38bdf8') + '"></span>' +
+            leftDiv.innerHTML = '<span class="molde-color" style="border-color:' + (m.color || '#38bdf8') + '"></span>' +
                                 '<span><strong>' + m.nombre + '</strong> (×' + m.qty_per_unit + ')</span>';
 
             var rightLabel = document.createElement('label');
@@ -518,17 +1336,116 @@
       }
     }
 
+    // ═══ SINCRONIZACIÓN Y PREVISUALIZADOR PROPORCIONAL DEL LIENZO (CM) ═══
+    window._ultimoRatioLienzo = 250 / 150;
+
+    function actualizarLienzoProporcional(quienCambio) {
+      var inAncho = document.getElementById('inputAncho');
+      var inAlto = document.getElementById('inputAlto');
+      var chkLock = document.getElementById('chkLockProporcion');
+      var txtRatio = document.getElementById('txtProporcionRatio');
+      var svgBox = document.getElementById('lienzoMiniaturaSvg');
+      var infoBox = document.getElementById('lienzoInfoMedidas');
+      if (!inAncho || !inAlto || !svgBox) return;
+
+      var wCm = parseFloat(inAncho.value);
+      var hCm = parseFloat(inAlto.value);
+
+      if (isNaN(wCm) || wCm <= 0) wCm = 150;
+      if (isNaN(hCm) || hCm <= 0) hCm = 250;
+
+      // Si la proporción está bloqueada y el usuario editó uno de los campos, recalcular el otro
+      if (chkLock && chkLock.checked && quienCambio && window._ultimoRatioLienzo) {
+        if (quienCambio === 'ancho') {
+          hCm = Math.round(wCm * window._ultimoRatioLienzo * 10) / 10;
+          inAlto.value = hCm;
+        } else if (quienCambio === 'alto') {
+          wCm = Math.round((hCm / window._ultimoRatioLienzo) * 10) / 10;
+          inAncho.value = wCm;
+        }
+      } else {
+        window._ultimoRatioLienzo = hCm / wCm;
+      }
+
+      var ratio = (hCm / wCm).toFixed(2);
+      if (txtRatio) txtRatio.textContent = '1 : ' + ratio;
+
+      // Escala visual dentro de la miniatura proporcional (max 210 ancho x 80 alto)
+      var maxBoxW = 210;
+      var maxBoxH = 80;
+      var scale = Math.min(maxBoxW / wCm, maxBoxH / hCm);
+      var boxW = Math.max(35, Math.round(wCm * scale));
+      var boxH = Math.max(28, Math.round(hCm * scale));
+
+      var areaM2 = ((wCm * hCm) / 10000).toFixed(2);
+      var wM = (wCm / 100).toFixed(2);
+      var hM = (hCm / 100).toFixed(2);
+
+      var svgW = boxW + 70;
+      var svgH = boxH + 32;
+
+      svgBox.innerHTML =
+        '<svg width="' + svgW + '" height="' + svgH + '" viewBox="0 0 ' + svgW + ' ' + svgH + '" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;">' +
+          '<!-- Cota Superior Ancho -->' +
+          '<line x1="30" y1="10" x2="' + (30 + boxW) + '" y2="10" stroke="#38bdf8" stroke-width="1.5"/>' +
+          '<polygon points="30,10 35,7 35,13" fill="#38bdf8"/>' +
+          '<polygon points="' + (30 + boxW) + ',10 ' + (25 + boxW) + ',7 ' + (25 + boxW) + ',13" fill="#38bdf8"/>' +
+          '<text x="' + (30 + boxW / 2) + '" y="8" fill="#38bdf8" font-size="9" font-weight="700" text-anchor="middle">' + wCm + ' cm (' + wM + ' m)</text>' +
+          '<!-- Rectángulo Proporcional del Lienzo -->' +
+          '<rect x="30" y="15" width="' + boxW + '" height="' + boxH + '" fill="rgba(56, 189, 248, 0.12)" stroke="#38bdf8" stroke-width="2" rx="3"/>' +
+          '<!-- Trama hilo rollo -->' +
+          '<line x1="' + (30 + boxW / 2) + '" y1="17" x2="' + (30 + boxW / 2) + '" y2="' + (13 + boxH) + '" stroke="#60a5fa" stroke-width="1" stroke-dasharray="3,3"/>' +
+          '<text x="' + (30 + boxW / 2) + '" y="' + (15 + boxH / 2 + 3) + '" fill="#93c5fd" font-size="8.5" text-anchor="middle">↕ Hilo</text>' +
+          '<!-- Cota Lateral Largo -->' +
+          '<line x1="' + (34 + boxW) + '" y1="15" x2="' + (34 + boxW) + '" y2="' + (15 + boxH) + '" stroke="#a5b4fc" stroke-width="1.5"/>' +
+          '<polygon points="' + (34 + boxW) + ',15 31,' + (19) + ' 37,' + (19) + '" fill="#a5b4fc"/>' +
+          '<polygon points="' + (34 + boxW) + ',' + (15 + boxH) + ' 31,' + (11 + boxH) + ' 37,' + (11 + boxH) + '" fill="#a5b4fc"/>' +
+          '<text x="' + (39 + boxW) + '" y="' + (15 + boxH / 2 + 3) + '" fill="#a5b4fc" font-size="9" font-weight="700" dominant-baseline="middle">' + hCm + ' cm</text>' +
+        '</svg>';
+
+      if (infoBox) {
+        infoBox.innerHTML = '📏 Lienzo de <strong>' + wCm + ' cm</strong> × <strong>' + hCm + ' cm</strong> (' + (wCm*10) + '×' + (hCm*10) + ' mm) · Área: <strong style="color:#34d399;">' + areaM2 + ' m²</strong> · Relación: <strong>1 : ' + ratio + '</strong>';
+      }
+    }
+
+    var inAnchoEl = document.getElementById('inputAncho');
+    var inAltoEl = document.getElementById('inputAlto');
+    var chkLockEl = document.getElementById('chkLockProporcion');
+    if (inAnchoEl) inAnchoEl.addEventListener('input', function() { actualizarLienzoProporcional('ancho'); });
+    if (inAltoEl) inAltoEl.addEventListener('input', function() { actualizarLienzoProporcional('alto'); });
+    if (chkLockEl) chkLockEl.addEventListener('change', function() {
+      var wCm = parseFloat(inAnchoEl.value) || 150;
+      var hCm = parseFloat(inAltoEl.value) || 250;
+      window._ultimoRatioLienzo = hCm / wCm;
+    });
+
+    // Sincronizar ancho de rollo principal con su material
+    function actualizarMaterialPrincipalSeleccionado() {
+      var matKey = document.getElementById('selMaterial').value;
+      var catalog = NestingTextil.datosSemilla.materialCatalog;
+      var mat = catalog[matKey];
+      if (mat && mat.ancho_rollo) {
+        document.getElementById('inputAncho').value = Math.round(mat.ancho_rollo / 10);
+        actualizarLienzoProporcional('ancho');
+      }
+    }
+    var selMatEl = document.getElementById('selMaterial');
+    if (selMatEl) selMatEl.addEventListener('change', actualizarMaterialPrincipalSeleccionado);
+
     // Sincronizar ancho de rollo secundario con su material
     function actualizarMaterialSecundariaSeleccionado() {
       var matKey = document.getElementById('selMaterialSecundaria').value;
       var catalog = NestingTextil.datosSemilla.materialCatalog;
       var mat = catalog[matKey];
       if (mat && mat.ancho_rollo) {
-        document.getElementById('inputAnchoSecundaria').value = mat.ancho_rollo;
+        document.getElementById('inputAnchoSecundaria').value = Math.round(mat.ancho_rollo / 10);
       }
     }
     var selMatSecEl = document.getElementById('selMaterialSecundaria');
     if (selMatSecEl) selMatSecEl.addEventListener('change', actualizarMaterialSecundariaSeleccionado);
+
+    // Inicializar visualización del lienzo proporcional
+    actualizarLienzoProporcional();
 
     document.getElementById('selProducto').addEventListener('change', actualizarPreviewMoldes);
     actualizarPreviewMoldes();
@@ -582,8 +1499,10 @@
       var motorSel = document.getElementById('selMotor').value || 'deepnest';
       var matSel = document.getElementById('selMaterial').value || 'algodon_24_1';
       var cantidad = parseInt(document.getElementById('inputCantidad').value) || 100;
-      var ancho = parseInt(document.getElementById('inputAncho').value) || 1500;
-      var alto = parseInt(document.getElementById('inputAlto').value) || 2500;
+      var anchoCm = parseFloat(document.getElementById('inputAncho').value) || 150;
+      var altoCm = parseFloat(document.getElementById('inputAlto').value) || 250;
+      var ancho = Math.round(anchoCm * 10);
+      var alto = Math.round(altoCm * 10);
       var spacing = parseInt(document.getElementById('inputSpacing').value) || 2;
       var rotaciones = parseInt(document.getElementById('selRotaciones').value) || 2;
       var iteracionesNesteo = parseInt(document.getElementById('inputIteraciones').value) || 3;
@@ -594,15 +1513,47 @@
         moldesSecundariosIds.push(chksSec[cs].getAttribute('data-molde-id'));
       }
 
+      // Obtener definiciones combinadas (semilla + usuario)
+      var todosProductos = NestingTextil.gestorProductos.obtenerTodosLosProductos();
+
       // Validar regla estricta anti-N antes de ejecutar
-      var defActual = NestingTextil.datosSemilla.definicionesProductos[prodKey];
+      var defActual = todosProductos[prodKey];
       if (defActual && defActual.moldes && moldesSecundariosIds.length >= defActual.moldes.length) {
         alert('⚠️ Al menos 1 molde debe permanecer en la tela principal (no es posible enviar todos los moldes al segundo lienzo).');
         return;
       }
 
-      // Clonar definiciones y asignar fabric_id si hay moldes secundarios
-      var defsUsadas = JSON.parse(JSON.stringify(NestingTextil.datosSemilla.definicionesProductos));
+      // Clonar definiciones combinadas (semilla + usuario) y asignar fabric_id
+      var defsUsadas = JSON.parse(JSON.stringify(todosProductos));
+      // Limpiar flags internos del gestor
+      for (var dk in defsUsadas) {
+        if (defsUsadas.hasOwnProperty(dk)) {
+          delete defsUsadas[dk]._esSemilla;
+        }
+      }
+
+      // Sincronizar grados de libertad angulares configurados por el usuario
+      var rotArrayPrincipal = (typeof NestingTextil.calcularArrayRotaciones === 'function')
+        ? NestingTextil.calcularArrayRotaciones(rotaciones)
+        : (rotaciones === 24 ? Array.from({length: 24}, function(_, idx){ return idx * 15; }) : (rotaciones === 4 ? [0, 90, 180, 270] : [0, 180]));
+
+      if (defsUsadas[prodKey] && defsUsadas[prodKey].moldes) {
+        for (var pmi = 0; pmi < defsUsadas[prodKey].moldes.length; pmi++) {
+          defsUsadas[prodKey].moldes[pmi].rotaciones_permitidas = rotArrayPrincipal;
+        }
+      }
+
+      var rellenoSelPre = document.getElementById('selProductoRelleno').value;
+      if (rellenoSelPre && defsUsadas[rellenoSelPre] && defsUsadas[rellenoSelPre].moldes) {
+        var rotRellVal = parseInt(document.getElementById('selRotacionesRelleno').value) || 4;
+        var rotArrayRelleno = (typeof NestingTextil.calcularArrayRotaciones === 'function')
+          ? NestingTextil.calcularArrayRotaciones(rotRellVal)
+          : (rotRellVal === 24 ? Array.from({length: 24}, function(_, idx){ return idx * 15; }) : (rotRellVal === 2 ? [0, 180] : [0, 90, 180, 270]));
+        for (var rmi = 0; rmi < defsUsadas[rellenoSelPre].moldes.length; rmi++) {
+          defsUsadas[rellenoSelPre].moldes[rmi].rotaciones_permitidas = rotArrayRelleno;
+        }
+      }
+
       var telasUsadas = {
         'principal': { material_id: matSel, largo_lienzo: alto, ancho: ancho, alto: alto }
       };
@@ -619,8 +1570,10 @@
         }
 
         var matSec = document.getElementById('selMaterialSecundaria').value || 'estampado_floral_A';
-        var anchoSec = parseInt(document.getElementById('inputAnchoSecundaria').value) || 1200;
-        var altoSec = parseInt(document.getElementById('inputAltoSecundaria').value) || 2000;
+        var anchoSecCm = parseFloat(document.getElementById('inputAnchoSecundaria').value) || 120;
+        var altoSecCm = parseFloat(document.getElementById('inputAltoSecundaria').value) || 200;
+        var anchoSec = Math.round(anchoSecCm * 10);
+        var altoSec = Math.round(altoSecCm * 10);
 
         telasUsadas['secundaria'] = {
           material_id: matSec,
@@ -631,7 +1584,7 @@
       }
 
       var r15Activo = document.getElementById('chkR15') ? document.getElementById('chkR15').checked : true;
-      var r15MinEdge = parseInt(document.getElementById('inputR15MinEdge').value) || 100;
+      var r15MinEdge = parseInt(document.getElementById('inputR15MinEdge').value) || 50;
       var r15Cascada = document.getElementById('selR15Cascada') ? (document.getElementById('selR15Cascada').value === '1') : true;
       var r15RellenoActivo = document.getElementById('chkR15Relleno') ? document.getElementById('chkR15Relleno').checked : false;
 
@@ -660,7 +1613,10 @@
 
       // Configurar producto de relleno (2da etapa)
       var rellenoSel = document.getElementById('selProductoRelleno').value;
-      var maxSearchRelleno = parseInt(document.getElementById('selIteracionesRelleno').value) || 3;
+      var chkMaxRelleno = document.getElementById('chkMaxRelleno');
+      var buscarMaximoRelleno = chkMaxRelleno ? chkMaxRelleno.checked : true;
+      var cantidadFijaRelleno = parseInt(document.getElementById('inputCantidadRelleno').value) || 5;
+      var maxSearchRelleno = buscarMaximoRelleno ? 15 : cantidadFijaRelleno;
       var productoRelleno = null;
       if (rellenoSel && rellenoSel !== prodKey) {
         productoRelleno = { producto: rellenoSel };
@@ -678,6 +1634,8 @@
           factorEmpaquetado: 0.70,
           maxSearchIterations: 10,
           maxSearchIterationsRelleno: maxSearchRelleno,
+          buscarMaximoRelleno: buscarMaximoRelleno,
+          cantidadFijaRelleno: cantidadFijaRelleno,
           rotations: rotaciones,
           rotacionesRelleno: parseInt(document.getElementById('selRotacionesRelleno').value) || 4,
           spacing: spacing,
@@ -943,7 +1901,7 @@
           if (gruposPorTela.length > 1) {
             var telaHeader = document.createElement('div');
             telaHeader.style.cssText = 'margin-top: 20px; margin-bottom: 10px; padding: 10px 14px; background: #18193a; border-left: 4px solid #6366f1; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;';
-            telaHeader.innerHTML = '<strong style="color:#c7d2fe; font-size:14px;">🧵 Lienzo Tela: "' + grupo.fabric_id + '" (' + (repG.material_nombre || 'Material') + ' — ' + grupo.canvas.ancho + '×' + grupo.canvas.alto + ' mm)</strong>' +
+            telaHeader.innerHTML = '<strong style="color:#c7d2fe; font-size:14px;">🧵 Lienzo Tela: "' + grupo.fabric_id + '" (' + (repG.material_nombre || 'Material') + ' — ' + (grupo.canvas.ancho / 10).toFixed(0) + '×' + (grupo.canvas.alto / 10).toFixed(0) + ' cm)</strong>' +
               '<span style="background:#4338ca; color:#e0e7ff; font-size:11px; padding:2px 8px; border-radius:4px; font-weight:600;">' + (grupo.plantillas ? grupo.plantillas.length : 0) + ' Plantilla(s)</span>';
             contenedor.appendChild(telaHeader);
           }
@@ -993,6 +1951,7 @@
                 }
 
                 var infoHtml = '<div class="plantilla-info">' +
+                                 '<div><strong>Lienzo:</strong> ' + (currentGrupo.canvas.ancho / 10).toFixed(0) + ' × ' + (currentGrupo.canvas.alto / 10).toFixed(0) + ' cm (' + ((currentGrupo.canvas.ancho * currentGrupo.canvas.alto) / 1000000).toFixed(2) + ' m²)</div>' +
                                  '<div><strong>Sets de este grupo por lienzo:</strong> ' + pl.unidades_por_plantilla + ' sets</div>' +
                                  '<div><strong>Multiplicador físico:</strong> × ' + pl.repeticiones + ' lienzos</div>' +
                                  '<div><strong>Total prendas completas de este grupo:</strong> ' + pl.total_unidades_producidas + '</div>' +

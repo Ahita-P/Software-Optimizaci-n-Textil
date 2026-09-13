@@ -866,6 +866,45 @@
       assertEqual(resMultiNormal.gruposPorTela.length, 2, '20.20 Genera 2 grupos por tela en modo normal');
       assertEqual(resMultiNormal.completitud_productos[0].completable, 50, '20.21 Completa exactamente las 50 prendas solicitadas');
 
+      // ═══ Test 21: Fusión de Segmentos Colineales (Piquetes CAD) ═══
+      seccion('Test 21: Fusión de Segmentos Colineales y Reconstitución de Costuras (Piquetes CAD)');
+      var segsPrueba = [
+        { inicio: {x: 190, y: 454}, fin: {x: 150, y: 454}, dx: -40, dy: 0, longitud: 40, esLineal: true },
+        { inicio: {x: 150, y: 454}, fin: {x: 110, y: 454}, dx: -40, dy: 0, longitud: 40, esLineal: true },
+        { inicio: {x: 110, y: 454}, fin: {x: 80, y: 400}, dx: -30, dy: -54, longitud: 61.7, esLineal: true }
+      ];
+      var segsFusionados = NestingTextil.fusionarSegmentosColineales(segsPrueba, 1.0);
+      assertEqual(segsFusionados.length, 2, '21.1 Fusiona 2 segmentos colineales contiguos en 1 solo');
+      assertEqual(Math.round(segsFusionados[0].longitud), 80, '21.2 Segmento consolidado mide 80 mm');
+      assertEqual(segsFusionados[0].inicio.x, 190, '21.3 Inicio del segmento consolidado en X=190');
+      assertEqual(segsFusionados[0].fin.x, 110, '21.4 Fin del segmento consolidado en X=110');
+
+      var pathEnterizoTest = 'M 50 10 C 100 0 200 0 250 10 C 280 40 290 80 300 120 C 280 200 270 250 260 300 C 240 350 230 380 190 454 L 150 454 L 110 454 C 70 380 60 350 40 300 C 30 250 20 200 0 120 C 10 80 20 40 50 10 Z';
+      var bordesEnterizo = NestingTextil.extraerBordesRectos(pathEnterizoTest, 50);
+      var bordeEntrepierna = bordesEnterizo.find(function(b) { return Math.round(b.longitud) === 80; });
+      assert(!!bordeEntrepierna, '21.5 extraerBordesRectos detecta la entrepierna completa de 80mm sin pérdida por piquete central');
+
+      // ═══ Test 22: Acoplamiento 100% Completo y Alineación Exacta sin Desfase ═══
+      seccion('Test 22: Acoplamiento 100% Completo y Alineación Exacta Crotch-to-Crotch (Offset = 0mm)');
+      var pEnterizo1 = { molde_id: 'ent_1', svgPath: pathEnterizoTest, rotaciones_permitidas: [0, 180], cantidad_total: 1 };
+      var pEnterizo2 = { molde_id: 'ent_2', svgPath: pathEnterizoTest, rotaciones_permitidas: [0, 180], cantidad_total: 1 };
+      var resAcople = NestingTextil.crearSuperMoldes([pEnterizo1, pEnterizo2], { ancho: 1500, alto: 2500 }, { min_edge_length_mm: 50 });
+      assertEqual(resAcople.metricas.super_moldes_creados, 1, '22.1 Se crea 1 Super-Molde de entrepierna');
+      assertEqual(resAcople.metricas.moldes_juntados, 2, '22.2 Se unen exactamente 2 moldes');
+
+      var smEntKey = Object.keys(resAcople.superMoldesMap)[0];
+      var smEnt = resAcople.superMoldesMap[smEntKey];
+      var rotsEnt = [smEnt.componentes[0].rotacion_deg, smEnt.componentes[1].rotacion_deg].sort();
+      assertEqual(rotsEnt[0], 0, '22.3 Primer componente a 0°');
+      assertEqual(rotsEnt[1], 180, '22.4 Segundo componente a 180° (rotado cara a cara)');
+
+      // Alineación horizontal perfecta
+      var xSpanComp0 = { minX: smEnt.componentes[0].offset_x, maxX: smEnt.componentes[0].offset_x + 300 };
+      var xSpanComp1 = { minX: smEnt.componentes[1].offset_x - 300, maxX: smEnt.componentes[1].offset_x };
+      assert(Math.abs(xSpanComp0.minX - xSpanComp1.minX) < 0.1, '22.5 Componentes alineados horizontalmente (Desfase horizontal = 0mm)');
+      assert(Math.abs(xSpanComp0.maxX - xSpanComp1.maxX) < 0.1, '22.6 Ancho total exacto sin patrón de ladrillo escalonado');
+      assertEqual(Math.round(smEnt.lineas_compartidas[0].longitud), 80, '22.7 Costura compartida cubre el 100% de la entrepierna (80mm)');
+
       // ═══ Actualizar resumen final ═══
       var resumenDiv = document.createElement('div');
       resumenDiv.className = 'resumen ' + (testsFallidos === 0 ? 'ok' : 'error');
