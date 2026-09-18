@@ -34,9 +34,21 @@
 
   <!-- Cargar módulos en orden -->
   <script src="../src/datos/datosSemilla.js"></script>
+  <script src="../src/datos/catalogoMoldes.js"></script>
+  <script src="../src/datos/almacenamiento.js"></script>
+  <script src="../src/datos/gestor/conversorUnidadesSvg.js"></script>
+  <script src="../src/datos/gestor/almacenMoldesEditados.js"></script>
+  <script src="../src/datos/gestorProductos.js"></script>
   <script src="../src/core/expandirProducto.js"></script>
   <script src="../src/core/particionarPorTela.js"></script>
+  <script src="../src/core/calculador/evaluadorFranja.js"></script>
+  <script src="../src/core/calculador/generadorEscenariosSvg.js"></script>
   <script src="../src/core/calculadorMateriales.js"></script>
+  <script src="../src/core/alineador/geometriaSvg.js"></script>
+  <script src="../src/core/alineador/detectorBordes.js"></script>
+  <script src="../src/core/alineador/validadorColisiones.js"></script>
+  <script src="../src/core/alineador/desempaquetadorSuperMoldes.js"></script>
+  <script src="../src/core/alineador/acopladorSuperMoldes.js"></script>
   <script src="../src/core/alineadorBordes.js"></script>
   <script src="../src/motor/cacheLayouts.js"></script>
   <script src="../src/engines/registry.js"></script>
@@ -44,6 +56,9 @@
   <script src="../src/engines/deepnest/adapter.js"></script>
   <script src="../src/engines/index.js"></script>
   <script src="../src/motor/nestearUnaVez.js"></script>
+  <script src="../src/core/ancla/geometriaMatematica.js"></script>
+  <script src="../src/core/ancla/buscadorCapacidad.js"></script>
+  <script src="../src/core/ancla/orquestadorRelleno.js"></script>
   <script src="../src/core/orquestadorAncla.js"></script>
   <script src="../src/core/constructorReporte.js"></script>
   <script src="../src/core/orquestador.js"></script>
@@ -904,6 +919,27 @@
       assert(Math.abs(xSpanComp0.minX - xSpanComp1.minX) < 0.1, '22.5 Componentes alineados horizontalmente (Desfase horizontal = 0mm)');
       assert(Math.abs(xSpanComp0.maxX - xSpanComp1.maxX) < 0.1, '22.6 Ancho total exacto sin patrón de ladrillo escalonado');
       assertEqual(Math.round(smEnt.lineas_compartidas[0].longitud), 80, '22.7 Costura compartida cubre el 100% de la entrepierna (80mm)');
+
+      // ═══ TEST 23: Catálogo Automático de Moldes y Editor de Dimensiones ═══
+      seccion('Test 23: Catálogo Automático de Moldes y Editor de Dimensiones');
+      var prodsCat = NestingTextil.gestorProductos.obtenerTodosLosProductos();
+      assert(!!prodsCat['ENTERIZO'], '23.1 Producto ENTERIZO indexado en catálogo');
+      assert(!!prodsCat['POLOS'], '23.2 Producto POLOS indexado en catálogo');
+      
+      var tallasEnt = NestingTextil.gestorProductos.obtenerTallasDeProducto('ENTERIZO');
+      assert(tallasEnt.length >= 10, '23.3 Gradación de tallas disponible (13 tallas para ENTERIZO)');
+
+      NestingTextil.gestorProductos.establecerTallaActiva('ENTERIZO', 'T-S');
+      var activaEnt = NestingTextil.gestorProductos.obtenerTallaActiva('ENTERIZO');
+      assertEqual(activaEnt, 'T-S', '23.4 Cambio de talla activa a T-S');
+
+      var moldesTS = NestingTextil.gestorProductos.obtenerMoldesPorTalla('ENTERIZO', 'T-S');
+      var delTS = moldesTS[0];
+      var editRes = NestingTextil.gestorProductos.actualizarDimensionesMolde('ENTERIZO', 'T-S', delTS.id, 41.5, 88.0, {
+        qty_per_unit: 2
+      });
+      assertEqual(editRes.ancho_cm, 41.5, '23.5 Edición de ancho a 41.5 cm');
+      assertEqual(editRes.qty_per_unit, 2, '23.6 Modificación de cantidad por prenda');
 
       // ═══ Actualizar resumen final ═══
       var resumenDiv = document.createElement('div');

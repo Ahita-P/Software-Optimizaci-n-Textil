@@ -1,0 +1,2583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DoliOp — Rollos de Tela e Inventario Textil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ═══════════════════════════════════════════════════════════════
+       DESIGN TOKENS (BENTO GRID SYSTEM & THEMES)
+       ═══════════════════════════════════════════════════════════════ */
+    :root {
+      --bg-body: #080c16;
+      --bg-surface: #0e1628;
+      --bg-card: rgba(20, 32, 56, 0.88);
+      --bg-card-hover: rgba(28, 44, 76, 0.94);
+      --bg-input: #0a1120;
+      
+      --bg-sidebar: #4b44ec;
+      --bg-sidebar-hover: #3d35e0;
+      --sidebar-accent: #6366f1;
+      --shadow-sidebar: rgba(75, 68, 236, 0.45);
+
+      --ambient-glow-primary: rgba(75, 68, 236, 0.28);
+      --ambient-glow-secondary: rgba(56, 189, 248, 0.12);
+
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-default: #2a3e66;
+      --border-focus: #38bdf8;
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.5);
+
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --accent-cyan: #38bdf8;
+      --accent-cyan-dim: #0c4a6e;
+      --accent-emerald: #10b981;
+      --accent-emerald-dim: #064e3b;
+      --accent-amber: #f59e0b;
+      --accent-amber-dim: #78350f;
+      --accent-purple: #818cf8;
+      --accent-coral: #f87171;
+      --accent-danger: #ef4444;
+      --accent-danger-dim: #450a0a;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 26px;
+      --radius-canvas: 28px;
+      --radius-pill: 9999px;
+
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --duration: 0.28s;
+    }
+
+    [data-theme="warm"] {
+      --bg-body: #100b07;
+      --bg-surface: #18120c;
+      --bg-card: rgba(35, 26, 17, 0.88);
+      --bg-card-hover: rgba(48, 36, 24, 0.94);
+      --bg-input: #140d07;
+      --bg-sidebar: #c25e00;
+      --bg-sidebar-hover: #a34e00;
+      --sidebar-accent: #ea580c;
+      --shadow-sidebar: rgba(194, 94, 0, 0.45);
+      --ambient-glow-primary: rgba(234, 88, 12, 0.26);
+      --ambient-glow-secondary: rgba(245, 158, 11, 0.14);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-default: #4c3825;
+      --border-focus: #f59e0b;
+      --text-main: #faf5ef;
+      --text-muted: #bfaea0;
+      --text-dim: #8c7a6c;
+      --accent-cyan: #f59e0b;
+      --accent-cyan-dim: #451a03;
+      --accent-emerald: #84cc16;
+      --accent-amber: #fb923c;
+    }
+
+    [data-theme="cold"] {
+      --bg-body: #020712;
+      --bg-surface: #061325;
+      --bg-card: rgba(13, 32, 59, 0.88);
+      --bg-card-hover: rgba(19, 45, 82, 0.94);
+      --bg-input: #040d1a;
+      --bg-sidebar: #0284c7;
+      --bg-sidebar-hover: #0369a1;
+      --sidebar-accent: #38bdf8;
+      --shadow-sidebar: rgba(2, 132, 199, 0.45);
+      --ambient-glow-primary: rgba(2, 132, 199, 0.28);
+      --ambient-glow-secondary: rgba(34, 211, 238, 0.14);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-default: #1f4377;
+      --border-focus: #22d3ee;
+      --text-main: #f0f9ff;
+      --text-muted: #93c5fd;
+      --text-dim: #60a5fa;
+      --accent-cyan: #22d3ee;
+      --accent-cyan-dim: #083344;
+      --accent-emerald: #2dd4bf;
+      --accent-amber: #38bdf8;
+    }
+
+    [data-theme="light"] {
+      --bg-body: #e4e8f3;
+      --bg-surface: #ffffff;
+      --bg-card: rgba(248, 250, 252, 0.88);
+      --bg-card-hover: rgba(241, 245, 249, 0.96);
+      --bg-input: #f1f5f9;
+      --bg-sidebar: #4b44ec;
+      --bg-sidebar-hover: #3d35e0;
+      --sidebar-accent: #6366f1;
+      --shadow-sidebar: rgba(75, 68, 236, 0.35);
+      --ambient-glow-primary: rgba(99, 102, 241, 0.18);
+      --ambient-glow-secondary: rgba(56, 189, 248, 0.08);
+      --border-subtle: rgba(0, 0, 0, 0.07);
+      --border-default: #cbd5e1;
+      --border-focus: #4b44ec;
+      --shadow-sm: 0 4px 14px rgba(99, 102, 241, 0.06);
+      --shadow-md: 0 10px 28px -5px rgba(99, 102, 241, 0.1);
+      --shadow-lg: 0 20px 45px -8px rgba(99, 102, 241, 0.15);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      --accent-cyan: #4b44ec;
+      --accent-cyan-dim: #e0e7ff;
+      --accent-emerald: #059669;
+      --accent-emerald-dim: #d1fae5;
+      --accent-amber: #d97706;
+      --accent-amber-dim: #fef3c7;
+      --accent-purple: #7c3aed;
+      --accent-coral: #e11d48;
+    }
+
+    *, *::before, *::after { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    *::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      background: transparent !important;
+    }
+    html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden !important;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      transition: background-color var(--duration) var(--ease), color var(--duration) var(--ease);
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { border: none; background: transparent; cursor: pointer; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { 
+      outline: 2px solid var(--accent-cyan); 
+      outline-offset: 2px; 
+      border-radius: var(--radius-sm); 
+    }
+    svg { display: block; flex-shrink: 0; }
+
+    /* ═══════════════════════════════════════════════════════════════
+       TRANSICION ENTRE MODULOS Y MARCO DE ESCRITORIO
+       ═══════════════════════════════════════════════════════════════ */
+    @view-transition { navigation: auto; }
+
+    .module-transition-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--bg-sidebar), var(--accent-cyan), #a855f7);
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
+      box-shadow: 0 0 12px var(--accent-cyan);
+    }
+    .module-transition-bar.active {
+      opacity: 1;
+      width: 100%;
+    }
+
+    @keyframes moduleFadeIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.994); filter: blur(3px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
+    }
+
+    .desktop-app-frame {
+      width: 100vw;
+      height: 100vh;
+      padding: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      background: transparent;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    .app-canvas {
+      width: 100%;
+      height: 100%;
+      max-width: 1560px;
+      background: var(--bg-surface);
+      border-radius: var(--radius-canvas);
+      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-subtle);
+      border: 1px solid var(--border-subtle);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color var(--duration) var(--ease), border-color var(--duration) var(--ease);
+    }
+
+    .ambient-glow-wrapper {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+      border-radius: var(--radius-canvas);
+    }
+
+    .ambient-spotlight {
+      position: absolute;
+      top: -300px;
+      left: -300px;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle, var(--ambient-glow-primary) 0%, var(--ambient-glow-secondary) 40%, transparent 70%);
+      filter: blur(55px);
+      will-change: transform;
+      opacity: 0;
+      transition: opacity 0.5s var(--ease);
+    }
+    .app-canvas:hover .ambient-spotlight { opacity: 1; }
+
+    .canvas-inner-body {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       BARRA LATERAL FUSIONADA (FUSED LATERAL SIDEBAR)
+       ═══════════════════════════════════════════════════════════════ */
+    .fused-sidebar-container {
+      position: sticky;
+      top: 80px;
+      left: 0;
+      width: 66px;
+      height: 560px;
+      flex-shrink: 0;
+      z-index: 900;
+      margin-top: 10px;
+      margin-bottom: 24px;
+      user-select: none;
+    }
+
+    .fused-rail-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 66px;
+      height: 560px;
+      z-index: 1;
+      pointer-events: none;
+      filter: drop-shadow(4px 12px 24px var(--shadow-sidebar));
+    }
+    .fused-rail-path {
+      fill: var(--bg-sidebar);
+      transition: fill var(--duration) var(--ease);
+    }
+
+    .fused-sidebar-content {
+      position: relative;
+      z-index: 2;
+      width: 66px;
+      height: 100%;
+      padding: 50px 0 45px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sidebar-top-box {
+      width: 42px;
+      height: 42px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+      position: relative;
+      transition: background 0.2s ease, transform 0.2s ease;
+      text-decoration: none;
+    }
+    .sidebar-top-box:hover {
+      background: rgba(255, 255, 255, 0.32);
+      transform: scale(1.05);
+    }
+
+    .sidebar-divider {
+      width: 28px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 3px 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      width: 100%;
+    }
+
+    .sidebar-nav-item {
+      position: relative;
+      width: 42px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+      cursor: pointer;
+    }
+    .sidebar-nav-item:hover {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      transform: scale(1.06);
+    }
+    
+    .sidebar-nav-item.active {
+      background: #ffffff;
+      color: var(--bg-sidebar);
+      border-radius: 14px;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.24);
+    }
+
+    /* Iniciador Central de Nesting */
+    .sidebar-nesting-launcher {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #38bdf8 0%, #4f46e5 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.45), 0 0 0 2px rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease), filter 0.24s var(--ease);
+      margin: 3px 0;
+      flex-shrink: 0;
+    }
+    .sidebar-nesting-launcher:hover {
+      transform: scale(1.14) translateY(-2px);
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.65), 0 0 0 3px rgba(255, 255, 255, 0.45);
+    }
+
+    .pro-mini-badge {
+      position: absolute;
+      top: 1px;
+      right: 2px;
+      background: #10b981;
+      color: #ffffff;
+      font-size: 8px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+      pointer-events: none;
+    }
+    .notif-badge-dot {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      background: #38bdf8;
+      border-radius: 50%;
+      border: 1.5px solid var(--bg-sidebar);
+    }
+
+    /* Globo Flyout Derecho */
+    .sidebar-flyout-pill {
+      position: absolute;
+      left: calc(100% + 14px);
+      top: 50%;
+      transform: translateY(-50%) translateX(-8px) scale(0.92);
+      background: var(--bg-sidebar);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 10px 30px rgba(75, 68, 236, 0.45), 0 4px 12px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: transform 0.22s var(--ease), opacity 0.18s ease, visibility 0.18s;
+      z-index: 1100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sidebar-flyout-pill::before {
+      content: '';
+      position: absolute;
+      right: 100%;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 6px solid transparent;
+      border-right-color: var(--bg-sidebar);
+    }
+    .sidebar-nav-item:hover .sidebar-flyout-pill,
+    .sidebar-top-box:hover .sidebar-flyout-pill,
+    .sidebar-nesting-launcher:hover .sidebar-flyout-pill {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transform: translateY(-50%) translateX(0) scale(1);
+    }
+
+    .sidebar-flyout-pill.flyout-themes-selector {
+      padding: 6px 12px 6px 16px;
+      gap: 12px;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border-color: var(--border-default);
+      box-shadow: var(--shadow-lg);
+    }
+    .sidebar-flyout-pill.flyout-themes-selector::before { border-right-color: var(--border-default); }
+    .theme-options-strip { display: flex; align-items: center; gap: 5px; }
+    .theme-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+    .theme-chip-btn.active {
+      background: var(--bg-sidebar);
+      color: #ffffff;
+      border-color: var(--bg-sidebar);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       TOPBAR (CABECERA SUPERIOR FRAMELESS DRAGGABLE PARA TAURI)
+       ═══════════════════════════════════════════════════════════════ */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 24px;
+      flex-wrap: nowrap !important;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      border-top-left-radius: var(--radius-canvas);
+      border-top-right-radius: var(--radius-canvas);
+      position: relative;
+      z-index: 100;
+      -webkit-app-region: drag;
+      app-region: drag;
+      user-select: none;
+      min-height: 64px;
+      box-sizing: border-box;
+    }
+    .topbar button,
+    .topbar input,
+    .topbar a,
+    .topbar-brand-title,
+    .topbar-search-box,
+    .window-controls-group,
+    .win-control-btn {
+      -webkit-app-region: no-drag;
+      app-region: no-drag;
+    }
+
+    .window-controls-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border-subtle);
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+
+    .window-controls-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 3px 6px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0 !important;
+    }
+
+    .win-control-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.18s var(--ease);
+    }
+    .win-control-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateY(-1px);
+    }
+    .win-control-btn:active {
+      transform: translateY(0) scale(0.95);
+    }
+    .win-control-btn.btn-win-maximize:hover {
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .win-control-btn.btn-win-close:hover {
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.18);
+      box-shadow: 0 0 12px rgba(248, 113, 113, 0.35);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex: 1;
+      min-width: 0;
+    }
+    .topbar-brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .topbar-brand-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+
+    /* ═══ BUSCADOR GLOBAL UNIFICADO ═══ */
+    .topbar-search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+      width: 100%;
+      max-width: 380px;
+      min-width: 180px;
+      flex-shrink: 1;
+      position: relative;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, max-width 0.2s ease;
+    }
+    .topbar-search-box:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+    .topbar-search-box input {
+      font-family: inherit;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      width: 100%;
+      min-width: 0;
+    }
+    .topbar-search-box input::placeholder {
+      color: var(--text-dim);
+    }
+    .kbd-shortcut {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-card);
+      color: var(--text-dim);
+      border: 1px solid var(--border-subtle);
+      white-space: nowrap;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+
+    /* ═══ TOPBAR DERECHA ═══ */
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0 !important;
+      margin-left: auto !important;
+      justify-content: flex-end;
+    }
+
+    .btn-action-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-action-outline:hover {
+      color: var(--text-main);
+      border-color: var(--border-default);
+      background: var(--bg-card);
+    }
+
+    .btn-primary-gradient {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--bg-sidebar) 0%, #3e36e2 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 20px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 4px 18px rgba(75, 68, 236, 0.35);
+      transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+      cursor: pointer;
+    }
+    .btn-primary-gradient:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(75, 68, 236, 0.5);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       MAIN VIEWPORT
+       ═══════════════════════════════════════════════════════════════ */
+    .main-viewport {
+      flex: 1;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 32px 48px 24px;
+      min-width: 0;
+      position: relative;
+      z-index: 2;
+      gap: 22px;
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+      animation: moduleFadeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      will-change: transform, opacity, filter;
+    }
+    .main-viewport::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
+
+    /* ═══ BARRA DE METRICAS RAPIDAS (KPI BAR) ═══ */
+    .catalog-kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .kpi-mini-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: all 0.2s ease;
+    }
+    .kpi-mini-card:hover {
+      border-color: var(--border-default);
+      transform: translateY(-2px);
+    }
+    .kpi-icon-square {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .kpi-text-col { display: flex; flex-direction: column; }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .kpi-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.4px;
+      margin-top: 1px;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       SECCION ENCABEZADO
+       ═══════════════════════════════════════════════════════════════ */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .section-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .section-count-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-dim);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       TARJETAS DE MATERIALES
+       ═══════════════════════════════════════════════════════════════ */
+    .materials-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .material-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all var(--duration) var(--ease);
+      position: relative;
+    }
+    .material-card:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      background: var(--bg-card-hover);
+    }
+
+    .material-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .material-color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+    .material-type-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .material-card-actions-quick {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-icon-mini {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .btn-icon-mini:hover {
+      color: var(--text-main);
+      border-color: var(--border-default);
+    }
+    .btn-icon-mini.btn-delete-quick:hover {
+      background: var(--accent-danger-dim);
+      color: var(--accent-danger);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .material-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.2px;
+    }
+    .material-specs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      margin-top: auto;
+    }
+    .material-spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .mat-spec-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .mat-spec-val {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-cyan);
+    }
+
+    /* Tarjeta Agregar */
+    .card-add-new {
+      border: 2px dashed var(--border-default);
+      background: rgba(20, 32, 56, 0.35);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      min-height: 180px;
+      transition: all 0.24s ease;
+    }
+    .card-add-new:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.05);
+      transform: translateY(-3px);
+    }
+    .add-icon-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+      margin-bottom: 10px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .card-add-new:hover .add-icon-circle {
+      transform: scale(1.12);
+      background: var(--accent-cyan);
+      color: #ffffff;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       FILTROS DE ESTADO DE ROLLOS
+       ═══════════════════════════════════════════════════════════════ */
+    .filter-pills-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-chip {
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+    .filter-chip:hover {
+      color: var(--text-main);
+      border-color: var(--border-default);
+    }
+    .filter-chip.active {
+      background: var(--bg-sidebar);
+      color: #ffffff;
+      border-color: var(--bg-sidebar);
+      box-shadow: 0 3px 12px rgba(75, 68, 236, 0.35);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       TARJETAS DE ROLLOS
+       ═══════════════════════════════════════════════════════════════ */
+    .rolls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .roll-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: all var(--duration) var(--ease);
+      position: relative;
+    }
+    .roll-card:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      background: var(--bg-card-hover);
+    }
+
+    .roll-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .roll-lote-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(129, 140, 248, 0.12);
+      color: var(--accent-purple);
+      border: 1px solid rgba(129, 140, 248, 0.25);
+      font-family: monospace;
+    }
+    .roll-status-badge {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .roll-status-badge.disponible {
+      background: var(--accent-emerald-dim);
+      color: var(--accent-emerald);
+    }
+    .roll-status-badge.en_uso {
+      background: var(--accent-amber-dim);
+      color: var(--accent-amber);
+    }
+    .roll-status-badge.agotado {
+      background: var(--accent-danger-dim);
+      color: var(--accent-coral);
+    }
+
+    .roll-material-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.2px;
+    }
+    .roll-material-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    /* Barra de progreso de stock */
+    .roll-stock-bar-container {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .roll-stock-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .roll-stock-bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-input);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+    .roll-stock-bar-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.4s var(--ease);
+      background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan));
+    }
+    .roll-stock-bar-fill.low {
+      background: linear-gradient(90deg, var(--accent-danger), var(--accent-amber));
+    }
+    .roll-stock-bar-fill.critical {
+      background: var(--accent-danger);
+    }
+
+    .roll-specs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .roll-spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .roll-spec-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .roll-spec-val {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-cyan);
+    }
+
+    .roll-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .btn-roll-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .btn-roll-action:hover {
+      color: var(--text-main);
+      border-color: var(--border-default);
+    }
+    .btn-roll-action.btn-roll-del:hover {
+      background: var(--accent-danger-dim);
+      color: var(--accent-danger);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       TARJETAS BENTO DE ESTADISTICAS
+       ═══════════════════════════════════════════════════════════════ */
+    .bento-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .bento-stat-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      transition: border-color var(--duration) var(--ease), transform var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
+    }
+    .bento-stat-card:hover {
+      border-color: var(--border-default);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .card-stock-dist { grid-column: span 6; }
+    .card-stock-alerts { grid-column: span 6; }
+    .card-consumo { grid-column: span 6; }
+    .card-valor-resumen { grid-column: span 6; }
+
+    .bento-stat-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .bento-stat-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.1px;
+      color: var(--text-main);
+    }
+    .bento-stat-title svg { color: var(--accent-cyan); }
+
+    /* Barras de distribucion */
+    .dist-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+    }
+    .dist-bar-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      width: 130px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dist-bar-track {
+      flex: 1;
+      height: 7px;
+      background: var(--bg-input);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+    .dist-bar-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.5s var(--ease);
+    }
+    .dist-bar-pct {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-main);
+      width: 42px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* Alertas de stock bajo */
+    .alert-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 6px;
+      transition: border-color 0.2s ease;
+    }
+    .alert-row:hover { border-color: var(--border-default); }
+    .alert-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .alert-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      flex: 1;
+    }
+    .alert-meters {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent-coral);
+      flex-shrink: 0;
+    }
+
+    /* Tabla de consumo */
+    .consumo-table {
+      width: 100%;
+      font-size: 11px;
+      border-collapse: collapse;
+    }
+    .consumo-table th {
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--text-dim);
+      padding: 6px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .consumo-table td {
+      padding: 7px 8px;
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .consumo-table tr:last-child td { border-bottom: none; }
+
+    /* Resumen de valor */
+    .valor-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .valor-row:last-child { border-bottom: none; }
+    .valor-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .valor-amount { font-size: 13px; font-weight: 800; color: var(--text-main); }
+    .valor-total-row {
+      padding-top: 10px;
+      margin-top: 4px;
+      border-top: 2px solid var(--border-default);
+    }
+    .valor-total-row .valor-label { color: var(--text-main); font-weight: 800; }
+    .valor-total-row .valor-amount { color: var(--accent-cyan); font-size: 16px; }
+
+    /* ═══════════════════════════════════════════════════════════════
+       MODALES (CREAR/EDITAR MATERIAL Y ROLLO)
+       ═══════════════════════════════════════════════════════════════ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 16, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+      padding: 20px;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-form-window {
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-xl);
+      max-width: 600px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.95);
+      transition: transform 0.22s var(--ease);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .modal-backdrop.open .modal-form-window { transform: scale(1); }
+
+    .modal-close-round {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .modal-close-round:hover {
+      color: var(--text-main);
+      border-color: var(--border-default);
+      background: var(--bg-card-hover);
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .form-input, .form-select, .form-textarea {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 13px;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s ease;
+      width: 100%;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* ═══ RESPONSIVE ═══ */
+    @media (max-width: 1180px) {
+      .topbar { padding: 12px 18px; gap: 10px; }
+      .btn-primary-gradient span,
+      .btn-action-outline span {
+        display: none;
+      }
+      .btn-primary-gradient,
+      .btn-action-outline {
+        padding: 8px 10px;
+      }
+      .topbar-brand-badge {
+        display: none;
+      }
+      .bento-stats-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
+      .card-stock-dist,
+      .card-stock-alerts,
+      .card-consumo,
+      .card-valor-resumen {
+        grid-column: span 6;
+      }
+    }
+    @media (max-width: 1024px) {
+      .catalog-kpi-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 860px) {
+      .topbar-search-box {
+        max-width: 200px;
+        min-width: 130px;
+        padding: 6px 12px;
+      }
+      .kbd-shortcut {
+        display: none;
+      }
+    }
+    @media (max-width: 768px) {
+      .desktop-app-frame { padding: 0; }
+      .app-canvas { border-radius: 0; min-height: 100vh; }
+      .fused-sidebar-container { display: none; }
+      .main-viewport { padding: 16px; }
+      .topbar { padding: 12px 16px; }
+      .catalog-kpi-bar { grid-template-columns: 1fr; }
+      .materials-grid { grid-template-columns: 1fr; }
+      .rolls-grid { grid-template-columns: 1fr; }
+      .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+      .bento-stats-grid { grid-template-columns: 1fr; }
+      .card-stock-dist,
+      .card-stock-alerts,
+      .card-consumo,
+      .card-valor-resumen {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="desktop-app-frame">
+    <div class="app-canvas" id="appCanvas">
+
+      <!-- ═══ BARRA DE TRANSICION VISUAL ENTRE MODULOS ═══ -->
+      <div class="module-transition-bar" id="moduleTransitionBar"></div>
+
+      <!-- ═══ RESPLANDOR DIFUSO AMBIENTAL ═══ -->
+      <div class="ambient-glow-wrapper" aria-hidden="true">
+        <div class="ambient-spotlight" id="ambientSpotlight"></div>
+      </div>
+
+      <!-- ═══ TOPBAR (CABECERA PRINCIPAL) ═══ -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="topbar-brand-title">
+            <span>DoliOp Studio</span>
+            <span class="topbar-brand-badge">Inventario Textil</span>
+          </div>
+
+          <!-- Buscador Global -->
+          <div class="topbar-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="rollsSearchInput" placeholder="Buscar por material, lote o ubicacion..." aria-label="Buscar en inventario textil">
+            <span class="kbd-shortcut">Ctrl+K</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Boton Registrar Nuevo Rollo -->
+          <button class="btn-primary-gradient" type="button" id="btnRegistrarRolloTop" title="Registrar un nuevo rollo de tela">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Nuevo Rollo</span>
+          </button>
+
+          <!-- Divisor y Controles de Ventana Nativa Tauri -->
+          <div class="window-controls-divider"></div>
+          <div class="window-controls-group" aria-label="Controles de ventana">
+            <button class="win-control-btn btn-win-minimize" id="winBtnMinimize" type="button" title="Minimizar" aria-label="Minimizar">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button class="win-control-btn btn-win-maximize" id="winBtnMaximize" type="button" title="Maximizar o Restaurar" aria-label="Maximizar o Restaurar">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+            </button>
+            <button class="win-control-btn btn-win-close" id="winBtnClose" type="button" title="Cerrar DoliOp Studio" aria-label="Cerrar ventana">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ═══ CUERPO INTERIOR: SIDEBAR FUSIONADA + VIEWPORT ═══ -->
+      <div class="canvas-inner-body">
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             BARRA LATERAL FUSIONADA A LA PARED IZQUIERDA DEL LIENZO
+             ═══════════════════════════════════════════════════════════════ -->
+        <aside class="fused-sidebar-container" aria-label="Navegacion Fused DoliOp">
+          <svg class="fused-rail-svg" viewBox="0 0 66 560" preserveAspectRatio="none" aria-hidden="true">
+            <path class="fused-rail-path" d="M 0,0 C 0,28 66,22 66,52 L 66,508 C 66,538 0,532 0,560 L 0,0 Z" />
+          </svg>
+
+          <div class="fused-sidebar-content">
+            <!-- Monograma Superior -->
+            <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="Ir a Dashboard Principal">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <path d="M17.5 14v7M14 17.5h7"/>
+              </svg>
+              <div class="sidebar-flyout-pill">DoliOp Studio</div>
+            </a>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Navegacion Nuclear DoliOp -->
+            <nav class="sidebar-nav-list">
+              <!-- 1. Principal -->
+              <a href="doliop-bento-dashboard.html" class="sidebar-nav-item module-nav-link" aria-label="Ir a Seccion Principal">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                  <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Principal (Dashboard)</div>
+              </a>
+
+              <!-- 2. PRODUCTOS -->
+              <a href="doliop-productos.html" class="sidebar-nav-item module-nav-link" aria-label="Catalogo de Productos y Moldes">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                  <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Catalogo de Productos</div>
+              </a>
+
+              <!-- 3. INICIO DE NESTING -->
+              <button class="sidebar-nesting-launcher" aria-label="Iniciar Nesting y Preparacion" id="btnSidebarNestingLauncher" onclick="window.location.href='doliop-nesting.html'">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Iniciar Nesting (Nucleo &amp; Preparacion)</div>
+              </button>
+
+              <!-- 4. Historial -->
+              <a href="#" class="sidebar-nav-item" aria-label="Historial de Reportes">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Historial de Reportes</div>
+              </a>
+
+              <!-- 5. ROLLOS (ESTADO ACTIVO EN ESTE MODULO) -->
+              <a href="#" class="sidebar-nav-item active" aria-current="page" aria-label="Gestion de Rollos">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Rollos de Tela</div>
+              </a>
+            </nav>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Utilidades: Temas, Alertas, PDF -->
+            <nav class="sidebar-nav-list">
+              <!-- 6. Selector de Temas -->
+              <div class="sidebar-nav-item theme-flyout-trigger" role="button" tabindex="0" aria-label="Alternar Temas Visuales" id="sidebarThemeTrigger">
+                <span class="pro-mini-badge">PRO</span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <div class="sidebar-flyout-pill flyout-themes-selector">
+                  <span class="flyout-theme-title">Tema:</span>
+                  <div class="theme-options-strip" role="radiogroup" aria-label="Selector de Tema Visual">
+                    <button class="theme-chip-btn active" data-theme-val="dark" title="Oscuro Industrial" aria-label="Modo Oscuro" role="radio" aria-checked="true">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                      <span>Oscuro</span>
+                    </button>
+                    <button class="theme-chip-btn" data-theme-val="warm" title="Calido Amber" aria-label="Modo Calido" role="radio" aria-checked="false">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z"/></svg>
+                      <span>Calido</span>
+                    </button>
+                    <button class="theme-chip-btn" data-theme-val="cold" title="Frio Cyan" aria-label="Modo Frio" role="radio" aria-checked="false">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="2" x2="12" y2="22"/><path d="M20 8l-8 4-8-4"/><path d="M20 16l-8-4-8 4"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
+                      <span>Frio</span>
+                    </button>
+                    <button class="theme-chip-btn" data-theme-val="light" title="Claro Soft SaaS" aria-label="Modo Claro" role="radio" aria-checked="false">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                      <span>Claro</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 7. Notificaciones -->
+              <a href="#" class="sidebar-nav-item" aria-label="Notificaciones">
+                <span class="notif-badge-dot"></span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Alertas del Sistema</div>
+              </a>
+
+              <!-- 8. Reportes PDF -->
+              <a href="#" class="sidebar-nav-item" aria-label="Reportes PDF" id="sidebarBtnPdf">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Fichas y Reportes PDF</div>
+              </a>
+            </nav>
+          </div>
+        </aside>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             VIEWPORT PRINCIPAL: INVENTARIO DE ROLLOS DE TELA
+             ═══════════════════════════════════════════════════════════════ -->
+        <main class="main-viewport">
+
+          <!-- 1. BARRA DE METRICAS RAPIDAS -->
+          <section class="catalog-kpi-bar" aria-label="Estadisticas de inventario textil">
+            <div class="kpi-mini-card">
+              <div class="kpi-icon-square" style="background: rgba(129, 140, 248, 0.12); color: var(--accent-purple);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              </div>
+              <div class="kpi-text-col">
+                <span class="kpi-label">Rollos Registrados</span>
+                <span class="kpi-val" id="statTotalRolls">0 Rollos</span>
+              </div>
+            </div>
+
+            <div class="kpi-mini-card">
+              <div class="kpi-icon-square" style="background: rgba(16, 185, 129, 0.12); color: var(--accent-emerald);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+              </div>
+              <div class="kpi-text-col">
+                <span class="kpi-label">Metros Disponibles</span>
+                <span class="kpi-val" id="statTotalMeters">0 m</span>
+              </div>
+            </div>
+
+            <div class="kpi-mini-card">
+              <div class="kpi-icon-square" style="background: rgba(56, 189, 248, 0.12); color: var(--accent-cyan);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+              </div>
+              <div class="kpi-text-col">
+                <span class="kpi-label">Materiales Catalogados</span>
+                <span class="kpi-val" id="statTotalMaterials">0 Tipos</span>
+              </div>
+            </div>
+
+            <div class="kpi-mini-card">
+              <div class="kpi-icon-square" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-amber);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </div>
+              <div class="kpi-text-col">
+                <span class="kpi-label">Valor Inventario</span>
+                <span class="kpi-val" id="statTotalValue">S/ 0</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. SECCION: CATALOGO DE MATERIALES -->
+          <section>
+            <div class="section-header">
+              <div class="section-header-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+                <h2 class="section-title">Materiales</h2>
+                <span class="section-count-badge" id="materialCountBadge">0</span>
+              </div>
+              <button class="btn-action-outline" type="button" id="btnNuevoMaterial">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Agregar Material</span>
+              </button>
+            </div>
+            <div class="materials-grid" id="materialsGrid" style="margin-top: 14px;"></div>
+          </section>
+
+          <!-- 3. SECCION: INVENTARIO DE ROLLOS -->
+          <section>
+            <div class="section-header">
+              <div class="section-header-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                <h2 class="section-title">Rollos de Tela</h2>
+                <span class="section-count-badge" id="rollCountBadge">0</span>
+                <span style="font-size: 11px; color: var(--text-dim); font-weight: 600;" id="rollCountLabel"></span>
+              </div>
+              <div class="filter-pills-row">
+                <button class="filter-chip active" data-status="all" type="button">Todos</button>
+                <button class="filter-chip" data-status="disponible" type="button">Disponibles</button>
+                <button class="filter-chip" data-status="en_uso" type="button">En Uso</button>
+                <button class="filter-chip" data-status="agotado" type="button">Agotados</button>
+              </div>
+            </div>
+            <div class="rolls-grid" id="rollsGrid" style="margin-top: 14px;"></div>
+          </section>
+
+          <!-- 4. TARJETAS BENTO DE ESTADISTICAS -->
+          <section class="bento-stats-grid" aria-label="Estadisticas de inventario">
+            <!-- Distribucion de Stock por Material -->
+            <div class="bento-stat-card card-stock-dist">
+              <div class="bento-stat-header">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                <span class="bento-stat-title">Distribucion de Stock por Material</span>
+              </div>
+              <div id="stockDistBars"></div>
+            </div>
+
+            <!-- Alertas de Stock Bajo -->
+            <div class="bento-stat-card card-stock-alerts">
+              <div class="bento-stat-header">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-coral)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span class="bento-stat-title">Alertas de Stock Bajo</span>
+              </div>
+              <div id="stockAlertsList"></div>
+            </div>
+
+            <!-- Consumo por Partida -->
+            <div class="bento-stat-card card-consumo">
+              <div class="bento-stat-header">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-emerald)" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                <span class="bento-stat-title">Consumo Reciente por Partida</span>
+              </div>
+              <div id="consumoTable"></div>
+            </div>
+
+            <!-- Resumen de Valor -->
+            <div class="bento-stat-card card-valor-resumen">
+              <div class="bento-stat-header">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-amber)" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <span class="bento-stat-title">Resumen de Valor del Inventario</span>
+              </div>
+              <div id="valorResumen"></div>
+            </div>
+          </section>
+
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       MODAL: CREAR / EDITAR MATERIAL
+       ═══════════════════════════════════════════════════════════════ -->
+  <div class="modal-backdrop" id="modalMaterialForm" role="dialog" aria-modal="true" aria-labelledby="formMaterialTitle">
+    <div class="modal-form-window">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <h3 style="font-size: 17px; font-weight: 800;" id="formMaterialTitle">Registrar Material</h3>
+        <button class="modal-close-round" id="btnCloseMaterialForm" aria-label="Cerrar modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label" for="inpMatNombre">Nombre del Material *</label>
+        <input class="form-input" type="text" id="inpMatNombre" placeholder="Ej: Algod&#243;n 24/1 Jersey" required>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label class="form-label" for="inpMatDensidad">Densidad (kg/m&#178;) *</label>
+          <input class="form-input" type="number" id="inpMatDensidad" step="0.01" value="0.18" min="0.01">
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="inpMatPrecio">Precio por m&#178; (S/.) *</label>
+          <input class="form-input" type="number" id="inpMatPrecio" step="0.5" value="12.5" min="0">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label class="form-label" for="selectMatTipo">Tipo de Tejido</label>
+          <select class="form-select" id="selectMatTipo">
+            <option value="Jersey">Jersey</option>
+            <option value="Piqu&#233;">Piqu&#233;</option>
+            <option value="Rib">Rib</option>
+            <option value="Polar">Polar</option>
+            <option value="Nylon">Nylon</option>
+            <option value="Lycra">Lycra</option>
+            <option value="Drill">Drill</option>
+            <option value="Microfibra">Microfibra</option>
+            <option value="Cordura">Cordura</option>
+            <option value="Neopreno">Neopreno</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="inpMatColor">Color de Identificacion</label>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <input type="color" id="inpMatColor" value="#38bdf8" style="width: 36px; height: 32px; border: none; border-radius: 6px; cursor: pointer; background: transparent;">
+            <span style="font-size: 11px; font-weight: 700; color: var(--text-dim);" id="inpMatColorHex">#38bdf8</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px;">
+        <button class="btn-action-outline" type="button" id="btnCancelMaterialForm">Cancelar</button>
+        <button class="btn-primary-gradient" type="button" id="btnSaveMaterialForm">Guardar Material</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       MODAL: CREAR / EDITAR ROLLO DE TELA
+       ═══════════════════════════════════════════════════════════════ -->
+  <div class="modal-backdrop" id="modalRollForm" role="dialog" aria-modal="true" aria-labelledby="formRollTitle">
+    <div class="modal-form-window" style="max-width: 640px;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <h3 style="font-size: 17px; font-weight: 800;" id="formRollTitle">Registrar Rollo de Tela</h3>
+        <button class="modal-close-round" id="btnCloseRollForm" aria-label="Cerrar modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label" for="selectRollMaterial">Material *</label>
+        <select class="form-select" id="selectRollMaterial"></select>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="form-row">
+          <label class="form-label" for="inpRollAncho">Ancho (cm) *</label>
+          <input class="form-input" type="number" id="inpRollAncho" step="0.5" value="150" min="1">
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="inpRollLong">Longitud Total (m) *</label>
+          <input class="form-input" type="number" id="inpRollLong" step="0.5" value="80" min="0.1">
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="inpRollDisponible">Disponible (m)</label>
+          <input class="form-input" type="number" id="inpRollDisponible" step="0.5" value="80" min="0">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label class="form-label" for="inpRollCosto">Costo Total (S/.)</label>
+          <input class="form-input" type="number" id="inpRollCosto" step="0.5" value="0" min="0">
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="selectRollEstado">Estado</label>
+          <select class="form-select" id="selectRollEstado">
+            <option value="disponible">Disponible</option>
+            <option value="en_uso">En Uso</option>
+            <option value="agotado">Agotado</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label class="form-label" for="inpRollLote">Codigo de Lote</label>
+          <input class="form-input" type="text" id="inpRollLote" placeholder="LOT-2026-001">
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="inpRollUbicacion">Ubicacion en Almacen</label>
+          <input class="form-input" type="text" id="inpRollUbicacion" placeholder="Estante A3, Nivel 2">
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px;">
+        <button class="btn-action-outline" type="button" id="btnCancelRollForm">Cancelar</button>
+        <button class="btn-primary-gradient" type="button" id="btnSaveRollForm">Guardar Rollo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       CAPA DE DATOS DESACOPLADA Y CONTROLADOR DE INTERFAZ
+       ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    /**
+     * =========================================================================
+     * CAPA DE ACCESO A DATOS DoliOpRollosDB (DATA ACCESS LAYER - CRUD DUAL)
+     * Entidades: Material + Rollo (relacionados por material_id)
+     * =========================================================================
+     */
+    const DoliOpRollosDB = {
+      STORAGE_KEY_MATERIALS: 'doliop_materials_catalog',
+      STORAGE_KEY_ROLLS: 'doliop_rolls_inventory',
+
+      // ─── SEMILLA DE MATERIALES ───
+      _materialSeed: [
+        { id: 'mat-algodon-24', nombre: 'Algodon 24/1 Jersey', densidad_kg_m2: 0.18, precio_por_m2: 12.5, tipo: 'Jersey', color: '#e2e8f0' },
+        { id: 'mat-pique-micro', nombre: 'Poliester Pique Microfibra', densidad_kg_m2: 0.20, precio_por_m2: 22.0, tipo: 'Pique', color: '#38bdf8' },
+        { id: 'mat-rib-1x1', nombre: 'Rib 1x1 Complemento', densidad_kg_m2: 0.25, precio_por_m2: 15.0, tipo: 'Rib', color: '#f59e0b' },
+        { id: 'mat-polar-inv', nombre: 'Tela Polar Termica', densidad_kg_m2: 0.28, precio_por_m2: 18.0, tipo: 'Polar', color: '#10b981' },
+        { id: 'mat-nylon-rip', nombre: 'Nylon Ripstop Impermeable', densidad_kg_m2: 0.12, precio_por_m2: 28.0, tipo: 'Nylon', color: '#818cf8' },
+        { id: 'mat-lycra-comp', nombre: 'Lycra Compresiva Sublimada', densidad_kg_m2: 0.22, precio_por_m2: 35.0, tipo: 'Lycra', color: '#f87171' }
+      ],
+
+      // ─── SEMILLA DE ROLLOS ───
+      _rollSeed: [
+        { id: 'roll-001', material_id: 'mat-algodon-24', lote: 'LOT-2026-001', anchoRollo: 150, longRollo: 100, longDisponible: 82, costoTotal: 1875.0, estado: 'disponible', fechaIngreso: '2026-08-15T10:00:00Z', ubicacion: 'Estante A1, Nivel 1' },
+        { id: 'roll-002', material_id: 'mat-algodon-24', lote: 'LOT-2026-002', anchoRollo: 150, longRollo: 80, longDisponible: 45, costoTotal: 1500.0, estado: 'en_uso', fechaIngreso: '2026-08-20T09:00:00Z', ubicacion: 'Mesa de Corte 1' },
+        { id: 'roll-003', material_id: 'mat-pique-micro', lote: 'LOT-2026-003', anchoRollo: 160, longRollo: 60, longDisponible: 48, costoTotal: 2112.0, estado: 'disponible', fechaIngreso: '2026-09-01T14:00:00Z', ubicacion: 'Estante B2, Nivel 3' },
+        { id: 'roll-004', material_id: 'mat-polar-inv', lote: 'LOT-2026-004', anchoRollo: 160, longRollo: 50, longDisponible: 12, costoTotal: 1440.0, estado: 'en_uso', fechaIngreso: '2026-09-05T08:30:00Z', ubicacion: 'Mesa de Corte 2' },
+        { id: 'roll-005', material_id: 'mat-rib-1x1', lote: 'LOT-2026-005', anchoRollo: 90, longRollo: 40, longDisponible: 8, costoTotal: 540.0, estado: 'en_uso', fechaIngreso: '2026-09-10T11:00:00Z', ubicacion: 'Carro Auxiliar C' },
+        { id: 'roll-006', material_id: 'mat-nylon-rip', lote: 'LOT-2026-006', anchoRollo: 150, longRollo: 70, longDisponible: 70, costoTotal: 2940.0, estado: 'disponible', fechaIngreso: '2026-09-12T16:00:00Z', ubicacion: 'Estante D1, Nivel 2' },
+        { id: 'roll-007', material_id: 'mat-lycra-comp', lote: 'LOT-2026-007', anchoRollo: 150, longRollo: 45, longDisponible: 0, costoTotal: 2362.5, estado: 'agotado', fechaIngreso: '2026-07-28T10:00:00Z', ubicacion: 'Archivo (Agotado)' },
+        { id: 'roll-008', material_id: 'mat-algodon-24', lote: 'LOT-2026-008', anchoRollo: 150, longRollo: 120, longDisponible: 120, costoTotal: 2250.0, estado: 'disponible', fechaIngreso: '2026-09-15T09:00:00Z', ubicacion: 'Estante A1, Nivel 2' }
+      ],
+
+      // ─── MATERIALES: STORAGE ───
+      _loadMaterials: function() {
+        try {
+          var raw = localStorage.getItem(this.STORAGE_KEY_MATERIALS);
+          if (raw) { var p = JSON.parse(raw); if (Array.isArray(p) && p.length > 0) return p; }
+        } catch(e) {}
+        this._saveMaterials(this._materialSeed);
+        return this._materialSeed;
+      },
+      _saveMaterials: function(list) {
+        try { localStorage.setItem(this.STORAGE_KEY_MATERIALS, JSON.stringify(list)); } catch(e) {}
+      },
+
+      // ─── ROLLOS: STORAGE ───
+      _loadRolls: function() {
+        try {
+          var raw = localStorage.getItem(this.STORAGE_KEY_ROLLS);
+          if (raw) { var p = JSON.parse(raw); if (Array.isArray(p) && p.length > 0) return p; }
+        } catch(e) {}
+        this._saveRolls(this._rollSeed);
+        return this._rollSeed;
+      },
+      _saveRolls: function(list) {
+        try { localStorage.setItem(this.STORAGE_KEY_ROLLS, JSON.stringify(list)); } catch(e) {}
+      },
+
+      // ═══ CRUD MATERIALES ═══
+      async getMaterials(filters) {
+        filters = filters || {};
+        var list = this._loadMaterials();
+        if (filters.search) {
+          var s = filters.search.toLowerCase().trim();
+          list = list.filter(function(m) { return m.nombre.toLowerCase().includes(s) || m.tipo.toLowerCase().includes(s); });
+        }
+        return list;
+      },
+      async getMaterialById(id) {
+        return this._loadMaterials().find(function(m) { return m.id === id; }) || null;
+      },
+      async createMaterial(data) {
+        var list = this._loadMaterials();
+        var item = {
+          id: 'mat-' + Date.now().toString(36),
+          nombre: (data.nombre || '').trim(),
+          densidad_kg_m2: parseFloat(data.densidad_kg_m2) || 0.18,
+          precio_por_m2: parseFloat(data.precio_por_m2) || 10,
+          tipo: data.tipo || 'Jersey',
+          color: data.color || '#38bdf8'
+        };
+        list.unshift(item);
+        this._saveMaterials(list);
+        return item;
+      },
+      async updateMaterial(id, data) {
+        var list = this._loadMaterials();
+        var idx = list.findIndex(function(m) { return m.id === id; });
+        if (idx === -1) throw new Error('Material no encontrado');
+        if (data.nombre) list[idx].nombre = data.nombre.trim();
+        if (data.densidad_kg_m2 !== undefined) list[idx].densidad_kg_m2 = parseFloat(data.densidad_kg_m2);
+        if (data.precio_por_m2 !== undefined) list[idx].precio_por_m2 = parseFloat(data.precio_por_m2);
+        if (data.tipo) list[idx].tipo = data.tipo;
+        if (data.color) list[idx].color = data.color;
+        this._saveMaterials(list);
+        return list[idx];
+      },
+      async deleteMaterial(id) {
+        var list = this._loadMaterials().filter(function(m) { return m.id !== id; });
+        this._saveMaterials(list);
+        return true;
+      },
+
+      // ═══ CRUD ROLLOS ═══
+      async getRolls(filters) {
+        filters = filters || {};
+        var list = this._loadRolls();
+        if (filters.status && filters.status !== 'all') {
+          list = list.filter(function(r) { return r.estado === filters.status; });
+        }
+        if (filters.search) {
+          var s = filters.search.toLowerCase().trim();
+          var materials = this._loadMaterials();
+          list = list.filter(function(r) {
+            var mat = materials.find(function(m) { return m.id === r.material_id; });
+            var matName = mat ? mat.nombre.toLowerCase() : '';
+            return r.lote.toLowerCase().includes(s) || matName.includes(s) || (r.ubicacion || '').toLowerCase().includes(s);
+          });
+        }
+        return list;
+      },
+      async getRollById(id) {
+        return this._loadRolls().find(function(r) { return r.id === id; }) || null;
+      },
+      async createRoll(data) {
+        var list = this._loadRolls();
+        var longTotal = parseFloat(data.longRollo) || 80;
+        var longDisp = parseFloat(data.longDisponible);
+        if (isNaN(longDisp)) longDisp = longTotal;
+        var item = {
+          id: 'roll-' + Date.now().toString(36),
+          material_id: data.material_id || '',
+          lote: data.lote || ('LOT-' + new Date().getFullYear() + '-' + String(Math.floor(100 + Math.random() * 900))),
+          anchoRollo: parseFloat(data.anchoRollo) || 150,
+          longRollo: longTotal,
+          longDisponible: longDisp,
+          costoTotal: parseFloat(data.costoTotal) || 0,
+          estado: data.estado || 'disponible',
+          fechaIngreso: new Date().toISOString(),
+          ubicacion: data.ubicacion || ''
+        };
+        list.unshift(item);
+        this._saveRolls(list);
+        return item;
+      },
+      async updateRoll(id, data) {
+        var list = this._loadRolls();
+        var idx = list.findIndex(function(r) { return r.id === id; });
+        if (idx === -1) throw new Error('Rollo no encontrado');
+        var r = list[idx];
+        if (data.material_id) r.material_id = data.material_id;
+        if (data.lote) r.lote = data.lote;
+        if (data.anchoRollo !== undefined) r.anchoRollo = parseFloat(data.anchoRollo);
+        if (data.longRollo !== undefined) r.longRollo = parseFloat(data.longRollo);
+        if (data.longDisponible !== undefined) r.longDisponible = parseFloat(data.longDisponible);
+        if (data.costoTotal !== undefined) r.costoTotal = parseFloat(data.costoTotal);
+        if (data.estado) r.estado = data.estado;
+        if (data.ubicacion !== undefined) r.ubicacion = data.ubicacion;
+        list[idx] = r;
+        this._saveRolls(list);
+        return r;
+      },
+      async deleteRoll(id) {
+        var list = this._loadRolls().filter(function(r) { return r.id !== id; });
+        this._saveRolls(list);
+        return true;
+      }
+    };
+
+    /**
+     * =========================================================================
+     * CONTROLADOR DE LA INTERFAZ DE USUARIO (UI CONTROLLER)
+     * =========================================================================
+     */
+    (function() {
+      // 1. Resplandor Ambiental que Sigue al Cursor
+      var canvas = document.getElementById('appCanvas');
+      var spotlight = document.getElementById('ambientSpotlight');
+      var mouseX = 0, mouseY = 0, currentX = 0, currentY = 0, isTrackingGlow = false;
+
+      if (canvas && spotlight) {
+        canvas.addEventListener('mousemove', function(e) {
+          var rect = canvas.getBoundingClientRect();
+          mouseX = e.clientX - rect.left;
+          mouseY = e.clientY - rect.top;
+          if (!isTrackingGlow) { currentX = mouseX; currentY = mouseY; isTrackingGlow = true; }
+        });
+        function animateSpotlight() {
+          if (isTrackingGlow) {
+            currentX += (mouseX - currentX) * 0.085;
+            currentY += (mouseY - currentY) * 0.085;
+            spotlight.style.transform = 'translate3d(' + currentX + 'px, ' + currentY + 'px, 0)';
+          }
+          requestAnimationFrame(animateSpotlight);
+        }
+        requestAnimationFrame(animateSpotlight);
+      }
+
+      // 2. Gestor de Temas
+      var themeChipBtns = document.querySelectorAll('.theme-chip-btn');
+      var root = document.documentElement;
+
+      function applyTheme(theme) {
+        if (theme === 'dark') { root.removeAttribute('data-theme'); }
+        else { root.setAttribute('data-theme', theme); }
+        themeChipBtns.forEach(function(btn) {
+          var isCurrent = btn.getAttribute('data-theme-val') === theme;
+          btn.classList.toggle('active', isCurrent);
+          btn.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
+        });
+        try { localStorage.setItem('doliop-bento-theme', theme); } catch(e) {}
+      }
+
+      themeChipBtns.forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          applyTheme(this.getAttribute('data-theme-val'));
+        });
+      });
+
+      try {
+        var savedTheme = localStorage.getItem('doliop-bento-theme');
+        if (savedTheme) applyTheme(savedTheme);
+      } catch(e) {}
+
+      // 3. Referencias DOM
+      var materialsGrid = document.getElementById('materialsGrid');
+      var rollsGrid = document.getElementById('rollsGrid');
+      var searchInput = document.getElementById('rollsSearchInput');
+      var statusChips = document.querySelectorAll('.filter-chip');
+      var statTotalRolls = document.getElementById('statTotalRolls');
+      var statTotalMeters = document.getElementById('statTotalMeters');
+      var statTotalMaterials = document.getElementById('statTotalMaterials');
+      var statTotalValue = document.getElementById('statTotalValue');
+      var materialCountBadge = document.getElementById('materialCountBadge');
+      var rollCountBadge = document.getElementById('rollCountBadge');
+      var rollCountLabel = document.getElementById('rollCountLabel');
+
+      var currentFilter = { status: 'all', search: '' };
+
+      // URL param support
+      try {
+        var urlParams = new URLSearchParams(window.location.search);
+        var qParam = urlParams.get('q') || urlParams.get('search');
+        if (qParam) { currentFilter.search = qParam.trim(); if (searchInput) searchInput.value = qParam.trim(); }
+      } catch(e) {}
+
+      // ─── RENDERIZADO DE MATERIALES ───
+      async function renderMaterials() {
+        var materials = await DoliOpRollosDB.getMaterials({ search: currentFilter.search });
+        var allMaterials = await DoliOpRollosDB.getMaterials({});
+        materialCountBadge.textContent = allMaterials.length;
+        if (statTotalMaterials) statTotalMaterials.textContent = allMaterials.length + ' Tipos';
+
+        materialsGrid.innerHTML = '';
+        materials.forEach(function(mat) {
+          var card = document.createElement('div');
+          card.className = 'material-card';
+          card.innerHTML = '<div class="material-card-top">'
+            + '<div style="display:flex;align-items:center;gap:8px;">'
+            + '<div class="material-color-dot" style="background:' + mat.color + ';"></div>'
+            + '<span class="material-type-tag">' + mat.tipo + '</span>'
+            + '</div>'
+            + '<div class="material-card-actions-quick">'
+            + '<button class="btn-icon-mini btn-edit-mat" data-id="' + mat.id + '" title="Editar material"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'
+            + '<button class="btn-icon-mini btn-delete-quick btn-del-mat" data-id="' + mat.id + '" title="Eliminar material"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>'
+            + '</div></div>'
+            + '<div class="material-name">' + mat.nombre + '</div>'
+            + '<div class="material-specs-row">'
+            + '<div class="material-spec-item"><span class="mat-spec-lbl">Densidad</span><span class="mat-spec-val">' + (mat.densidad_kg_m2 * 1000).toFixed(0) + ' gr/m&#178;</span></div>'
+            + '<div class="material-spec-item"><span class="mat-spec-lbl">Precio/m&#178;</span><span class="mat-spec-val">S/ ' + mat.precio_por_m2.toFixed(1) + '</span></div>'
+            + '</div>';
+
+          card.querySelector('.btn-edit-mat').addEventListener('click', function(e) { e.stopPropagation(); openMaterialForm(mat.id); });
+          card.querySelector('.btn-del-mat').addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (confirm('Eliminar material "' + mat.nombre + '"? Los rollos asociados conservaran su referencia.')) {
+              DoliOpRollosDB.deleteMaterial(mat.id).then(function() { renderAll(); });
+            }
+          });
+          materialsGrid.appendChild(card);
+        });
+
+        // Tarjeta agregar
+        var addCard = document.createElement('div');
+        addCard.className = 'card-add-new';
+        addCard.innerHTML = '<div class="add-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>'
+          + '<div style="font-size:13px;font-weight:800;color:var(--text-main);margin-bottom:3px;">Agregar Material</div>'
+          + '<div style="font-size:11px;color:var(--text-dim);max-width:180px;">Registra un nuevo tipo de tela para vincular a rollos</div>';
+        addCard.addEventListener('click', function() { openMaterialForm(null); });
+        materialsGrid.appendChild(addCard);
+      }
+
+      // ─── RENDERIZADO DE ROLLOS ───
+      async function renderRolls() {
+        var allRolls = await DoliOpRollosDB.getRolls({});
+        var filteredRolls = await DoliOpRollosDB.getRolls(currentFilter);
+        var allMaterials = await DoliOpRollosDB.getMaterials({});
+
+        rollCountBadge.textContent = allRolls.length;
+        if (statTotalRolls) statTotalRolls.textContent = allRolls.length + ' Rollos';
+        rollCountLabel.textContent = 'Mostrando ' + filteredRolls.length + ' de ' + allRolls.length;
+
+        var totalMeters = allRolls.reduce(function(a, r) { return a + (r.longDisponible || 0); }, 0);
+        if (statTotalMeters) statTotalMeters.textContent = totalMeters.toFixed(1) + ' m';
+
+        var totalValue = allRolls.reduce(function(a, r) { return a + (r.costoTotal || 0); }, 0);
+        if (statTotalValue) statTotalValue.textContent = 'S/ ' + totalValue.toFixed(0);
+
+        rollsGrid.innerHTML = '';
+        filteredRolls.forEach(function(roll) {
+          var mat = allMaterials.find(function(m) { return m.id === roll.material_id; });
+          var matName = mat ? mat.nombre : 'Material desconocido';
+          var matColor = mat ? mat.color : '#64748b';
+          var pct = roll.longRollo > 0 ? Math.round((roll.longDisponible / roll.longRollo) * 100) : 0;
+          var barClass = pct < 15 ? 'critical' : (pct < 30 ? 'low' : '');
+
+          var statusLabels = { disponible: 'Disponible', en_uso: 'En Uso', agotado: 'Agotado' };
+
+          var card = document.createElement('div');
+          card.className = 'roll-card';
+          card.innerHTML = '<div class="roll-card-top">'
+            + '<span class="roll-lote-tag">' + roll.lote + '</span>'
+            + '<span class="roll-status-badge ' + roll.estado + '">' + (statusLabels[roll.estado] || roll.estado) + '</span>'
+            + '</div>'
+            + '<div>'
+            + '<div class="roll-material-name" style="display:flex;align-items:center;gap:8px;"><div class="material-color-dot" style="background:' + matColor + ';width:10px;height:10px;"></div>' + matName + '</div>'
+            + '<div class="roll-material-sub">' + roll.anchoRollo + ' cm ancho · ' + (roll.ubicacion || 'Sin ubicacion') + '</div>'
+            + '</div>'
+            + '<div class="roll-stock-bar-container">'
+            + '<div class="roll-stock-labels"><span style="color:var(--text-muted);">' + roll.longDisponible + ' m de ' + roll.longRollo + ' m</span><span style="color:var(--text-main);">' + pct + '%</span></div>'
+            + '<div class="roll-stock-bar-track"><div class="roll-stock-bar-fill ' + barClass + '" style="width:' + pct + '%;"></div></div>'
+            + '</div>'
+            + '<div class="roll-specs-grid">'
+            + '<div class="roll-spec-item"><span class="roll-spec-lbl">Densidad</span><span class="roll-spec-val">' + (mat ? (mat.densidad_kg_m2 * 1000).toFixed(0) + ' gr' : '--') + '</span></div>'
+            + '<div class="roll-spec-item"><span class="roll-spec-lbl">Costo</span><span class="roll-spec-val">S/ ' + (roll.costoTotal || 0).toFixed(0) + '</span></div>'
+            + '<div class="roll-spec-item"><span class="roll-spec-lbl">Ingreso</span><span class="roll-spec-val">' + new Date(roll.fechaIngreso).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' }) + '</span></div>'
+            + '</div>'
+            + '<div class="roll-card-actions">'
+            + '<button class="btn-roll-action btn-edit-roll" data-id="' + roll.id + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Editar</span></button>'
+            + '<button class="btn-roll-action btn-roll-del" data-id="' + roll.id + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Eliminar</span></button>'
+            + '</div>';
+
+          card.querySelector('.btn-edit-roll').addEventListener('click', function() { openRollForm(roll.id); });
+          card.querySelector('.btn-roll-del').addEventListener('click', function() {
+            if (confirm('Eliminar el rollo "' + roll.lote + '"?')) {
+              DoliOpRollosDB.deleteRoll(roll.id).then(function() { renderAll(); });
+            }
+          });
+          rollsGrid.appendChild(card);
+        });
+
+        // Tarjeta agregar rollo
+        var addCard = document.createElement('div');
+        addCard.className = 'card-add-new';
+        addCard.style.minHeight = '260px';
+        addCard.innerHTML = '<div class="add-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>'
+          + '<div style="font-size:13px;font-weight:800;color:var(--text-main);margin-bottom:3px;">Registrar Rollo</div>'
+          + '<div style="font-size:11px;color:var(--text-dim);max-width:200px;">Agrega un nuevo rollo de tela al inventario con su material y metraje</div>';
+        addCard.addEventListener('click', function() { openRollForm(null); });
+        rollsGrid.appendChild(addCard);
+      }
+
+      // ─── RENDERIZADO DE ESTADISTICAS BENTO ───
+      async function renderBentoStats() {
+        var allRolls = await DoliOpRollosDB.getRolls({});
+        var allMaterials = await DoliOpRollosDB.getMaterials({});
+        var totalMeters = allRolls.reduce(function(a, r) { return a + (r.longDisponible || 0); }, 0);
+
+        // Distribucion de Stock
+        var distContainer = document.getElementById('stockDistBars');
+        distContainer.innerHTML = '';
+        var colors = ['#38bdf8', '#10b981', '#f59e0b', '#818cf8', '#f87171', '#22d3ee'];
+        allMaterials.forEach(function(mat, idx) {
+          var matRolls = allRolls.filter(function(r) { return r.material_id === mat.id; });
+          var matMeters = matRolls.reduce(function(a, r) { return a + (r.longDisponible || 0); }, 0);
+          var pct = totalMeters > 0 ? Math.round((matMeters / totalMeters) * 100) : 0;
+          var barColor = mat.color || colors[idx % colors.length];
+          distContainer.innerHTML += '<div class="dist-bar-row">'
+            + '<span class="dist-bar-label">' + mat.nombre + '</span>'
+            + '<div class="dist-bar-track"><div class="dist-bar-fill" style="width:' + pct + '%;background:' + barColor + ';"></div></div>'
+            + '<span class="dist-bar-pct">' + pct + '%</span></div>';
+        });
+        if (allMaterials.length === 0) {
+          distContainer.innerHTML = '<div style="font-size:12px;color:var(--text-dim);padding:12px;text-align:center;">Sin materiales registrados</div>';
+        }
+
+        // Alertas de Stock Bajo (< 15m)
+        var alertsContainer = document.getElementById('stockAlertsList');
+        alertsContainer.innerHTML = '';
+        var lowStockRolls = allRolls.filter(function(r) { return r.longDisponible > 0 && r.longDisponible < 15 && r.estado !== 'agotado'; });
+        var agotados = allRolls.filter(function(r) { return r.estado === 'agotado' || r.longDisponible <= 0; });
+
+        if (lowStockRolls.length === 0 && agotados.length === 0) {
+          alertsContainer.innerHTML = '<div style="font-size:12px;color:var(--accent-emerald);padding:12px;text-align:center;background:var(--accent-emerald-dim);border-radius:var(--radius-sm);">Todos los rollos tienen stock adecuado</div>';
+        } else {
+          lowStockRolls.forEach(function(r) {
+            var mat = allMaterials.find(function(m) { return m.id === r.material_id; });
+            alertsContainer.innerHTML += '<div class="alert-row">'
+              + '<div class="alert-dot" style="background:var(--accent-amber);"></div>'
+              + '<span class="alert-text">' + r.lote + ' — ' + (mat ? mat.nombre : 'Desconocido') + '</span>'
+              + '<span class="alert-meters">' + r.longDisponible + ' m</span></div>';
+          });
+          agotados.forEach(function(r) {
+            var mat = allMaterials.find(function(m) { return m.id === r.material_id; });
+            alertsContainer.innerHTML += '<div class="alert-row" style="border-color:rgba(239,68,68,0.2);">'
+              + '<div class="alert-dot" style="background:var(--accent-danger);"></div>'
+              + '<span class="alert-text" style="color:var(--accent-coral);">' + r.lote + ' — ' + (mat ? mat.nombre : 'Desconocido') + '</span>'
+              + '<span class="alert-meters">AGOTADO</span></div>';
+          });
+        }
+
+        // Consumo por Partida (datos simulados)
+        var consumoContainer = document.getElementById('consumoTable');
+        consumoContainer.innerHTML = '<table class="consumo-table"><thead><tr><th>Partida</th><th>Material</th><th>Consumo</th><th>Fecha</th></tr></thead><tbody>'
+          + '<tr><td style="font-weight:800;color:var(--text-main);">ORD-2026-047</td><td>Algodon 24/1</td><td style="color:var(--accent-cyan);font-weight:800;">18.5 m</td><td>15 Sep</td></tr>'
+          + '<tr><td style="font-weight:800;color:var(--text-main);">ORD-2026-046</td><td>Polar Termica</td><td style="color:var(--accent-cyan);font-weight:800;">38.0 m</td><td>12 Sep</td></tr>'
+          + '<tr><td style="font-weight:800;color:var(--text-main);">ORD-2026-045</td><td>Rib 1x1</td><td style="color:var(--accent-cyan);font-weight:800;">32.0 m</td><td>10 Sep</td></tr>'
+          + '<tr><td style="font-weight:800;color:var(--text-main);">ORD-2026-044</td><td>Pique Micro</td><td style="color:var(--accent-cyan);font-weight:800;">12.0 m</td><td>08 Sep</td></tr>'
+          + '</tbody></table>';
+
+        // Resumen de Valor
+        var valorContainer = document.getElementById('valorResumen');
+        valorContainer.innerHTML = '';
+        var totalValue = 0;
+        allMaterials.forEach(function(mat) {
+          var matRolls = allRolls.filter(function(r) { return r.material_id === mat.id; });
+          var matValue = matRolls.reduce(function(a, r) { return a + (r.costoTotal || 0); }, 0);
+          totalValue += matValue;
+          if (matValue > 0) {
+            valorContainer.innerHTML += '<div class="valor-row"><span class="valor-label">' + mat.nombre + '</span><span class="valor-amount">S/ ' + matValue.toFixed(0) + '</span></div>';
+          }
+        });
+        valorContainer.innerHTML += '<div class="valor-row valor-total-row"><span class="valor-label">Total Inventario</span><span class="valor-amount">S/ ' + totalValue.toFixed(0) + '</span></div>';
+      }
+
+      // ─── RENDER ALL ───
+      async function renderAll() {
+        await renderMaterials();
+        await renderRolls();
+        await renderBentoStats();
+      }
+
+      // ─── EVENTOS DE FILTRO Y BUSQUEDA ───
+      statusChips.forEach(function(chip) {
+        chip.addEventListener('click', function() {
+          statusChips.forEach(function(c) { c.classList.remove('active'); });
+          chip.classList.add('active');
+          currentFilter.status = chip.getAttribute('data-status');
+          renderRolls();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function() {
+          currentFilter.search = this.value;
+          renderAll();
+        });
+      }
+
+      // ─── MODAL MATERIAL ───
+      var modalMaterialForm = document.getElementById('modalMaterialForm');
+      var editingMaterialId = null;
+
+      function openMaterialForm(id) {
+        editingMaterialId = id;
+        if (id) {
+          document.getElementById('formMaterialTitle').textContent = 'Editar Material';
+          DoliOpRollosDB.getMaterialById(id).then(function(mat) {
+            if (!mat) return;
+            document.getElementById('inpMatNombre').value = mat.nombre;
+            document.getElementById('inpMatDensidad').value = mat.densidad_kg_m2;
+            document.getElementById('inpMatPrecio').value = mat.precio_por_m2;
+            document.getElementById('selectMatTipo').value = mat.tipo;
+            document.getElementById('inpMatColor').value = mat.color;
+            document.getElementById('inpMatColorHex').textContent = mat.color;
+            modalMaterialForm.classList.add('open');
+          });
+        } else {
+          document.getElementById('formMaterialTitle').textContent = 'Registrar Material';
+          document.getElementById('inpMatNombre').value = '';
+          document.getElementById('inpMatDensidad').value = '0.18';
+          document.getElementById('inpMatPrecio').value = '12.5';
+          document.getElementById('selectMatTipo').value = 'Jersey';
+          document.getElementById('inpMatColor').value = '#38bdf8';
+          document.getElementById('inpMatColorHex').textContent = '#38bdf8';
+          modalMaterialForm.classList.add('open');
+        }
+      }
+      function closeMaterialForm() { modalMaterialForm.classList.remove('open'); }
+
+      document.getElementById('btnCloseMaterialForm').addEventListener('click', closeMaterialForm);
+      document.getElementById('btnCancelMaterialForm').addEventListener('click', closeMaterialForm);
+      document.getElementById('btnNuevoMaterial').addEventListener('click', function() { openMaterialForm(null); });
+
+      document.getElementById('inpMatColor').addEventListener('input', function() {
+        document.getElementById('inpMatColorHex').textContent = this.value;
+      });
+
+      document.getElementById('btnSaveMaterialForm').addEventListener('click', async function() {
+        var nombre = document.getElementById('inpMatNombre').value.trim();
+        if (!nombre) { alert('El nombre del material es obligatorio.'); return; }
+        var payload = {
+          nombre: nombre,
+          densidad_kg_m2: document.getElementById('inpMatDensidad').value,
+          precio_por_m2: document.getElementById('inpMatPrecio').value,
+          tipo: document.getElementById('selectMatTipo').value,
+          color: document.getElementById('inpMatColor').value
+        };
+        if (editingMaterialId) { await DoliOpRollosDB.updateMaterial(editingMaterialId, payload); }
+        else { await DoliOpRollosDB.createMaterial(payload); }
+        closeMaterialForm();
+        renderAll();
+      });
+
+      // ─── MODAL ROLLO ───
+      var modalRollForm = document.getElementById('modalRollForm');
+      var editingRollId = null;
+
+      async function populateMaterialSelect() {
+        var sel = document.getElementById('selectRollMaterial');
+        var mats = await DoliOpRollosDB.getMaterials({});
+        sel.innerHTML = '';
+        mats.forEach(function(m) {
+          var opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.nombre + ' (' + m.tipo + ')';
+          sel.appendChild(opt);
+        });
+      }
+
+      async function openRollForm(id) {
+        editingRollId = id;
+        await populateMaterialSelect();
+        if (id) {
+          document.getElementById('formRollTitle').textContent = 'Editar Rollo';
+          var roll = await DoliOpRollosDB.getRollById(id);
+          if (!roll) return;
+          document.getElementById('selectRollMaterial').value = roll.material_id;
+          document.getElementById('inpRollAncho').value = roll.anchoRollo;
+          document.getElementById('inpRollLong').value = roll.longRollo;
+          document.getElementById('inpRollDisponible').value = roll.longDisponible;
+          document.getElementById('inpRollCosto').value = roll.costoTotal;
+          document.getElementById('selectRollEstado').value = roll.estado;
+          document.getElementById('inpRollLote').value = roll.lote;
+          document.getElementById('inpRollUbicacion').value = roll.ubicacion || '';
+        } else {
+          document.getElementById('formRollTitle').textContent = 'Registrar Rollo de Tela';
+          document.getElementById('inpRollAncho').value = '150';
+          document.getElementById('inpRollLong').value = '80';
+          document.getElementById('inpRollDisponible').value = '80';
+          document.getElementById('inpRollCosto').value = '0';
+          document.getElementById('selectRollEstado').value = 'disponible';
+          document.getElementById('inpRollLote').value = '';
+          document.getElementById('inpRollUbicacion').value = '';
+        }
+        modalRollForm.classList.add('open');
+      }
+      function closeRollForm() { modalRollForm.classList.remove('open'); }
+
+      document.getElementById('btnCloseRollForm').addEventListener('click', closeRollForm);
+      document.getElementById('btnCancelRollForm').addEventListener('click', closeRollForm);
+      document.getElementById('btnRegistrarRolloTop').addEventListener('click', function() { openRollForm(null); });
+
+      document.getElementById('btnSaveRollForm').addEventListener('click', async function() {
+        var materialId = document.getElementById('selectRollMaterial').value;
+        if (!materialId) { alert('Selecciona un material.'); return; }
+        var payload = {
+          material_id: materialId,
+          anchoRollo: document.getElementById('inpRollAncho').value,
+          longRollo: document.getElementById('inpRollLong').value,
+          longDisponible: document.getElementById('inpRollDisponible').value,
+          costoTotal: document.getElementById('inpRollCosto').value,
+          estado: document.getElementById('selectRollEstado').value,
+          lote: document.getElementById('inpRollLote').value,
+          ubicacion: document.getElementById('inpRollUbicacion').value
+        };
+        if (editingRollId) { await DoliOpRollosDB.updateRoll(editingRollId, payload); }
+        else { await DoliOpRollosDB.createRoll(payload); }
+        closeRollForm();
+        renderAll();
+      });
+
+      // Auto-sync longDisponible con longRollo al crear
+      document.getElementById('inpRollLong').addEventListener('input', function() {
+        if (!editingRollId) {
+          document.getElementById('inpRollDisponible').value = this.value;
+        }
+      });
+
+      // Reportes PDF
+      var sidebarBtnPdf = document.getElementById('sidebarBtnPdf');
+      if (sidebarBtnPdf) {
+        sidebarBtnPdf.addEventListener('click', function(e) {
+          e.preventDefault();
+          alert('Generando reporte de inventario de rollos y materiales en formato PDF.');
+        });
+      }
+
+      // Nesting launcher
+      var btnNesting = document.getElementById('btnSidebarNestingLauncher');
+      if (btnNesting) {
+        btnNesting.addEventListener('click', function(e) {
+          if (e) e.preventDefault();
+          navigateToModule('doliop-nesting.html');
+        });
+      }
+
+      // ─── TRANSICIONES FLUIDAS ENTRE MODULOS ───
+      function navigateToModule(targetUrl) {
+        if (!targetUrl || targetUrl === '#' || window.location.pathname.endsWith(targetUrl)) return;
+        var viewport = document.querySelector('.main-viewport');
+        var progressBar = document.getElementById('moduleTransitionBar');
+        if (progressBar) progressBar.classList.add('active');
+        if (viewport) {
+          viewport.style.transition = 'opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease';
+          viewport.style.opacity = '0';
+          viewport.style.transform = 'translateY(-12px) scale(0.992)';
+          viewport.style.filter = 'blur(4px)';
+        }
+        setTimeout(function() { window.location.href = targetUrl; }, 190);
+      }
+
+      document.querySelectorAll('.module-nav-link, a[href="doliop-bento-dashboard.html"]').forEach(function(el) {
+        el.addEventListener('click', function(e) {
+          var href = this.getAttribute('href') || 'doliop-bento-dashboard.html';
+          if (href && href !== '#' && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            navigateToModule(href);
+          }
+        });
+      });
+
+      // Tecla Escape para cerrar modales + Ctrl+K
+      window.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') { closeMaterialForm(); closeRollForm(); }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (searchInput) searchInput.focus();
+        }
+      });
+
+      // ─── CONTROLES DE VENTANA FRAMELESS TAURI ───
+      function initTauriWindowControls() {
+        var btnMin = document.getElementById('winBtnMinimize');
+        var btnMax = document.getElementById('winBtnMaximize');
+        var btnClose = document.getElementById('winBtnClose');
+
+        async function doWindowAction(cmd, winMethod) {
+          try {
+            if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function') { await window.__TAURI__.core.invoke(cmd); return; }
+            if (window.__TAURI__ && typeof window.__TAURI__.invoke === 'function') { await window.__TAURI__.invoke(cmd); return; }
+          } catch(err) { console.warn('Tauri invoke error:', err); }
+          try {
+            if (window.__TAURI__ && window.__TAURI__.window && typeof window.__TAURI__.window.getCurrentWindow === 'function') {
+              var w = window.__TAURI__.window.getCurrentWindow();
+              if (w && typeof w[winMethod] === 'function') { await w[winMethod](); return; }
+            }
+            if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.appWindow) {
+              var aw = window.__TAURI__.window.appWindow;
+              if (aw && typeof aw[winMethod] === 'function') { await aw[winMethod](); return; }
+            }
+          } catch(err) { console.warn('Tauri window error:', err); }
+          if (winMethod === 'close') { try { window.close(); } catch(e) {} }
+        }
+
+        if (btnMin) { btnMin.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); doWindowAction('app_minimize', 'minimize'); }); }
+        if (btnMax) { btnMax.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); doWindowAction('app_toggle_maximize', 'toggleMaximize'); }); }
+        if (btnClose) { btnClose.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); doWindowAction('app_close', 'close'); }); }
+      }
+      initTauriWindowControls();
+
+      // ─── INICIALIZACION ───
+      renderAll();
+    })();
+  </script>
+
+</body>
+</html>

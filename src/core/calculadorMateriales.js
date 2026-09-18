@@ -1,12 +1,7 @@
 /**
- * src/core/calculadorMateriales.js — Regla R11: Catálogo de Materiales, Costeo y Escenarios SVG Nativos
- * 
- * Implementa:
- * - Análisis puramente vectorial de Bounding Box para cualquier geometría arbitraria (sin hardcodear prendas)
- * - Regla del 30%: Si la franja sobrante horizontal es ≥30% del área del lienzo, se traza la línea vertical de corte
- *   y la tela a la derecha se devuelve al rollo sin costo. Si es <30%, queda como espacio para relleno (R2).
- * - Desglose profundo en %, metros, kg y $
- * - Generación de SVGs nativos para los 3 escenarios visuales (Bruto / Análisis / Final)
+ * src/core/calculadorMateriales.js — R11: Catálogo de Materiales, Costeo y Reportes
+ * Orquestador de costeo, merma y rendimientos textiles. Delega análisis geométrico
+ * a evaluadorFranja.js y renderizado visual a generadorEscenariosSvg.js.
  */
 
 (function(root) {
@@ -14,377 +9,86 @@
 
   var NestingTextil = root.NestingTextil || {};
 
-  /**
-   * Analiza de forma puramente vectorial todos los vértices de todos los moldes colocados
-   * y calcula el Bounding Box global exacto (minX, maxX, minY, maxY) aplicando las transformaciones
-   * afines 2D (translate + rotate) a cada vértice de cada polígono/path, sin asumir nombres ni tipos de prenda.
-   */
-  function calcularBoundingBoxGlobalPiezas(sheet) {
-    var globalMinX = Infinity, globalMaxX = -Infinity;
-    var globalMinY = Infinity, globalMaxY = -Infinity;
-    var totalPiezasDetectadas = 0;
-
-    if (sheet && sheet.resultado && sheet.resultado.svg_element) {
-      var svgRoot = sheet.resultado.svg_element;
-      var grupos = [];
-      if (typeof svgRoot.querySelectorAll === 'function') {
-        grupos = svgRoot.querySelectorAll('g');
-      }
-
-      for (var i = 0; i < grupos.length; i++) {
-        var g = grupos[i];
-        var transform = g.getAttribute('transform') || '';
-        var matchTrans = transform.match(/translate\(\s*([\d.-]+)[\s,]+([\d.-]+)\s*\)/);
-        if (!matchTrans) continue;
-
-        var tx = parseFloat(matchTrans[1]) || 0;
-        var ty = parseFloat(matchTrans[2]) || 0;
-
-        var rotDeg = 0;
-        var matchRot = transform.match(/rotate\(\s*([\d.-]+)\s*\)/);
-        if (matchRot) {
-          rotDeg = parseFloat(matchRot[1]) || 0;
-        }
-        var rad = (rotDeg * Math.PI) / 180;
-        var cosTheta = Math.cos(rad);
-        var sinTheta = Math.sin(rad);
-
-        var pathElem = g.querySelector('path') || g.querySelector('rect') || g.querySelector('polygon');
-        if (!pathElem) continue;
-
-        var d = pathElem.getAttribute('d') || '';
-        var matches = d.match(/[-+]?[0-9]*\.?[0-9]+/g);
-
-        if (matches && matches.length >= 2) {
-          totalPiezasDetectadas++;
-          for (var k = 0; k < matches.length; k += 2) {
-            var lx = parseFloat(matches[k]);
-            var ly = parseFloat(matches[k + 1]);
-            if (isNaN(lx) || isNaN(ly)) continue;
-
-            // Transformación afín 2D exacta del vértice
-            var gx = lx * cosTheta - ly * sinTheta + tx;
-            var gy = lx * sinTheta + ly * cosTheta + ty;
-
-            if (gx < globalMinX) globalMinX = gx;
-            if (gx > globalMaxX) globalMaxX = gx;
-            if (gy < globalMinY) globalMinY = gy;
-            if (gy > globalMaxY) globalMaxY = gy;
-          }
-        } else if (pathElem.tagName.toLowerCase() === 'rect') {
-          totalPiezasDetectadas++;
-          var rw = parseFloat(pathElem.getAttribute('width')) || 100;
-          var rh = parseFloat(pathElem.getAttribute('height')) || 100;
-          var corners = [{x: 0, y: 0}, {x: rw, y: 0}, {x: rw, y: rh}, {x: 0, y: rh}];
-          for (var c = 0; c < corners.length; c++) {
-            var cx = corners[c].x * cosTheta - corners[c].y * sinTheta + tx;
-            var cy = corners[c].x * sinTheta + corners[c].y * cosTheta + ty;
-            if (cx < globalMinX) globalMinX = cx;
-            if (cx > globalMaxX) globalMaxX = cx;
-            if (cy < globalMinY) globalMinY = cy;
-            if (cy > globalMaxY) globalMaxY = cy;
-          }
-        }
-      }
-    }
-
-    if (totalPiezasDetectadas === 0) {
-      return null;
-    }
-
-    return {
-      minX: Math.round(globalMinX),
-      maxX: Math.round(globalMaxX),
-      minY: Math.round(globalMinY),
-      maxY: Math.round(globalMaxY),
-      width: Math.round(globalMaxX - globalMinX),
-      height: Math.round(globalMaxY - globalMinY),
-      totalPiezas: totalPiezasDetectadas
-    };
+  // ═══════════════════════════════════════════════════════════════
+  // ANÁLISIS VECTORIAL Y REGLA DEL 30% (Módulo evaluadorFranja.js)
+  // ═══════════════════════════════════════════════════════════════
+  var _franjaModule = null;
+  if (typeof require === 'function') {
+    try { _franjaModule = require('./calculador/evaluadorFranja'); } catch(e) {}
   }
 
-  /**
-   * Determina la coordenada horizontal X máxima ocupada por las piezas en el lienzo.
-   */
-  function calcularLargoMaximoUsado(sheet) {
-    var anchoLienzo = (sheet && sheet.canvas && (sheet.canvas.ancho || sheet.canvas.width)) || 1500;
+  function getFranja() {
+    return _franjaModule || NestingTextil.evaluadorFranja || {};
+  }
 
-    var bbox = calcularBoundingBoxGlobalPiezas(sheet);
-    if (bbox && bbox.maxX > 0) {
-      // Bounding box vectorial exacto + 25mm de margen de seguridad
-      return Math.min(anchoLienzo, bbox.maxX + 25);
+  function calcularBoundingBoxGlobalPiezas(sheet) {
+    var fn = getFranja().calcularBoundingBoxGlobalPiezas;
+    if (fn) return fn(sheet);
+    if (NestingTextil.calcularBoundingBoxGlobalPiezas && NestingTextil.calcularBoundingBoxGlobalPiezas !== calcularBoundingBoxGlobalPiezas) {
+      return NestingTextil.calcularBoundingBoxGlobalPiezas(sheet);
     }
+    return null;
+  }
 
-    // Fallback para objetos mock en tests unitarios sin DOM SVG
+  function calcularLargoMaximoUsado(sheet) {
+    var fn = getFranja().calcularLargoMaximoUsado;
+    if (fn) return fn(sheet);
+    if (NestingTextil.calcularLargoMaximoUsado && NestingTextil.calcularLargoMaximoUsado !== calcularLargoMaximoUsado) {
+      return NestingTextil.calcularLargoMaximoUsado(sheet);
+    }
+    var canvasWidth = (sheet && sheet.canvas && (sheet.canvas.ancho || sheet.canvas.width)) || 1500;
     if (sheet && sheet.resultado && typeof sheet.resultado.largo_usado === 'number') {
       return sheet.resultado.largo_usado;
     }
-    if (sheet && sheet.resultado && typeof sheet.resultado.porcentaje_uso === 'number') {
-      var uso = sheet.resultado.porcentaje_uso;
-      if (uso < 0.60) {
-        return Math.round(anchoLienzo * Math.min(0.70, uso * 1.5));
-      }
-    }
-
-    return anchoLienzo;
+    return canvasWidth;
   }
 
-  /**
-   * Evalúa la regla del 30% sobre la franja sobrante de un lienzo.
-   * 
-   * @param {Object} sheet - Plantilla con resultado y canvas
-   * @param {number} anchoRolloMm - Dimensión transversal del rollo en mm
-   * @returns {Object} Resultado de la evaluación
-   */
   function evaluarFranja30Porciento(sheet, anchoRolloMm) {
-    var canvasWidth = (sheet.canvas && (sheet.canvas.ancho || sheet.canvas.width)) || 1500;
-    var canvasHeight = (sheet.canvas && (sheet.canvas.alto || sheet.canvas.height)) || 2500;
-
-    var maxXUsado = calcularLargoMaximoUsado(sheet);
-    var franjaSobranteMm = Math.max(0, canvasWidth - maxXUsado);
-
-    // Porcentaje del ancho total del lienzo que representa la franja sobrante
-    var franjaPct = (franjaSobranteMm / canvasWidth) * 100;
-    var areaFranjaM2 = (franjaSobranteMm * canvasHeight) / 1000000;
-
-    var resultado = {
-      largo_lienzo_mm: canvasWidth,
-      largo_usado_mm: maxXUsado,
-      franja_sobrante_mm: franjaSobranteMm,
-      franja_pct: Number(franjaPct.toFixed(1)),
-      area_franja_m2: Number(areaFranjaM2.toFixed(4)),
-      corte_30: false,
-      punto_corte_mm: null,
-      area_devuelta_m2: 0,
-      area_espacio_relleno_franja_m2: 0,
-      espacio_relleno_incluye_franja: false
-    };
-
-    if (franjaSobranteMm < 15) {
-      return resultado;
+    var fn = getFranja().evaluarFranja30Porciento;
+    if (fn) return fn(sheet, anchoRolloMm);
+    if (NestingTextil.evaluarFranja30Porciento && NestingTextil.evaluarFranja30Porciento !== evaluarFranja30Porciento) {
+      return NestingTextil.evaluarFranja30Porciento(sheet, anchoRolloMm);
     }
-
-    if (franjaPct >= 30) {
-      // ≥30%: Corte vertical — devolver al rollo sin costo
-      resultado.corte_30 = true;
-      resultado.punto_corte_mm = maxXUsado;
-      resultado.area_devuelta_m2 = Number(areaFranjaM2.toFixed(4));
-      resultado.area_espacio_relleno_franja_m2 = 0;
-      resultado.espacio_relleno_incluye_franja = false;
-    } else {
-      // <30%: La franja queda como parte del lienzo — espacio para relleno
-      resultado.corte_30 = false;
-      resultado.punto_corte_mm = null;
-      resultado.area_devuelta_m2 = 0;
-      resultado.area_espacio_relleno_franja_m2 = Number(areaFranjaM2.toFixed(4));
-      resultado.espacio_relleno_incluye_franja = true;
-    }
-
-    return resultado;
+    var w = (sheet && sheet.canvas && (sheet.canvas.ancho || sheet.canvas.width)) || 1500;
+    var h = (sheet && sheet.canvas && (sheet.canvas.alto || sheet.canvas.height)) || 2500;
+    var u = calcularLargoMaximoUsado(sheet), s = Math.max(0, w - u), p = (s / w) * 100, a = (s * h) / 1e6, c = p >= 30 && s >= 15;
+    return { largo_lienzo_mm: w, largo_usado_mm: u, franja_sobrante_mm: s, franja_pct: Number(p.toFixed(1)), area_franja_m2: Number(a.toFixed(4)), corte_30: c, punto_corte_mm: c ? u : null, area_devuelta_m2: c ? Number(a.toFixed(4)) : 0, area_espacio_relleno_franja_m2: c ? 0 : Number(a.toFixed(4)), espacio_relleno_incluye_franja: !c };
   }
 
-  /**
-   * Construye el elemento DOM SVG nativo para un escenario específico (1, 2 o 3).
-   * Clona directamente el SVG nativo devuelto por el motor activo (deepnest o svgnest)
-   * garantizando que el viewBox y las piezas coincidan con precisión absoluta sin desbordes.
-   * 
-   * @param {Object} sheet - Plantilla con resultado y canvas
-   * @param {number} numEscenario - 1 (Bruto), 2 (Análisis) o 3 (Final)
-   * @param {Object} layoutRelleno - Resultado del relleno (opcional para Escenario 3)
-   * @returns {SVGElement} Elemento SVG listo para incrustar en el DOM
-   */
+  // ═══════════════════════════════════════════════════════════════
+  // RENDERIZADO DOM SVG DE ESCENARIOS (Módulo generadorEscenariosSvg.js)
+  // ═══════════════════════════════════════════════════════════════
+  var _svgEscenariosModule = null;
+  if (typeof require === 'function') {
+    try { _svgEscenariosModule = require('./calculador/generadorEscenariosSvg'); } catch(e) {}
+  }
+
+  function getSvgEscenarios() {
+    return _svgEscenariosModule || NestingTextil.generadorEscenariosSvg || {};
+  }
+
   function construirSvgEscenario(sheet, numEscenario, layoutRelleno) {
-    if (typeof document === 'undefined') {
-      return null;
+    var fn = getSvgEscenarios().construirSvgEscenario;
+    if (fn) return fn(sheet, numEscenario, layoutRelleno);
+    if (NestingTextil.construirSvgEscenario && NestingTextil.construirSvgEscenario !== construirSvgEscenario) {
+      return NestingTextil.construirSvgEscenario(sheet, numEscenario, layoutRelleno);
     }
-
-    var canvas = sheet.canvas || { ancho: 1500, alto: 2500 };
-    var ancho = canvas.ancho || canvas.width || 1500;
-    var alto = canvas.alto || canvas.height || 2500;
-    var evalFranja = sheet.evaluacion_franja || evaluarFranja30Porciento(sheet, ancho);
-
-    var NS = "http://www.w3.org/2000/svg";
-
-    // Base SVG: Si es Escenario 3 y hay layout combinado, usar el SVG combinado del motor.
-    // Si no, usar el svg_element nativo del ancla.
-    var baseSvg = null;
-    if (numEscenario === 3 && layoutRelleno && layoutRelleno.resultado_combinado && layoutRelleno.resultado_combinado.svg_element) {
-      baseSvg = layoutRelleno.resultado_combinado.svg_element;
-    } else if (sheet.resultado && sheet.resultado.svg_element) {
-      baseSvg = sheet.resultado.svg_element;
-    }
-
-    var svg;
-    if (baseSvg && typeof baseSvg.cloneNode === 'function') {
-      svg = baseSvg.cloneNode(true);
-      svg.setAttribute("style", "max-width: 100%; max-height: 260px; height: auto; border-radius: 4px;");
-    } else {
-      // Fallback para entornos de test unitario sin SVG del motor
-      svg = document.createElementNS(NS, "svg");
-      svg.setAttribute("xmlns", NS);
-      svg.setAttribute("width", ancho);
-      svg.setAttribute("height", alto);
-      svg.setAttribute("viewBox", "0 0 " + ancho + " " + alto);
-      svg.setAttribute("style", "max-width: 100%; max-height: 260px; height: auto; border-radius: 4px;");
-
-      var binRect = document.createElementNS(NS, "rect");
-      binRect.setAttribute("id", "bin_bg");
-      binRect.setAttribute("x", "0");
-      binRect.setAttribute("y", "0");
-      binRect.setAttribute("width", ancho);
-      binRect.setAttribute("height", alto);
-      binRect.setAttribute("fill", "#ffffff");
-      binRect.setAttribute("stroke", "#334155");
-      binRect.setAttribute("stroke-width", "2");
-      svg.appendChild(binRect);
-    }
-
-    // Obtener dimensiones reales del viewBox del SVG
-    var viewBoxAttr = svg.getAttribute("viewBox");
-    var vbWidth = ancho;
-    var vbHeight = alto;
-    if (viewBoxAttr) {
-      var parts = viewBoxAttr.split(/[\s,]+/);
-      if (parts.length === 4) {
-        vbWidth = parseFloat(parts[2]) || ancho;
-        vbHeight = parseFloat(parts[3]) || alto;
-      }
-    }
-
-    // Asegurar que el lienzo conserve su proporción física exacta (xMidYMid meet) sin distorsión
-    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    svg.setAttribute("style", "max-width: 100%; max-height: 280px; height: auto; border-radius: 4px; aspect-ratio: " + vbWidth + " / " + vbHeight + ";");
-
-    var puntoCorteX = evalFranja.punto_corte_mm || vbWidth;
-
-    if (numEscenario === 1) {
-      // ═══ ESCENARIO 1: Solo Ancla ═══
-      return svg;
-    } else if (numEscenario === 2) {
-      // ═══ ESCENARIO 2: Análisis de Espacio ═══
-      // Fondo amarillo del espacio disponible detrás de las piezas
-      var rectAmarillo = document.createElementNS(NS, "rect");
-      rectAmarillo.setAttribute("id", "espacio_relleno_amarillo");
-      rectAmarillo.setAttribute("x", "0");
-      rectAmarillo.setAttribute("y", "0");
-      rectAmarillo.setAttribute("width", evalFranja.corte_30 ? puntoCorteX : vbWidth);
-      rectAmarillo.setAttribute("height", vbHeight);
-      rectAmarillo.setAttribute("fill", "#fef08a");
-      rectAmarillo.setAttribute("fill-opacity", "0.45");
-
-      var primerG = svg.querySelector('g');
-      if (primerG) {
-        svg.insertBefore(rectAmarillo, primerG);
-      } else {
-        svg.appendChild(rectAmarillo);
-      }
-
-      // Si hubo corte ≥30%: Línea roja VERTICAL en X = puntoCorteX
-      if (evalFranja.corte_30 && evalFranja.punto_corte_mm) {
-        var lineaCorte = document.createElementNS(NS, "line");
-        lineaCorte.setAttribute("id", "linea_corte_30");
-        lineaCorte.setAttribute("x1", puntoCorteX);
-        lineaCorte.setAttribute("y1", "0");
-        lineaCorte.setAttribute("x2", puntoCorteX);
-        lineaCorte.setAttribute("y2", vbHeight);
-        lineaCorte.setAttribute("stroke", "#ef4444");
-        lineaCorte.setAttribute("stroke-width", "8");
-        lineaCorte.setAttribute("stroke-dasharray", "24,16");
-        svg.appendChild(lineaCorte);
-
-        var textoDevuelta = document.createElementNS(NS, "text");
-        textoDevuelta.setAttribute("x", puntoCorteX + Math.max(40, (vbWidth - puntoCorteX) / 2));
-        textoDevuelta.setAttribute("y", vbHeight / 2);
-        textoDevuelta.setAttribute("text-anchor", "middle");
-        textoDevuelta.setAttribute("dominant-baseline", "middle");
-        textoDevuelta.setAttribute("fill", "#94a3b8");
-        textoDevuelta.setAttribute("font-size", "28");
-        textoDevuelta.setAttribute("font-weight", "600");
-        textoDevuelta.setAttribute("font-family", "sans-serif");
-        textoDevuelta.textContent = "♻️ Tela devuelta al rollo (" + evalFranja.franja_pct + "%)";
-        svg.appendChild(textoDevuelta);
-      }
-    } else if (numEscenario === 3) {
-      // ═══ ESCENARIO 3: Resultado Final (Ancla + Relleno) ═══
-      if (evalFranja.corte_30 && evalFranja.punto_corte_mm) {
-        var lineaCorte3 = document.createElementNS(NS, "line");
-        lineaCorte3.setAttribute("id", "linea_corte_30");
-        lineaCorte3.setAttribute("x1", puntoCorteX);
-        lineaCorte3.setAttribute("y1", "0");
-        lineaCorte3.setAttribute("x2", puntoCorteX);
-        lineaCorte3.setAttribute("y2", vbHeight);
-        lineaCorte3.setAttribute("stroke", "#ef4444");
-        lineaCorte3.setAttribute("stroke-width", "8");
-        lineaCorte3.setAttribute("stroke-dasharray", "24,16");
-        svg.appendChild(lineaCorte3);
-      }
-
-      // ═══ R15: Líneas verdes de corte compartido (Common Line Cutting) ═══
-      var metricasR15 = null;
-      if (sheet.resultado && sheet.resultado.metricas_r15) {
-        metricasR15 = sheet.resultado.metricas_r15;
-      } else if (sheet.resultado && sheet.resultado.metricas_r15_pre) {
-        metricasR15 = sheet.resultado.metricas_r15_pre;
-      }
-      if (layoutRelleno && layoutRelleno.resultado_combinado && layoutRelleno.resultado_combinado.metricas_r15) {
-        metricasR15 = layoutRelleno.resultado_combinado.metricas_r15;
-      }
-
-      if (metricasR15 && metricasR15.lineas_compartidas_absolutas && metricasR15.lineas_compartidas_absolutas.length > 0) {
-        var lineas = metricasR15.lineas_compartidas_absolutas;
-        for (var lci = 0; lci < lineas.length; lci++) {
-          var lc = lineas[lci];
-          var lineaVerde = document.createElementNS(NS, "line");
-          lineaVerde.setAttribute("x1", Math.round(lc.x1));
-          lineaVerde.setAttribute("y1", Math.round(lc.y1));
-          lineaVerde.setAttribute("x2", Math.round(lc.x2));
-          lineaVerde.setAttribute("y2", Math.round(lc.y2));
-          lineaVerde.setAttribute("stroke", "#10b981");
-          lineaVerde.setAttribute("stroke-width", "3");
-          lineaVerde.setAttribute("stroke-linecap", "round");
-          lineaVerde.setAttribute("data-tipo", "corte-compartido-r15");
-          svg.appendChild(lineaVerde);
-        }
-      }
-    }
-
-    return svg;
+    return null;
   }
 
-  /**
-   * Genera los metadatos de los 3 escenarios visuales por cada plantilla.
-   */
   function generarMetadatosEscenarios(sheet, evalFranja, resultadoRelleno) {
+    var fn = getSvgEscenarios().generarMetadatosEscenarios;
+    if (fn) return fn(sheet, evalFranja, resultadoRelleno);
+    if (NestingTextil.generarMetadatosEscenarios && NestingTextil.generarMetadatosEscenarios !== generarMetadatosEscenarios) {
+      return NestingTextil.generarMetadatosEscenarios(sheet, evalFranja, resultadoRelleno);
+    }
     return {
-      escenario_1_bruto: {
-        descripcion: 'Resultado bruto del nesteo del producto ancla',
-        piezas_ancla: true,
-        piezas_relleno: false,
-        linea_corte_roja: false,
-        sombreado_amarillo: false
-      },
-      escenario_2_analisis: {
-        descripcion: 'Análisis de espacio disponible para la 2da etapa',
-        piezas_ancla: true,
-        piezas_relleno: false,
-        linea_corte_roja: evalFranja.corte_30,
-        punto_corte_mm: evalFranja.punto_corte_mm,
-        sombreado_amarillo: true,
-        zona_sombreado: evalFranja.corte_30 ? 'solo_huecos_internos' : 'huecos_internos_y_franja',
-        franja_pct: evalFranja.franja_pct
-      },
-      escenario_3_final: {
-        descripcion: 'Resultado final con piezas del producto de relleno',
-        piezas_ancla: true,
-        piezas_relleno: !!(resultadoRelleno && (resultadoRelleno.unidades_colocadas > 0 || resultadoRelleno.unidades_colocadas_por_lienzo > 0)),
-        linea_corte_roja: evalFranja.corte_30,
-        punto_corte_mm: evalFranja.punto_corte_mm,
-        sombreado_amarillo: true,
-        unidades_relleno_colocadas: resultadoRelleno ? (resultadoRelleno.unidades_colocadas_por_lienzo || resultadoRelleno.unidades_colocadas || 0) : 0,
-        producto_relleno_id: resultadoRelleno ? resultadoRelleno.producto_id : null
-      }
+      escenario_1_bruto: { descripcion: 'Resultado bruto del nesteo del producto ancla', piezas_ancla: true, piezas_relleno: false },
+      escenario_2_analisis: { descripcion: 'Análisis de espacio disponible para la 2da etapa', piezas_ancla: true, piezas_relleno: false, linea_corte_roja: !!(evalFranja && evalFranja.corte_30) },
+      escenario_3_final: { descripcion: 'Resultado final con piezas del producto de relleno', piezas_ancla: true, piezas_relleno: !!(resultadoRelleno && resultadoRelleno.unidades_colocadas > 0) }
     };
   }
+
 
   /**
    * Genera el reporte exhaustivo de materiales para todas las telas procesadas.

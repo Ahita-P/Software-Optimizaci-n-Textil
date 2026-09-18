@@ -382,6 +382,24 @@
 </head>
 <body>
 
+  <!-- Barra de Navegación DoliOp Studio -->
+  <header style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding: 10px 16px; background: #1e293b; border: 1px solid #334155; border-radius: 8px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <a href="doliop-bento-dashboard.html" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: #4b44ec; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: 700; font-size: 13px; transition: background 0.2s;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        DoliOp Bento Dashboard
+      </a>
+      <a href="doliop-productos.html" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: #0f172a; color: #94a3b8; border: 1px solid #475569; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/></svg>
+        Catálogo de Productos
+      </a>
+    </div>
+    <div style="font-size: 12px; color: #38bdf8; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+      <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
+      Laboratorio de Pruebas del Motor de Nesting
+    </div>
+  </header>
+
   <h1>🧵 Sistema de Nesting Textil Multi-Lienzo</h1>
   <div class="subtitulo">Optimización y orquestación de corte textil sobre motor SVGnest (100% local)</div>
 
@@ -436,10 +454,20 @@
     <div class="columna-card">
       <h2>📋 1. Pedido de Producción</h2>
 
-      <label>Producto a Fabricar:</label>
-      <select id="selProducto">
-        <!-- Poblado dinámicamente por JS -->
-      </select>
+      <div class="grid-2" style="margin-bottom: 8px;">
+        <div>
+          <label>Producto a Fabricar:</label>
+          <select id="selProducto">
+            <!-- Poblado dinámicamente por JS -->
+          </select>
+        </div>
+        <div id="boxTallaProducto" style="display:none;">
+          <label>Talla:</label>
+          <select id="selTallaProducto" style="font-weight: 700; color: #38bdf8;">
+            <!-- Poblado dinámicamente por JS -->
+          </select>
+        </div>
+      </div>
 
       <label>Cantidad Solicitada (Prendas completas):</label>
       <input type="number" id="inputCantidad" value="100" min="1" max="1000">
@@ -577,10 +605,20 @@
       </div>
 
       <h2 style="margin-top: 16px;">🔲 3. Producto de Relleno (2da Etapa — Prioridad 2)</h2>
-      <label>Producto de Relleno:</label>
-      <select id="selProductoRelleno">
-        <!-- Poblado dinámicamente por JS -->
-      </select>
+      <div class="grid-2" style="margin-bottom: 8px;">
+        <div>
+          <label>Producto de Relleno:</label>
+          <select id="selProductoRelleno">
+            <!-- Poblado dinámicamente por JS -->
+          </select>
+        </div>
+        <div id="boxTallaRelleno" style="display:none;">
+          <label>Talla Relleno:</label>
+          <select id="selTallaRelleno" style="font-weight: 700; color: #38bdf8;">
+            <!-- Poblado dinámicamente por JS -->
+          </select>
+        </div>
+      </div>
       <div class="grid-2" style="margin-top: 8px;">
         <div>
           <label>Cantidad de Prendas Relleno:</label>
@@ -721,15 +759,28 @@
 
   <!-- ═══ SCRIPTS de Orquestación ═══ -->
   <script src="src/datos/datosSemilla.js"></script>
+  <script src="src/datos/catalogoMoldes.js"></script>
   <script src="src/datos/almacenamiento.js"></script>
+  <script src="src/datos/gestor/conversorUnidadesSvg.js"></script>
+  <script src="src/datos/gestor/almacenMoldesEditados.js"></script>
   <script src="src/datos/gestorProductos.js"></script>
   <script src="src/core/expandirProducto.js"></script>
   <script src="src/core/particionarPorTela.js"></script>
+  <script src="src/core/calculador/evaluadorFranja.js"></script>
+  <script src="src/core/calculador/generadorEscenariosSvg.js"></script>
   <script src="src/core/calculadorMateriales.js"></script>
+  <script src="src/core/alineador/geometriaSvg.js"></script>
+  <script src="src/core/alineador/detectorBordes.js"></script>
+  <script src="src/core/alineador/validadorColisiones.js"></script>
+  <script src="src/core/alineador/desempaquetadorSuperMoldes.js"></script>
+  <script src="src/core/alineador/acopladorSuperMoldes.js"></script>
   <script src="src/core/alineadorBordes.js"></script>
   <script src="src/core/constructorReporte.js"></script>
   <script src="src/motor/cacheLayouts.js"></script>
   <script src="src/motor/nestearUnaVez.js"></script>
+  <script src="src/core/ancla/geometriaMatematica.js"></script>
+  <script src="src/core/ancla/buscadorCapacidad.js"></script>
+  <script src="src/core/ancla/orquestadorRelleno.js"></script>
   <script src="src/core/orquestadorAncla.js"></script>
   <script src="src/core/orquestador.js"></script>
 
@@ -752,7 +803,41 @@
     // ═══════════════════════════════════════════════════════
 
     /**
-     * Poblar los <select> de productos dinámicamente (semilla + usuario).
+     * Actualiza los selectores de talla según el producto seleccionado.
+     */
+    function actualizarSelectTallas(tipo) {
+      var esPrincipal = tipo === 'principal';
+      var selP = document.getElementById(esPrincipal ? 'selProducto' : 'selProductoRelleno');
+      var boxT = document.getElementById(esPrincipal ? 'boxTallaProducto' : 'boxTallaRelleno');
+      var selT = document.getElementById(esPrincipal ? 'selTallaProducto' : 'selTallaRelleno');
+      if (!selP || !boxT || !selT) return;
+
+      var prodKey = selP.value;
+      if (!prodKey) {
+        boxT.style.display = 'none';
+        return;
+      }
+
+      var tallas = NestingTextil.gestorProductos.obtenerTallasDeProducto(prodKey);
+      if (tallas && tallas.length > 1) {
+        boxT.style.display = 'block';
+        var valorActual = selT.value;
+        selT.innerHTML = '';
+        var activa = NestingTextil.gestorProductos.obtenerTallaActiva(prodKey);
+        for (var i = 0; i < tallas.length; i++) {
+          var opt = document.createElement('option');
+          opt.value = tallas[i];
+          opt.textContent = tallas[i];
+          if (tallas[i] === activa) opt.selected = true;
+          selT.appendChild(opt);
+        }
+      } else {
+        boxT.style.display = 'none';
+      }
+    }
+
+    /**
+     * Poblar los <select> de productos dinámicamente (semilla + usuario + carpeta Moldes).
      */
     function poblarSelectsProductos() {
       var todos = NestingTextil.gestorProductos.obtenerTodosLosProductos();
@@ -808,6 +893,9 @@
       } else {
         selRelleno.value = '';
       }
+
+      actualizarSelectTallas('principal');
+      actualizarSelectTallas('relleno');
     }
 
     /**
@@ -823,10 +911,20 @@
         var prod = todos[key];
         var esSemilla = prod._esSemilla !== false;
         var esUsuario = prod.esUsuario === true;
+        var esCarpeta = prod._esCarpeta === true;
 
         var card = document.createElement('div');
-        card.className = 'producto-card ' + (esUsuario ? 'usuario' : 'semilla');
+        card.className = 'producto-card ' + (esCarpeta ? 'usuario' : (esUsuario ? 'usuario' : 'semilla'));
         card.id = 'prod_card_' + key;
+
+        var badgeTipo = '';
+        if (esCarpeta) {
+          badgeTipo = '<span class="badge-usuario" style="background:#1e3a8a; color:#93c5fd;">📁 Carpeta</span>';
+        } else if (esUsuario) {
+          badgeTipo = '<span class="badge-usuario">👤 Usuario</span>';
+        } else {
+          badgeTipo = '<span class="badge-semilla">📋 Sistema</span>';
+        }
 
         // Header
         var header = document.createElement('div');
@@ -835,7 +933,7 @@
           '<span class="producto-nombre">📦 ' + prod.nombre + '</span>' +
           '<div class="producto-badges">' +
             '<span class="badge-prio badge-prio-' + (prod.prioridad || 1) + '">Prio ' + (prod.prioridad || 1) + '</span>' +
-            '<span class="' + (esUsuario ? 'badge-usuario' : 'badge-semilla') + '">' + (esUsuario ? '👤 Usuario' : '📋 Sistema') + '</span>' +
+            badgeTipo +
             '<span style="color:#64748b; font-size:12px;">' + (prod.moldes ? prod.moldes.length : 0) + ' molde(s) ▾</span>' +
           '</div>';
         header.setAttribute('data-prod-id', key);
@@ -853,22 +951,42 @@
           body.innerHTML += '<div style="color:#94a3b8; font-size:12px; margin-top:8px; font-style:italic;">' + prod.descripcion + '</div>';
         }
 
+        // Barra de selección de talla si el producto tiene gradación
+        if (prod.tallasDisponibles && prod.tallasDisponibles.length > 0) {
+          var barTalla = document.createElement('div');
+          barTalla.style = 'display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 8px 0; padding:8px 12px; background:#070d19; border:1px solid #1e293b; border-radius:6px;';
+          barTalla.innerHTML =
+            '<div style="display:flex; align-items:center; gap:8px;">' +
+              '<span style="font-size:12px; font-weight:700; color:#38bdf8;">🏷️ Talla a inspeccionar/editar:</span>' +
+              '<select class="sel-talla-card" data-prod-id="' + key + '" style="font-size:12px; padding:4px 8px; border-radius:4px; border:1px solid #334155; background:#0f172a; color:#f8fafc; font-weight:600;">' +
+                prod.tallasDisponibles.map(function(t) {
+                  return '<option value="' + t + '" ' + (t === prod.tallaActiva ? 'selected' : '') + '>' + t + '</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+            '<span style="font-size:11px; color:#94a3b8;">' + (prod.moldes ? prod.moldes.length : 0) + ' moldes en ' + prod.tallaActiva + '</span>';
+
+          barTalla.querySelector('select').addEventListener('change', function(e) {
+            var pId = this.getAttribute('data-prod-id');
+            var nuevaTalla = this.value;
+            NestingTextil.gestorProductos.establecerTallaActiva(pId, nuevaTalla);
+            renderizarListaProductos();
+            poblarSelectsProductos();
+            actualizarPreviewMoldes();
+          });
+
+          body.appendChild(barTalla);
+        }
+
         // Lista de moldes
         var moldesHtml = '<div class="moldes-lista-gestion">';
         if (prod.moldes && prod.moldes.length > 0) {
           for (var mi = 0; mi < prod.moldes.length; mi++) {
             var m = prod.moldes[mi];
-            var anchoOrig = m.ancho_original || '';
-            var altoOrig = m.alto_original || '';
-            var unidadOrig = m.unidad_original || 'cm';
-            // Si proviene de versión previa con px y números > 80, convertir a cm
-            if (unidadOrig === 'px' && anchoOrig > 80) {
-              anchoOrig = Math.round((anchoOrig / 10) * 100) / 100;
-              altoOrig = Math.round((altoOrig / 10) * 100) / 100;
-              unidadOrig = 'cm';
-            }
+            var anchoOrig = m.ancho_cm || m.ancho_original || '';
+            var altoOrig = m.alto_cm || m.alto_original || '';
             var dimsTexto = (anchoOrig && altoOrig)
-              ? anchoOrig + ' × ' + altoOrig + ' ' + unidadOrig
+              ? anchoOrig + ' × ' + altoOrig + ' cm'
               : 'Dims. del path';
 
             // Construir SVG de preview
@@ -876,18 +994,19 @@
             if (m.svgPath) {
               var vb = m.svgViewBox || calcViewBoxFromPath(m.svgPath);
               svgPreview = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet">' +
-                '<path d="' + m.svgPath + '" fill="none" stroke="' + (m.color || '#3498db') + '" stroke-width="2.5"/></svg>';
+                '<path d="' + m.svgPath + '" fill="none" stroke="' + (m.color || '#38bdf8') + '" stroke-width="2.5"/></svg>';
             }
 
-            moldesHtml += '<div class="molde-gestion-item">' +
+            moldesHtml += '<div class="molde-gestion-item" style="cursor:pointer;" onclick="abrirEditorMoldeUI(\'' + key + '\', \'' + (prod.tallaActiva || '') + '\', \'' + m.id + '\')">' +
               '<div class="molde-svg-preview">' + svgPreview + '</div>' +
               '<div class="molde-detalle">' +
-                '<div class="nombre">' + m.nombre + ' <span style="display:inline-block; width:11px; height:11px; border:2.5px solid ' + (m.color || '#3498db') + '; border-radius:50%; background:transparent; vertical-align:middle; margin-left:4px;" title="Color del borde"></span></div>' +
-                '<div><span class="dims">📐 ' + dimsTexto + '</span></div>' +
+                '<div class="nombre">' + m.nombre + ' <span style="display:inline-block; width:11px; height:11px; border:2.5px solid ' + (m.color || '#38bdf8') + '; border-radius:50%; background:transparent; vertical-align:middle; margin-left:4px;" title="Color del borde"></span></div>' +
+                '<div><span class="dims" style="color:#38bdf8; font-weight:700;">📐 ' + dimsTexto + '</span></div>' +
                 '<div class="meta">×' + m.qty_per_unit + ' por prenda · Rot: [' + (m.rotaciones_permitidas || []).join('°, ') + '°]</div>' +
               '</div>' +
               '<div class="molde-acciones">' +
-                (esUsuario ? '<button class="btn-sm btn-danger" onclick="eliminarMoldeUI(\'' + key + '\', \'' + m.id + '\')">🗑️</button>' : '') +
+                '<button class="btn-sm" style="background:#0284c7; color:#fff; font-weight:600; margin-right:4px;" onclick="event.stopPropagation(); abrirEditorMoldeUI(\'' + key + '\', \'' + (prod.tallaActiva || '') + '\', \'' + m.id + '\')">✏️ Ver / Editar</button>' +
+                (esUsuario ? '<button class="btn-sm btn-danger" onclick="event.stopPropagation(); eliminarMoldeUI(\'' + key + '\', \'' + m.id + '\')">🗑️</button>' : '') +
               '</div>' +
             '</div>';
           }
@@ -1262,7 +1381,19 @@
             var leftDiv = document.createElement('div');
             leftDiv.className = 'molde-info-left';
             leftDiv.innerHTML = '<span class="molde-color" style="border-color:' + (m.color || '#38bdf8') + '"></span>' +
-                                '<span><strong>' + m.nombre + '</strong> (×' + m.qty_per_unit + ')</span>';
+                                '<span><strong>' + m.nombre + '</strong> (×' + m.qty_per_unit + ')</span>' +
+                                '<span style="font-size:11px; color:#38bdf8; margin-left:6px; font-weight:700;">📐 ' + (m.ancho_cm || '?') + ' × ' + (m.alto_cm || '?') + ' cm</span>';
+
+            var btnEditInPreview = document.createElement('button');
+            btnEditInPreview.type = 'button';
+            btnEditInPreview.style = 'background:#0284c7; color:#fff; font-size:11px; padding:2px 8px; margin-left:8px; border-radius:4px; border:none; cursor:pointer; font-weight:600;';
+            btnEditInPreview.textContent = '✏️ Editar';
+            btnEditInPreview.addEventListener('click', function(e) {
+              e.stopPropagation();
+              var tAct = NestingTextil.gestorProductos.obtenerTallaActiva(prodKey);
+              abrirEditorMoldeUI(prodKey, tAct, m.id);
+            });
+            leftDiv.appendChild(btnEditInPreview);
 
             var rightLabel = document.createElement('label');
             rightLabel.className = 'molde-toggle-btn';
@@ -1447,7 +1578,32 @@
     // Inicializar visualización del lienzo proporcional
     actualizarLienzoProporcional();
 
-    document.getElementById('selProducto').addEventListener('change', actualizarPreviewMoldes);
+    document.getElementById('selProducto').addEventListener('change', function() {
+      actualizarSelectTallas('principal');
+      actualizarPreviewMoldes();
+    });
+    var selTallaProdEl = document.getElementById('selTallaProducto');
+    if (selTallaProdEl) {
+      selTallaProdEl.addEventListener('change', function() {
+        var pKey = document.getElementById('selProducto').value;
+        NestingTextil.gestorProductos.establecerTallaActiva(pKey, this.value);
+        actualizarPreviewMoldes();
+        poblarSelectsProductos();
+      });
+    }
+
+    document.getElementById('selProductoRelleno').addEventListener('change', function() {
+      actualizarSelectTallas('relleno');
+    });
+    var selTallaRellEl = document.getElementById('selTallaRelleno');
+    if (selTallaRellEl) {
+      selTallaRellEl.addEventListener('change', function() {
+        var rKey = document.getElementById('selProductoRelleno').value;
+        NestingTextil.gestorProductos.establecerTallaActiva(rKey, this.value);
+        poblarSelectsProductos();
+      });
+    }
+
     actualizarPreviewMoldes();
 
     // ═══ METADATOS DINÁMICOS DEL MOTOR (Fase 2) ═══
@@ -2072,7 +2228,187 @@
     // Exponer globalmente para los onclick inline
     window.cambiarEscenario = cambiarEscenario;
 
+    // ═══════════════════════════════════════════════════════
+    // ═══ MODAL EDITOR DE DIMENSIONES DE MOLDE ═══
+    // ═══════════════════════════════════════════════════════
+
+    var _moldeEnEdicion = null;
+
+    function abrirEditorMoldeUI(productoId, talla, moldeId) {
+      talla = talla || NestingTextil.gestorProductos.obtenerTallaActiva(productoId);
+      var moldes = NestingTextil.gestorProductos.obtenerMoldesPorTalla(productoId, talla);
+      var m = null;
+      for (var i = 0; i < moldes.length; i++) {
+        if (moldes[i].id === moldeId) {
+          m = moldes[i];
+          break;
+        }
+      }
+      if (!m) {
+        alert('Molde no encontrado: ' + moldeId);
+        return;
+      }
+
+      _moldeEnEdicion = { productoId: productoId, talla: talla, moldeId: moldeId };
+
+      document.getElementById('modalEditTitulo').textContent = '📐 Ver y Editar: ' + m.nombre + ' (' + productoId + ' · ' + talla + ')';
+
+      var vb = m.svgViewBox || calcViewBoxFromPath(m.svgPath);
+      document.getElementById('modalEditPreviewSvg').innerHTML =
+        '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet" style="max-width:100%; max-height:180px;">' +
+        '<path d="' + m.svgPath + '" fill="none" stroke="' + (m.color || '#38bdf8') + '" stroke-width="2.5"/>' +
+        '</svg>';
+
+      document.getElementById('modalEditDimsDetectadas').innerHTML =
+        '📐 Medidas actuales: <strong>' + m.ancho_cm + ' cm</strong> de ancho × <strong>' + m.alto_cm + ' cm</strong> de alto (' + m.ancho_mm + ' × ' + m.alto_mm + ' mm)';
+
+      document.getElementById('inpEditMoldeAncho').value = m.ancho_cm;
+      document.getElementById('inpEditMoldeAlto').value = m.alto_cm;
+      document.getElementById('inpEditMoldeQty').value = m.qty_per_unit || 1;
+
+      var rots = m.rotaciones_permitidas || [0, 180];
+      var rotVal = '2';
+      if (rots.length >= 24) rotVal = '24';
+      else if (rots.length >= 8) rotVal = '8';
+      else if (rots.length === 4) rotVal = '4';
+      document.getElementById('inpEditMoldeRot').value = rotVal;
+
+      document.getElementById('inpEditMoldeColor').value = m.color || '#38bdf8';
+      document.getElementById('inpEditMoldeFabric').value = m.fabric_id || 'principal';
+
+      document.getElementById('modalEditorMolde').style.display = 'flex';
+    }
+    window.abrirEditorMoldeUI = abrirEditorMoldeUI;
+
+    function cerrarEditorMoldeUI() {
+      document.getElementById('modalEditorMolde').style.display = 'none';
+      _moldeEnEdicion = null;
+    }
+    window.cerrarEditorMoldeUI = cerrarEditorMoldeUI;
+
+    function guardarDimensionesModalUI() {
+      if (!_moldeEnEdicion) return;
+
+      var nuevoAncho = parseFloat(document.getElementById('inpEditMoldeAncho').value);
+      var nuevoAlto = parseFloat(document.getElementById('inpEditMoldeAlto').value);
+      var nuevaQty = parseInt(document.getElementById('inpEditMoldeQty').value) || 1;
+      var rotCode = document.getElementById('inpEditMoldeRot').value;
+      var nuevoColor = document.getElementById('inpEditMoldeColor').value;
+      var nuevaFabric = document.getElementById('inpEditMoldeFabric').value;
+
+      var nuevasRots = [0, 180];
+      if (rotCode === '4') nuevasRots = [0, 90, 180, 270];
+      else if (rotCode === '8') nuevasRots = [0, 45, 90, 135, 180, 225, 270, 315];
+      else if (rotCode === '24') {
+        nuevasRots = [];
+        for (var a = 0; a < 360; a += 15) nuevasRots.push(a);
+      }
+
+      try {
+        var actualizado = NestingTextil.gestorProductos.actualizarDimensionesMolde(
+          _moldeEnEdicion.productoId,
+          _moldeEnEdicion.talla,
+          _moldeEnEdicion.moldeId,
+          nuevoAncho,
+          nuevoAlto,
+          {
+            qty_per_unit: nuevaQty,
+            rotaciones: nuevasRots,
+            color: nuevoColor,
+            fabric_id: nuevaFabric
+          }
+        );
+
+        var mNombre = actualizado.nombre;
+        var pId = _moldeEnEdicion.productoId;
+        var tId = _moldeEnEdicion.talla;
+        cerrarEditorMoldeUI();
+        renderizarListaProductos();
+        poblarSelectsProductos();
+        actualizarPreviewMoldes();
+        log('✨ Dimensiones de "' + mNombre + '" actualizadas a ' + nuevoAncho + ' × ' + nuevoAlto + ' cm (' + pId + ' · ' + tId + ').');
+      } catch (err) {
+        alert('Error al guardar dimensiones: ' + err.message);
+      }
+    }
+    window.guardarDimensionesModalUI = guardarDimensionesModalUI;
+
+    function initModalEditorMolde() {
+      var btnGuardar = document.getElementById('btnGuardarDimensionesModal');
+      if (btnGuardar && !btnGuardar._hasModalListener) {
+        btnGuardar.addEventListener('click', guardarDimensionesModalUI);
+        btnGuardar._hasModalListener = true;
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initModalEditorMolde);
+    } else {
+      initModalEditorMolde();
+    }
+
     log('Sistema inicializado. Listo para procesar órdenes de moldería textil.');
   </script>
+
+  <!-- Modal Editor / Visualizador de Dimensiones de Molde -->
+  <div id="modalEditorMolde" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:9999; justify-content:center; align-items:center; backdrop-filter:blur(3px);">
+    <div style="background:#0f172a; border:1px solid #38bdf8; border-radius:12px; max-width:540px; width:92%; padding:20px; box-shadow:0 20px 35px -5px rgba(0,0,0,0.6); color:#f8fafc; max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
+        <h3 id="modalEditTitulo" style="margin:0; font-size:16px; color:#38bdf8;">📐 Ver y Editar Dimensiones del Molde</h3>
+        <button type="button" onclick="cerrarEditorMoldeUI()" style="background:transparent; border:none; color:#94a3b8; font-size:20px; cursor:pointer; line-height:1;">✕</button>
+      </div>
+
+      <!-- Preview visual del SVG -->
+      <div id="modalEditPreviewSvg" class="dialogo-preview-svg" style="background:#fff; border-radius:8px; padding:12px; display:flex; justify-content:center; align-items:center; max-height:200px; margin-bottom:12px;"></div>
+
+      <div id="modalEditDimsDetectadas" class="dims-detectadas" style="margin-bottom:14px; background:#0c4a6e; color:#7dd3fc; padding:8px 12px; border-radius:6px; font-size:12px; text-align:center;"></div>
+
+      <!-- Formulario de edición de medidas -->
+      <div class="grid-2" style="gap:12px; margin-bottom:12px;">
+        <div>
+          <label style="font-size:12px; color:#cbd5e1;">Ancho (cm):</label>
+          <input type="number" id="inpEditMoldeAncho" step="0.1" min="1" max="500" style="font-size:13px; padding:6px 10px;">
+        </div>
+        <div>
+          <label style="font-size:12px; color:#cbd5e1;">Alto (cm):</label>
+          <input type="number" id="inpEditMoldeAlto" step="0.1" min="1" max="500" style="font-size:13px; padding:6px 10px;">
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:12px; margin-bottom:14px;">
+        <div>
+          <label style="font-size:12px; color:#cbd5e1;">Cantidad por prenda:</label>
+          <input type="number" id="inpEditMoldeQty" min="1" max="20" style="font-size:13px; padding:6px 10px;">
+        </div>
+        <div>
+          <label style="font-size:12px; color:#cbd5e1;">Rotaciones permitidas:</label>
+          <select id="inpEditMoldeRot" style="font-size:12px; padding:6px 10px;">
+            <option value="2">2 (0°, 180° — Hilo textil)</option>
+            <option value="4">4 (0°, 90°, 180°, 270° — Cuadrante)</option>
+            <option value="8">8 (Cada 45° — Octantes)</option>
+            <option value="24">24 (Cada 15° — Alta libertad)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:12px; margin-bottom:16px;">
+        <div>
+          <label style="font-size:12px; color:#cbd5e1;">Color del borde:</label>
+          <input type="color" id="inpEditMoldeColor" style="width:100%; height:36px; padding:2px; border-radius:6px; border:1px solid #334155; background:#1e293b; cursor:pointer;">
+        </div>
+        <div>
+          <label style="font-size:12px; color:#cbd5e1;">Asignar a Tela / Lienzo:</label>
+          <select id="inpEditMoldeFabric" style="font-size:12px; padding:6px 10px;">
+            <option value="principal">Tela Principal (Lienzo 1)</option>
+            <option value="secundaria">Tela Secundaria (Lienzo 2)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #1e293b; padding-top:12px;">
+        <button type="button" class="btn-sm" onclick="cerrarEditorMoldeUI()" style="background:#334155; color:#cbd5e1; padding:8px 14px; font-weight:600;">✕ Cancelar</button>
+        <button type="button" class="btn-sm btn-success" id="btnGuardarDimensionesModal" onclick="guardarDimensionesModalUI()" style="font-weight:700; padding:8px 16px;">💾 Guardar Dimensiones</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

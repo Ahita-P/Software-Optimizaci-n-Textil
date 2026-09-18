@@ -1,29 +1,66 @@
-# Dependencias de paquetes
+# ═══════════════════════════════════════════════
+# DEPENDENCIAS Y COMPILACIÓN (VITE / NODE)
+# ═══════════════════════════════════════════════
 node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
 
-# Tauri y compilaciones de escritorio (Rust / C++)
-src-tauri/
+# ═══════════════════════════════════════════════
+# TAURI & RUST (7 GB DE ARTEFACTOS COMPILADOS)
+# Solo ignoramos target y schemas generados.
+# ¡NO se ignora src-tauri/ para preservar tauri.conf.json y código Rust!
+# ═══════════════════════════════════════════════
+src-tauri/target/
+src-tauri/gen/schemas/
 
-# Informes académicos y documentos de planificación
-Informes y documentacion/
-Planificacion/
-
-# Archivos comprimidos de respaldo
+# ═══════════════════════════════════════════════
+# COPIAS DE SEGURIDAD Y ARCHIVOS GRANDES (>100MB)
+# ═══════════════════════════════════════════════
+_backups/
+Moldes/
 *.zip
 *.rar
 *.7z
 *.tar.gz
 
-# Logs y depuración
+# ═══════════════════════════════════════════════
+# INFORMES ACADÉMICOS Y PLANIFICACIÓN PRIVADA
+# ═══════════════════════════════════════════════
+Informes y documentacion/
+Planificacion/
+docs/
+
+# ═══════════════════════════════════════════════
+# SCRIPTS TEMPORALES Y PRUEBAS LOCALES
+# ═══════════════════════════════════════════════
+scratch/
+
+# ═══════════════════════════════════════════════
+# LOGS Y DEPURACIÓN
+# ═══════════════════════════════════════════════
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 
-# Archivos del sistema operativo y editores
+# ═══════════════════════════════════════════════
+# ARCHIVOS DEL SISTEMA OPERATIVO Y EDITORES
+# ═══════════════════════════════════════════════
 .DS_Store
 Thumbs.db
 desktop.ini
 .vscode/
 .idea/
 *.swp
+*.swo
+
+# ═══════════════════════════════════════════════
+# VARIABLES DE ENTORNO
+# ═══════════════════════════════════════════════
+.env
+.env.local
+.env.*.local
+

@@ -1,0 +1,2687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DoliOp Studio — Módulo Principal de Nesting Textil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/doliop-core.css">
+  <link rel="stylesheet" href="src/styles/nesting.css">
+</head>
+<body>
+  <div class="desktop-app-frame">
+    <div class="app-canvas" id="appCanvas">
+      <div class="module-transition-bar" id="moduleTransitionBar"></div>
+      <div class="ambient-glow-wrapper" aria-hidden="true">
+        <div class="ambient-spotlight" id="ambientSpotlight"></div>
+      </div>
+
+      <!-- ═══ TOPBAR DE LA VENTANA TAURI ═══ -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="topbar-brand-title">
+            <span>DoliOp Studio</span>
+            <span class="topbar-brand-badge">Optimización Textil</span>
+            <span style="display:inline-flex; align-items:center; gap:6px; margin-left:8px;">
+              <span id="statusDot" style="width:7px; height:7px; border-radius:50%; background:#10b981; display:inline-block;"></span>
+              <span id="engineStatusLabel" style="font-size:10px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.4px;">Motor Listo</span>
+            </span>
+          </div>
+
+          <!-- Buscador Global Unificado -->
+          <div class="topbar-search-box" id="topbarSearchContainer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="globalSearchInput" placeholder="Buscar por modelo, talla o categoría..." aria-label="Buscar producto" autocomplete="off">
+            <span class="kbd-shortcut">Ctrl+K</span>
+
+            <div class="search-flyout-results" id="searchFlyoutResults" style="display: none;">
+              <div class="search-results-list" id="searchResultsList"></div>
+              <div class="search-results-footer" id="searchResultsFooter">
+                <a href="doliop-productos.html" id="searchGoCatalogLink">Ver todos en Catálogo de Productos →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Botón Exportar PDF / Ficha -->
+          <button class="btn-export-top" type="button" id="btnExportarTop" title="Exportar Reportes PDF">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Reportes PDF</span>
+          </button>
+
+          <!-- Botón Nuevo Proceso (Activo / Indicador) -->
+          <button class="btn-new-process" type="button" id="btnNuevoProcesoTop" onclick="irAFase(1)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Nuevo Proceso</span>
+          </button>
+
+          <!-- Divisor y Controles de Ventana Nativa Tauri -->
+          <div class="window-controls-divider"></div>
+          <div class="window-controls-group" aria-label="Controles de ventana">
+            <button class="win-control-btn btn-win-minimize" id="winBtnMinimize" type="button" title="Minimizar" aria-label="Minimizar">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button class="win-control-btn btn-win-maximize" id="winBtnMaximize" type="button" title="Maximizar o Restaurar" aria-label="Maximizar o Restaurar">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+            </button>
+            <button class="win-control-btn btn-win-close" id="winBtnClose" type="button" title="Cerrar DoliOp Studio" aria-label="Cerrar ventana">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ═══ CUERPO INTERIOR: BARRA LATERAL FUSIONADA + WORKSPACE BENTO ═══ -->
+      <div class="canvas-inner-body">
+
+        <!-- Barra lateral fusionada DoliOp -->
+        <aside class="fused-sidebar-container" aria-label="Herramientas DoliOp Fused">
+          <svg class="fused-rail-svg" viewBox="0 0 66 560" preserveAspectRatio="none" aria-hidden="true">
+            <path class="fused-rail-path" d="M 0,0 C 0,28 66,22 66,52 L 66,508 C 66,538 0,532 0,560 L 0,0 Z" />
+          </svg>
+
+          <div class="fused-sidebar-content">
+            <!-- Monograma Superior -->
+            <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="DoliOp Studio">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <path d="M17.5 14v7M14 17.5h7"/>
+              </svg>
+              <div class="sidebar-flyout-pill">DoliOp Studio</div>
+            </a>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Navegación Nuclear -->
+            <nav class="sidebar-nav-list">
+              <!-- 1. Principal / Dashboard -->
+              <a href="doliop-bento-dashboard.html" class="sidebar-nav-item module-nav-link" aria-label="Sección Principal">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                  <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Principal</div>
+              </a>
+
+              <!-- 2. Catálogo de Productos -->
+              <a href="doliop-productos.html" class="sidebar-nav-item module-nav-link" aria-label="Catálogo de Productos">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                  <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Catálogo de Productos</div>
+              </a>
+
+              <!-- 3. INICIO DE NESTING (CÍRCULO DESTACADO IDÉNTICO AL DASHBOARD) -->
+              <button class="sidebar-nesting-launcher" aria-label="Núcleo de Nesting" id="btnSidebarNestingLauncher" onclick="irAFase(1)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Núcleo de Nesting</div>
+              </button>
+
+              <!-- 4. Historial -->
+              <a href="#" class="sidebar-nav-item" aria-label="Historial de Reportes">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Historial de Reportes</div>
+              </a>
+
+              <!-- 5. Rollos de Tela -->
+              <a href="doliop-rollos.html" class="sidebar-nav-item module-nav-link" aria-label="Gestión de Rollos">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Rollos de Tela</div>
+              </a>
+            </nav>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Utilidades de la Barra: Selector de Temas PRO, Notificaciones, PDF -->
+            <nav class="sidebar-nav-list">
+              <div class="sidebar-nav-item theme-flyout-trigger" role="button" tabindex="0" aria-label="Alternar Temas Visuales" id="sidebarThemeTrigger">
+                <span class="pro-mini-badge">PRO</span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <div class="sidebar-flyout-pill flyout-themes-selector">
+                  <span class="flyout-theme-title">Tema:</span>
+                  <div class="theme-options-strip" role="radiogroup">
+                    <button class="theme-chip-btn" data-theme-val="dark"><span>Oscuro</span></button>
+                    <button class="theme-chip-btn active" data-theme-val="warm"><span>Cálido</span></button>
+                    <button class="theme-chip-btn" data-theme-val="cold"><span>Frío</span></button>
+                    <button class="theme-chip-btn" data-theme-val="light"><span>Claro</span></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Notificaciones -->
+              <a href="#" class="sidebar-nav-item" aria-label="Centro de Notificaciones">
+                <span class="notif-badge-dot"></span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Alertas del Sistema</div>
+              </a>
+
+              <!-- Reportes PDF -->
+              <a href="#" class="sidebar-nav-item" aria-label="Reportes Técnicos PDF" id="sidebarBtnPdf">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Reportes Técnicos PDF</div>
+              </a>
+            </nav>
+          </div>
+        </aside>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             WORKSPACE BENTO: HERO BANNER + STEPPER STRIP + GRID
+             ═══════════════════════════════════════════════════════════════ -->
+        <main class="main-viewport nesting-bento-viewport">
+          
+          <!-- ═══════════════════════════════════════════════════════════════
+               BENTO FLOW HEADER CON CADENA STEPPER HORIZONTAL (MAQUETA MOCKUP)
+               ═══════════════════════════════════════════════════════════════ -->
+          <section class="nesting-flow-header">
+            <div class="flow-header-title-box">
+              <div class="flow-header-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>
+                <span id="flowPhaseBadge">Fase 1 · Catálogo</span>
+              </div>
+              <h1 class="flow-header-title" id="flowPhaseTitle">Selección de Producto</h1>
+              <p class="flow-header-desc" id="flowPhaseDesc">Selecciona la prenda a fabricar. Los moldes base se cargarán automáticamente para la optimización.</p>
+            </div>
+
+            <!-- Cadena Stepper de 5 Fases Conectadas -->
+            <nav class="stepper-chain-nav" aria-label="Fases del proceso de nesting">
+              <button type="button" class="stepper-chain-item active" data-step="1" id="stepTab1" onclick="irAFase(1)">
+                <div class="stepper-chain-circle">1</div>
+                <div class="stepper-chain-text">
+                  <span class="stepper-chain-name">Producto</span>
+                  <span class="stepper-chain-sub">Catálogo</span>
+                </div>
+              </button>
+              <div class="stepper-chain-line"></div>
+
+              <button type="button" class="stepper-chain-item" data-step="2" id="stepTab2" onclick="irAFase(2)">
+                <div class="stepper-chain-circle">2</div>
+                <div class="stepper-chain-text">
+                  <span class="stepper-chain-name">Moldes</span>
+                  <span class="stepper-chain-sub">Tallas & Piezas</span>
+                </div>
+              </button>
+              <div class="stepper-chain-line"></div>
+
+              <button type="button" class="stepper-chain-item" data-step="3" id="stepTab3" onclick="irAFase(3)">
+                <div class="stepper-chain-circle">3</div>
+                <div class="stepper-chain-text">
+                  <span class="stepper-chain-name">Telas</span>
+                  <span class="stepper-chain-sub">Lienzos & Padding</span>
+                </div>
+              </button>
+              <div class="stepper-chain-line"></div>
+
+              <button type="button" class="stepper-chain-item" data-step="4" id="stepTab4" onclick="irAFase(4)">
+                <div class="stepper-chain-circle">4</div>
+                <div class="stepper-chain-text">
+                  <span class="stepper-chain-name">Reglas</span>
+                  <span class="stepper-chain-sub">R15 & Rescate</span>
+                </div>
+              </button>
+              <div class="stepper-chain-line"></div>
+
+              <button type="button" class="stepper-chain-item" data-step="5" id="stepTab5" onclick="irAFase(5)">
+                <div class="stepper-chain-circle">5</div>
+                <div class="stepper-chain-text">
+                  <span class="stepper-chain-name">Nesting</span>
+                  <span class="stepper-chain-sub">3 Escenarios</span>
+                </div>
+              </button>
+            </nav>
+          </section>
+
+          <!-- Grid Workspace: Paneles Izquierda + Dock Derecha -->
+          <div class="nesting-workspace-grid phase-1-mode" id="nestingWorkspaceGrid">
+            
+            <!-- Columna Izquierda: Paneles de Fase -->
+            <section class="nesting-main-area">
+
+            <!-- ═════════════════════════════════════════════════════════
+                 FASE 1: CATÁLOGO Y SELECCIÓN DE PRODUCTO (MAQUETA BENTO)
+                 ═════════════════════════════════════════════════════════ -->
+            <div class="nesting-phase-panel active" id="panelFase1">
+              <div class="phase-product-layout">
+                
+                <!-- COLUMNA 1: FILTROS BENTO -->
+                <aside class="filters-sidebar-card">
+                  <div class="filter-section-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    <span>Filtros</span>
+                  </div>
+
+                  <!-- Búsqueda por texto -->
+                  <div class="filter-input-search">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="filtroTextoProducto" placeholder="Buscar prenda o ref..." oninput="filtrarProductosCatalogo()">
+                  </div>
+
+                  <!-- Categorías -->
+                  <div>
+                    <label class="filter-group-label">Categoría</label>
+                    <div class="filter-category-list" id="listaFiltroCategorias">
+                      <button type="button" class="filter-category-btn active" data-cat="todas" onclick="seleccionarFiltroCategoria(this, 'todas')">
+                        <span>Todas</span>
+                        <span class="filter-cat-badge" id="catCountTodas">9</span>
+                      </button>
+                      <button type="button" class="filter-category-btn" data-cat="Deportivo" onclick="seleccionarFiltroCategoria(this, 'Deportivo')">
+                        <span>Deportivo</span>
+                        <span class="filter-cat-badge" id="catCountDeportivo">4</span>
+                      </button>
+                      <button type="button" class="filter-category-btn" data-cat="Camisetas" onclick="seleccionarFiltroCategoria(this, 'Camisetas')">
+                        <span>Camisetas</span>
+                        <span class="filter-cat-badge" id="catCountCamisetas">2</span>
+                      </button>
+                      <button type="button" class="filter-category-btn" data-cat="Pantalones" onclick="seleccionarFiltroCategoria(this, 'Pantalones')">
+                        <span>Pantalones / Shorts</span>
+                        <span class="filter-cat-badge" id="catCountPantalones">2</span>
+                      </button>
+                      <button type="button" class="filter-category-btn" data-cat="Accesorios" onclick="seleccionarFiltroCategoria(this, 'Accesorios')">
+                        <span>Accesorios</span>
+                        <span class="filter-cat-badge" id="catCountAccesorios">1</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Estado -->
+                  <div>
+                    <label class="filter-group-label">Estado de Moldería</label>
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                      <label class="filter-checkbox-row">
+                        <input type="radio" name="filtroEstadoMoldes" value="todos" checked onchange="filtrarProductosCatalogo()">
+                        <span>Todas las prendas</span>
+                      </label>
+                      <label class="filter-checkbox-row">
+                        <input type="radio" name="filtroEstadoMoldes" value="con_moldes" onchange="filtrarProductosCatalogo()">
+                        <span>Con moldes listos</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- Botón Reset -->
+                  <button type="button" class="btn-reset-filters" onclick="restablecerFiltrosCatalogo()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    <span>Limpiar Filtros</span>
+                  </button>
+                </aside>
+
+                <!-- COLUMNA 2: CATÁLOGO DE PRODUCTOS EN BENTO GRID -->
+                <section class="products-catalog-section">
+                  <div class="products-catalog-header">
+                    <div class="products-catalog-title-group">
+                      <h2 class="products-catalog-h2">Productos Disponibles</h2>
+                      <span class="products-catalog-count" id="countProductosVisibles">0</span>
+                    </div>
+                    <div class="products-catalog-controls">
+                      <select class="catalog-sort-select" id="sortProductosSelect" onchange="ordenarProductosCatalogo(this.value)">
+                        <option value="reciente">Más recientes</option>
+                        <option value="nombre_asc">Nombre: A a Z</option>
+                        <option value="nombre_desc">Nombre: Z a A</option>
+                        <option value="moldes_desc">Mayor n° de moldes</option>
+                      </select>
+                      <button type="button" class="catalog-view-btn active" title="Vista Cuadrícula">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Grid interactivo con el primer molde de talla M por prenda -->
+                  <div class="products-bento-grid" id="gridCatalogoProductos">
+                    <!-- Renderizado dinámicamente -->
+                  </div>
+                </section>
+
+                <!-- COLUMNA 3: DETALLE DEL PRODUCTO SELECCIONADO (MAQUETA MOCKUP) -->
+                <aside class="product-detail-panel" id="panelDetalleProducto">
+                  <div class="detail-preview-box">
+                    <span class="detail-category-badge" id="detailCatBadge">Deportivo</span>
+                    <button type="button" class="detail-nav-arrow prev" onclick="navegarMoldePreviewDetalle(-1)" title="Molde anterior">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <div id="detailSvgContainer" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center;">
+                      <!-- SVG del primer molde de la talla M -->
+                    </div>
+                    <button type="button" class="detail-nav-arrow next" onclick="navegarMoldePreviewDetalle(1)" title="Siguiente molde">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                  </div>
+
+                  <div>
+                    <h3 class="detail-title" id="detailProdNombre">ATHLETIC</h3>
+                    <div class="detail-subtitle" id="detailProdSub">Camiseta técnica deportiva manga ranglan</div>
+                  </div>
+
+                  <!-- Quick Specs Chips -->
+                  <div class="detail-specs-strip">
+                    <div class="spec-chip">
+                      <div class="spec-chip-top">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        <span id="detailSpecMoldes">6 moldes</span>
+                      </div>
+                      <span class="spec-chip-sub">Piezas por prenda</span>
+                    </div>
+                    <div class="spec-chip">
+                      <div class="spec-chip-top">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/></svg>
+                        <span id="detailSpecTallas">T-4 a T-L</span>
+                      </div>
+                      <span class="spec-chip-sub">Rango de tallas</span>
+                    </div>
+                    <div class="spec-chip">
+                      <div class="spec-chip-top">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span id="detailSpecRendimiento">~85%</span>
+                      </div>
+                      <span class="spec-chip-sub">Eficiencia estimada</span>
+                    </div>
+                  </div>
+
+                  <!-- Descripción -->
+                  <div class="detail-section-block">
+                    <span class="detail-section-label">Descripción</span>
+                    <p class="detail-section-text" id="detailProdDesc">
+                      Prenda textil estructurada con piezas de alta precisión geométrica. Diseñada para corte continuo y compatible con asignación multi-tela.
+                    </p>
+                  </div>
+
+                  <!-- Características con Check SVG (cero emojis) -->
+                  <div class="detail-section-block">
+                    <span class="detail-section-label">Características de Fabricación</span>
+                    <div class="detail-features-list">
+                      <div class="feature-item">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Costura compartida R15 recomendada</span>
+                      </div>
+                      <div class="feature-item">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Compatible con 2 telas (Lienzo 1 + 2)</span>
+                      </div>
+                      <div class="feature-item">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Hilo textil estricto vertical (0° / 180°)</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="button" class="btn-select-product-cta" onclick="confirmarSeleccionProductoYAvanzar()">
+                    <span>Configurar Moldes</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                  </button>
+                </aside>
+              </div>
+
+              <!-- BARRA INFERIOR FLOTANTE (STICKY ORDER STRIP) -->
+              <footer class="bottom-floating-order-strip">
+                <div class="bottom-order-left">
+                  <div class="bottom-order-thumb" id="bottomStripThumb">
+                    <!-- mini SVG -->
+                  </div>
+                  <div class="bottom-order-title-group">
+                    <span class="bottom-order-label">Prenda Seleccionada</span>
+                    <span class="bottom-order-name" id="bottomStripProdNombre">ATHLETIC</span>
+                  </div>
+                </div>
+
+                <div class="bottom-order-pills">
+                  <div class="bottom-pill-item">
+                    <span>Talla Base:</span>
+                    <strong id="bottomStripTalla">T-M</strong>
+                  </div>
+                  <div class="bottom-pill-item">
+                    <span>Moldes:</span>
+                    <strong id="bottomStripMoldesCount">6 piezas</strong>
+                  </div>
+                  <div class="bottom-pill-item">
+                    <span>Cantidad:</span>
+                    <strong id="bottomStripCantidad">100 u.</strong>
+                  </div>
+                </div>
+
+                <button type="button" class="btn-next-phase-cta" onclick="irAFase(2)">
+                  <span>Siguiente: Moldes</span>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+              </footer>
+            </div>
+
+            <!-- ═════════════════════════════════════════════════════════
+                 FASE 2: INSPECCIÓN Y ASIGNACIÓN DE MOLDES
+                 ═════════════════════════════════════════════════════════ -->
+            <div class="nesting-phase-panel" id="panelFase2">
+              <div class="panel-card-box">
+                <div class="panel-card-header">
+                  <div class="panel-card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2.2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                    <span id="fase2PrendaTitulo">Configuración de Moldes de la Prenda</span>
+                  </div>
+                  <span style="font-size:11px; color:var(--text-dim);">Fase 2 de 5</span>
+                </div>
+
+                <div class="garment-selection-row">
+                  <!-- Select oculto para sincronización automática con módulos del core -->
+                  <div style="display:none;">
+                    <select id="selProducto"></select>
+                  </div>
+
+                  <div class="talla-selector-box" id="boxTallaProducto">
+                    <label style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px; display:block;">Talla Activa:</label>
+                    <div class="talla-pills-container" id="containerTallaPills"></div>
+                  </div>
+
+                  <div>
+                    <label style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px; display:block;">Cantidad Requerida:</label>
+                    <div class="qty-input-group">
+                      <input type="number" id="inputCantidad" value="100" min="1" max="5000" style="width:90px; padding:7px 10px; font-size:14px; font-weight:800; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);" oninput="onCambioCantidad(this.value)">
+                      <button type="button" class="btn-quick-qty" onclick="ajustarCantidadRapida(10)">+10</button>
+                      <button type="button" class="btn-quick-qty" onclick="ajustarCantidadRapida(50)">+50</button>
+                      <button type="button" class="btn-quick-qty" onclick="ajustarCantidadRapida(100)">+100</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Alerta Anti-N con SVG (cero emojis) -->
+                <div class="alert-antin-box" id="avisoRestriccionMoldes">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <div><strong>Restricción Textil Anti-N:</strong> Al menos 1 molde debe permanecer en la <strong>Tela Principal</strong>. No es posible enviar el 100% de los moldes al segundo lienzo.</div>
+                </div>
+              </div>
+
+              <!-- Galería de Moldes de la Prenda -->
+              <div class="panel-card-box">
+                <div class="panel-card-header">
+                  <div class="panel-card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span>Piezas y Moldes SVG Detectados</span>
+                    <span id="badgeTotalMoldesPrenda" style="background:var(--bg-input); padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; color:var(--accent-cyan); margin-left:6px;">0 moldes</span>
+                  </div>
+                  <span style="font-size:11px; color:var(--text-dim);">Haz clic en un molde para editar sus medidas o reasignar tela</span>
+                </div>
+
+                <div class="moldes-gallery-grid" id="gridMoldesPrenda"></div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; margin-top:14px;">
+                <button type="button" class="btn-quick-qty" style="padding:10px 18px;" onclick="irAFase(1)">← Volver a Producto</button>
+                <button type="button" class="btn-launch-nesting-main" style="width:auto; padding:10px 24px; font-size:13px;" onclick="irAFase(3)">
+                  <span>Siguiente: Telas, Lados & Padding →</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- ═════════════════════════════════════════════════════════
+                 FASE 3: DEFINICIÓN DE LIENZOS, LADOS Y PADDING EN CM
+                 ═════════════════════════════════════════════════════════ -->
+            <div class="nesting-phase-panel" id="panelFase3">
+              <div class="dual-canvas-grid">
+                
+                <!-- LIENZO 1: TELA PRINCIPAL -->
+                <div class="canvas-fabric-card" id="cardLienzoPrincipal">
+                  <div class="panel-card-header" style="margin-bottom:8px;">
+                    <div class="panel-card-title" style="color:var(--accent-cyan);">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/></svg>
+                      <span>Lienzo 1 — Tela Principal</span>
+                    </div>
+                    <span id="badgeConteoMoldesP1" style="font-size:11px; font-weight:700; background:rgba(56, 189, 248, 0.15); color:var(--accent-cyan); padding:2px 8px; border-radius:10px;">0 piezas</span>
+                  </div>
+
+                  <div>
+                    <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Material de Tela:</label>
+                    <select id="selMaterial" style="width:100%; font-size:12px; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);"></select>
+                  </div>
+
+                  <!-- Dimensiones de Lados (Ancho x Largo en cm) -->
+                  <div class="canvas-dims-grid">
+                    <div>
+                      <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Lado Transversal (Ancho cm):</label>
+                      <input type="number" id="inputAncho" value="150" min="40" max="400" step="0.5" style="width:100%; font-size:13px; font-weight:700; padding:6px 8px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                      <div class="preset-pills-row">
+                        <button type="button" class="preset-chip-btn" onclick="setPresetAncho(120)">120</button>
+                        <button type="button" class="preset-chip-btn" onclick="setPresetAncho(140)">140</button>
+                        <button type="button" class="preset-chip-btn" onclick="setPresetAncho(150)">150</button>
+                        <button type="button" class="preset-chip-btn" onclick="setPresetAncho(160)">160</button>
+                        <button type="button" class="preset-chip-btn" onclick="setPresetAncho(180)">180</button>
+                      </div>
+                    </div>
+                    <div>
+                      <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Lado Longitudinal (Largo cm):</label>
+                      <input type="number" id="inputAlto" value="250" min="50" max="800" step="0.5" style="width:100%; font-size:13px; font-weight:700; padding:6px 8px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                    </div>
+                  </div>
+
+                  <!-- Padding / Marco Perimetral del Rollo en cm -->
+                  <div class="padding-config-box">
+                    <div class="padding-header-row">
+                      <span class="padding-title-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" stroke-dasharray="2 2"/></svg>
+                        <span>Padding / Marco del Rollo (cm)</span>
+                      </span>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <input type="number" id="inputPaddingPrincipal" value="2.0" min="0" max="20" step="0.5" style="width:65px; font-size:12px; font-weight:800; padding:4px 6px; text-align:center; background:var(--bg-card); color:var(--accent-amber); border:1px solid var(--accent-amber); border-radius:4px;">
+                        <span style="font-size:11px; color:var(--text-dim);">cm</span>
+                      </div>
+                    </div>
+                    <div class="area-calc-badge" id="badgeAreaCalcP1">
+                      <span>Área Total: <strong>3.75 m²</strong></span>
+                      <span>Área Neta Útil: <strong style="color:var(--accent-emerald);">3.59 m²</strong></span>
+                    </div>
+                  </div>
+
+                  <!-- Previsualizador Visual Proporcional SVG -->
+                  <div class="canvas-svg-visualizer-container">
+                    <div class="canvas-svg-box-inner" id="visualizerSvgLienzo1"></div>
+                    <div class="canvas-cotas-legend">
+                      <span style="color:var(--text-muted);">■ Rollo Bruto</span>
+                      <span style="color:var(--accent-amber);">░ Orillo (Padding)</span>
+                      <span style="color:var(--accent-cyan);">□ Área Útil</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- LIENZO 2: TELA SECUNDARIA -->
+                <div class="canvas-fabric-card card-secondary disabled" id="cardLienzoSecundario">
+                  <div class="panel-card-header" style="margin-bottom:8px;">
+                    <div class="panel-card-title" style="color:var(--accent-purple);">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/></svg>
+                      <span>Lienzo 2 — Tela Secundaria</span>
+                    </div>
+                    <span id="badgeConteoMoldesP2" style="font-size:11px; font-weight:700; background:rgba(129, 140, 248, 0.15); color:var(--accent-purple); padding:2px 8px; border-radius:10px;">0 piezas</span>
+                  </div>
+
+                  <div>
+                    <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Material Secundario:</label>
+                    <select id="selMaterialSecundaria" style="width:100%; font-size:12px; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);"></select>
+                  </div>
+
+                  <!-- Dimensiones de Lados Secundaria -->
+                  <div class="canvas-dims-grid">
+                    <div>
+                      <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Lado Transversal 2 (Ancho cm):</label>
+                      <input type="number" id="inputAnchoSecundaria" value="120" min="40" max="400" step="0.5" style="width:100%; font-size:13px; font-weight:700; padding:6px 8px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                    </div>
+                    <div>
+                      <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Lado Longitudinal 2 (Largo cm):</label>
+                      <input type="number" id="inputAltoSecundaria" value="200" min="50" max="800" step="0.5" style="width:100%; font-size:13px; font-weight:700; padding:6px 8px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                    </div>
+                  </div>
+
+                  <!-- Padding del Rollo Secundario en cm -->
+                  <div class="padding-config-box">
+                    <div class="padding-header-row">
+                      <span class="padding-title-label" style="color:var(--accent-purple);">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" stroke-dasharray="2 2"/></svg>
+                        <span>Padding Lienzo 2 (cm)</span>
+                      </span>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <input type="number" id="inputPaddingSecundaria" value="2.0" min="0" max="20" step="0.5" style="width:65px; font-size:12px; font-weight:800; padding:4px 6px; text-align:center; background:var(--bg-card); color:var(--accent-purple); border:1px solid var(--accent-purple); border-radius:4px;">
+                        <span style="font-size:11px; color:var(--text-dim);">cm</span>
+                      </div>
+                    </div>
+                    <div class="area-calc-badge" id="badgeAreaCalcP2">
+                      <span>Área Total 2: <strong>2.40 m²</strong></span>
+                      <span>Área Neta Útil: <strong style="color:var(--accent-purple);">2.27 m²</strong></span>
+                    </div>
+                  </div>
+
+                  <!-- Previsualizador Visual Proporcional SVG Lienzo 2 -->
+                  <div class="canvas-svg-visualizer-container">
+                    <div class="canvas-svg-box-inner" id="visualizerSvgLienzo2"></div>
+                    <div class="canvas-cotas-legend">
+                      <span style="color:var(--text-muted);">■ Rollo Secundario</span>
+                      <span style="color:var(--accent-purple);">░ Orillo (Padding)</span>
+                      <span style="color:var(--accent-purple);">□ Área Útil 2</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; margin-top:16px;">
+                <button type="button" class="btn-quick-qty" style="padding:10px 18px;" onclick="irAFase(2)">← Volver a Moldes</button>
+                <button type="button" class="btn-launch-nesting-main" style="width:auto; padding:10px 24px; font-size:13px;" onclick="irAFase(4)">Siguiente: Reglas de Corte & Rescate →</button>
+              </div>
+            </div>
+
+            <!-- ═════════════════════════════════════════════════════════
+                 FASE 4: REGLAS TEXTILES, R15, RELLENO Y PARÁMETROS
+                 ═════════════════════════════════════════════════════════ -->
+            <div class="nesting-phase-panel" id="panelFase4">
+              <div class="rules-grid-layout">
+                
+                <!-- TARJETA R15: SUPER-MOLDES -->
+                <div class="rule-bento-card">
+                  <div class="rule-header-toggle">
+                    <div>
+                      <strong style="font-size:13px; color:var(--text-main); display:flex; align-items:center; gap:6px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-emerald)" stroke-width="2"><path d="M14 2a2 2 0 0 0-2 2v1H8a2 2 0 0 0-2 2v4H5a2 2 0 1 0 0 4h1v4a2 2 0 0 0 2 2h4v1a2 2 0 1 0 4 0v-1h4a2 2 0 0 0 2-2v-4h1a2 2 0 1 0 0-4h-1V7a2 2 0 0 0-2-2h-4V4a2 2 0 0 0-2-2z"/></svg>
+                        <span>Regla R15: Super-Moldes</span>
+                        <span style="font-size:10px; background:rgba(16, 185, 129, 0.15); color:var(--accent-emerald); padding:2px 6px; border-radius:4px;">Corte Compartido</span>
+                      </strong>
+                      <div style="font-size:11px; color:var(--text-dim); margin-top:2px;">Fusión de costuras rectas para ahorrar tiempo de corte y tela en trazado continuo.</div>
+                    </div>
+                    <label class="toggle-switch-ui">
+                      <input type="checkbox" id="chkR15" checked>
+                      <span class="toggle-slider-round"></span>
+                    </label>
+                  </div>
+
+                  <div class="canvas-dims-grid" style="margin-top:6px;">
+                    <div>
+                      <label style="font-size:11px; color:var(--text-muted);">Borde Recto Mínimo (mm):</label>
+                      <input type="number" id="inputR15MinEdge" value="50" min="20" max="500" style="width:100%; padding:6px 8px; font-size:12px; font-weight:700; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                    </div>
+                    <div>
+                      <label style="font-size:11px; color:var(--text-muted);">Acoplamiento en Cascada:</label>
+                      <select id="selR15Cascada" style="width:100%; padding:6px 8px; font-size:12px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                        <option value="1" selected>Sí (Acoplar Sobrantes)</option>
+                        <option value="0">No (Solo Pares Puros)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted); cursor:pointer; margin-top:4px;">
+                    <input type="checkbox" id="chkR15Relleno" style="accent-color:var(--accent-emerald);">
+                    <span>Aplicar también R15 a las piezas de relleno (gorros/bolsos)</span>
+                  </label>
+                </div>
+
+                <!-- TARJETA REDONDEO / SINCRONIZACIÓN MCM -->
+                <div class="rule-bento-card">
+                  <div class="rule-header-toggle">
+                    <div>
+                      <strong style="font-size:13px; color:var(--text-main); display:flex; align-items:center; gap:6px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                        <span>Sincronización MCM & Redondeo</span>
+                        <span style="font-size:10px; background:rgba(99, 102, 241, 0.15); color:var(--accent-purple); padding:2px 6px; border-radius:4px;">Capas Completas</span>
+                      </strong>
+                      <div style="font-size:11px; color:var(--text-dim); margin-top:2px;">Exige tendidos simétricos de capas enteras eliminando plantillas residuales desparejadas.</div>
+                    </div>
+                    <label class="toggle-switch-ui">
+                      <input type="checkbox" id="chkRedondeoLienzo" checked>
+                      <span class="toggle-slider-round"></span>
+                    </label>
+                  </div>
+
+                  <div style="display:flex; align-items:flex-start; gap:8px; font-size:11px; line-height:1.5; color:var(--text-dim); background:var(--bg-input); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-subtle); margin-top:6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-amber)" stroke-width="2" style="flex-shrink:0; margin-top:2px;"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z"/></svg>
+                    <div><strong>Garantía de Producción:</strong> Si el producto usa 2 telas con distintas capacidades por lienzo, se calcula el Mínimo Común Múltiplo (MCM) para garantizar que ambas telas se corten en capas perfectas sin piezas huérfanas.</div>
+                  </div>
+                </div>
+
+                <!-- TARJETA ETAPA 2: RELLENO Y RESCATE DE MERMA -->
+                <div class="rule-bento-card" style="grid-column:span 2;">
+                  <div class="rule-header-toggle">
+                    <div>
+                      <strong style="font-size:13px; color:var(--accent-cyan); display:flex; align-items:center; gap:6px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span>Etapa 2: Rescate con Prenda de Relleno</span>
+                        <span style="font-size:10px; background:rgba(56, 189, 248, 0.15); color:var(--accent-cyan); padding:2px 6px; border-radius:4px;">Prioridad 2</span>
+                      </strong>
+                      <div style="font-size:11px; color:var(--text-dim); margin-top:2px;">Aprovecha los huecos internos y la franja sobrante para producir piezas de menor tamaño (gorros, neceseres, accesorios).</div>
+                    </div>
+                  </div>
+
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-top:6px;">
+                    <div>
+                      <label style="font-size:11px; color:var(--text-muted); font-weight:700;">Producto de Relleno:</label>
+                      <select id="selProductoRelleno" style="width:100%; font-size:12px; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);"></select>
+                    </div>
+
+                    <div id="boxTallaRelleno" style="display:none;">
+                      <label style="font-size:11px; color:var(--text-muted); font-weight:700;">Talla Relleno:</label>
+                      <select id="selTallaRelleno" style="width:100%; font-size:12px; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);"></select>
+                    </div>
+
+                    <div>
+                      <label style="font-size:11px; color:var(--text-muted); font-weight:700;">Modo de Capacidad:</label>
+                      <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                        <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-main); cursor:pointer;">
+                          <input type="checkbox" id="chkMaxRelleno" checked style="accent-color:var(--accent-cyan);">
+                          <span>Máxima capacidad automática (Binaria)</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style="font-size:11px; color:var(--text-muted); font-weight:700;">Rotaciones Relleno:</label>
+                      <select id="selRotacionesRelleno" style="width:100%; font-size:12px; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                        <option value="4" selected>4 (0°, 90°, 180°, 270° — Cuadrante)</option>
+                        <option value="2">2 (0°, 180° — Hilo textil)</option>
+                        <option value="8">8 (Cada 45° — Octantes)</option>
+                        <option value="24">24 (Cada 15° — Máxima densidad)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TOLERANCIAS Y RESTRICCIÓN DE HILO TEXTIL -->
+                <div class="rule-bento-card" style="grid-column:span 2;">
+                  <div class="panel-card-header" style="padding:0; margin-bottom:10px;">
+                    <div class="panel-card-title">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2.2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                      <span>Tolerancias y Restricción de Hilo Textil</span>
+                    </div>
+                  </div>
+
+                  <div class="canvas-dims-grid">
+                    <div>
+                      <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Separación de Corte (px/mm):</label>
+                      <input type="number" id="inputSpacing" value="2" min="0" max="20" style="width:100%; font-size:13px; font-weight:700; padding:6px 8px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                    </div>
+                    <div>
+                      <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Iteraciones Genéticas:</label>
+                      <input type="number" id="inputIteraciones" value="3" min="1" max="50" style="width:100%; font-size:13px; font-weight:700; padding:6px 8px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                    </div>
+                    <div>
+                      <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Rotaciones de Prendas Principales:</label>
+                      <select id="selRotaciones" style="width:100%; font-size:12px; padding:6px 8px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                        <option value="2" selected>2 (0°, 180° — Hilo Textil Estricto)</option>
+                        <option value="4">4 (0°, 90°, 180°, 270° — Cuadrante)</option>
+                        <option value="24">24 (Cada 15° — Alta Libertad)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; margin-top:16px;">
+                <button type="button" class="btn-quick-qty" style="padding:10px 18px;" onclick="irAFase(3)">← Volver a Telas</button>
+                <button type="button" class="btn-launch-nesting-main" style="width:auto; padding:10px 24px; font-size:13px;" onclick="irAFase(5)">Siguiente: Motor & Nesting →</button>
+              </div>
+            </div>
+
+            <!-- ═════════════════════════════════════════════════════════
+                 FASE 5: MOTOR, NESTING Y 3 ESCENARIOS NATIVOS
+                 ═════════════════════════════════════════════════════════ -->
+            <div class="nesting-phase-panel" id="panelFase5">
+              
+              <!-- Selección y Estado del Motor -->
+              <div class="panel-card-box" style="margin-bottom:12px;">
+                <div class="panel-card-header" style="padding:0 0 8px 0;">
+                  <div class="panel-card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-amber)" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Motor de Cálculo Geométrico</span>
+                  </div>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <span id="badgeVelocidad" style="padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700; background:#065f46; color:#6ee7b7;">Rápido (JS Nativo)</span>
+                    <span id="badgeHoles" style="padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700; background:#1e40af; color:#93c5fd;">Aprovecha Huecos: Sí</span>
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:220px 1fr; gap:14px; align-items:center;">
+                  <select id="selMotor" style="width:100%; font-size:13px; font-weight:700; padding:8px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+                    <option value="deepnest" selected>Deepnest (Minkowski / Adaptativo)</option>
+                    <option value="svgnest">SVGnest (JS Nativo Rápido)</option>
+                  </select>
+                  <div id="motorIdealFor" style="color:var(--text-dim); font-size:11.5px;">Recomendado para moldería textil compleja con curvas y mangas.</div>
+                </div>
+              </div>
+
+              <!-- KPIs de Producción -->
+              <div class="results-kpi-grid">
+                <div class="kpi-stat-card">
+                  <span class="kpi-stat-label">Costo Total Cortado</span>
+                  <span class="kpi-stat-val" id="kpiCostoTotal" style="color:var(--accent-emerald);">$0.00</span>
+                </div>
+                <div class="kpi-stat-card">
+                  <span class="kpi-stat-label">Peso de Tela</span>
+                  <span class="kpi-stat-val" id="kpiPesoTotal">0.0 kg</span>
+                </div>
+                <div class="kpi-stat-card">
+                  <span class="kpi-stat-label">Aprovechamiento</span>
+                  <span class="kpi-stat-val" id="kpiEficiencia" style="color:var(--accent-cyan);">0%</span>
+                </div>
+                <div class="kpi-stat-card">
+                  <span class="kpi-stat-label">Tela Rescatada</span>
+                  <span class="kpi-stat-val" id="kpiTelaRescatada" style="color:var(--accent-amber);">0.0 m²</span>
+                </div>
+                <div class="kpi-stat-card">
+                  <span class="kpi-stat-label">Prendas Relleno</span>
+                  <span class="kpi-stat-val" id="kpiPrendasRelleno" style="color:#a78bfa;">+0</span>
+                </div>
+              </div>
+
+              <!-- Tarjeta MCM Sincronizada (Oculta por defecto) -->
+              <div id="cardMcmResults" style="display:none; background:#1e1b4b; border:1px solid #4338ca; border-radius:var(--radius-md); padding:12px 16px; margin-bottom:12px;">
+                <div style="font-size:12px; font-weight:800; color:#c7d2fe; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  <span>Sincronización Multi-Tela MCM Activa</span>
+                </div>
+                <div id="descMcmResults" style="font-size:11px; color:#a5b4fc;"></div>
+              </div>
+
+              <!-- Tarjeta Control de Rollo (Metraje) -->
+              <div id="cardRolloResults" style="display:none; background:var(--bg-card); border:1px solid var(--border-default); border-radius:var(--radius-md); padding:10px 14px; margin-bottom:14px; font-size:12px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
+                <span id="descRolloResults" style="display:flex; align-items:center; gap:6px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                  <span>Control de Rollo: Calculando...</span>
+                </span>
+                <span id="badgeRolloStock" style="color:#34d399; font-weight:700;">Stock suficiente</span>
+              </div>
+
+              <!-- Pestañas de Lienzos por Tela -->
+              <div id="tabsLienzosTela" style="display:flex; gap:8px; margin-bottom:12px;"></div>
+
+              <!-- Visor de 3 Escenarios Nativos -->
+              <div class="scenario-viewer-wrapper">
+                <div class="scenario-tabs-nav">
+                  <div class="scenario-tab-item active" data-escenario="1" onclick="cambiarEscenarioNativo(this)">
+                    <span>1. Resultado Bruto (Solo Ancla)</span>
+                  </div>
+                  <div class="scenario-tab-item" data-escenario="2" onclick="cambiarEscenarioNativo(this)">
+                    <span>2. Análisis de Espacio (Franja 30% + Huecos)</span>
+                  </div>
+                  <div class="scenario-tab-item" data-escenario="3" onclick="cambiarEscenarioNativo(this)">
+                    <span>3. Resultado Final (Con Relleno Rescatado)</span>
+                  </div>
+                </div>
+
+                <!-- Escenario 1 Panel -->
+                <div class="scenario-canvas-stage" id="stageEscenario1">
+                  <div style="color:var(--text-dim); font-size:13px;" id="emptyStageMessage">Lanza la optimización de nesting para generar los planos visuales de corte.</div>
+                </div>
+
+                <!-- Escenario 2 Panel -->
+                <div class="scenario-canvas-stage" id="stageEscenario2" style="display:none;"></div>
+
+                <!-- Escenario 3 Panel -->
+                <div class="scenario-canvas-stage" id="stageEscenario3" style="display:none;"></div>
+
+                <div class="scenario-legend-bar">
+                  <div id="scenarioDescriptionText" style="font-size:11px; color:var(--text-muted);">
+                    Selecciona un escenario para inspeccionar la colocación de piezas y análisis de corte.
+                  </div>
+                  <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn-quick-qty" onclick="descargarSvgActivo()">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                      <span>Guardar Plano SVG</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:flex-start; margin-top:14px;">
+                <button type="button" class="btn-quick-qty" style="padding:8px 16px;" onclick="irAFase(1)">← Volver al Catálogo</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═════════════════════════════════════════════════════════
+               COLUMNA DERECHA: DOCK DE ACCIÓN Y MONITOREO EN VIVO
+               ═════════════════════════════════════════════════════════ -->
+          <aside class="nesting-dock-card">
+            <div class="dock-section-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+              <span>Resumen de la Orden</span>
+              <span id="dockPrendaNombreBadge" style="font-size:11px; color:var(--accent-cyan); font-weight:800;">ATHLETIC</span>
+            </div>
+
+            <!-- Resumen de Orden Bento -->
+            <div class="order-summary-box">
+              <div class="dock-kpi-row">
+                <span class="dock-kpi-label">Talla Activa:</span>
+                <strong class="dock-kpi-val" id="dockTallaBadge">T-M</strong>
+              </div>
+              <div class="dock-kpi-row">
+                <span class="dock-kpi-label">Prendas Solicitadas:</span>
+                <strong class="dock-kpi-val" id="dockPrendasCant">100 unidades</strong>
+              </div>
+              <div class="dock-kpi-row">
+                <span class="dock-kpi-label">Total Moldes por Prenda:</span>
+                <strong class="dock-kpi-val" id="dockTotalMoldes">6 piezas</strong>
+              </div>
+              <div class="dock-kpi-row">
+                <span class="dock-kpi-label">Piezas Totales a Cortar:</span>
+                <strong class="dock-kpi-val" id="dockTotalPiezasCortar" style="color:var(--accent-cyan);">600 piezas</strong>
+              </div>
+              <div class="dock-kpi-row">
+                <span class="dock-kpi-label">Telas Involucradas:</span>
+                <strong class="dock-kpi-val" id="dockTelasInvolucradas">1 (Principal)</strong>
+              </div>
+            </div>
+
+            <!-- Botón de Ejecución Principal con Efecto Glow -->
+            <button type="button" class="btn-launch-dock" id="btnLanzarNesting" onclick="lanzarNestingDesdeUI()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+              <span>Lanzar Nesting Textil</span>
+            </button>
+
+            <button type="button" class="btn-stop-dock" id="btnDetenerNesting" onclick="detenerNestingDesdeUI()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+              <span>Detener Motor</span>
+            </button>
+
+            <!-- Barra de Progreso y Estado -->
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:5px;">
+                <span id="dockStatusTexto">Listo para procesar</span>
+                <span id="dockProgressPct" style="font-weight:700; color:var(--accent-cyan);">0%</span>
+              </div>
+              <div class="progress-dock-bar">
+                <div class="progress-dock-fill" id="dockProgressBar"></div>
+              </div>
+            </div>
+
+            <!-- Consola de Logs en Vivo Estilizada -->
+            <div class="dock-section-title" style="margin-top:4px;">
+              <span style="font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.5px;">Monitor de Registro (Logs)</span>
+              <button type="button" class="btn-quick-qty" style="padding:2px 6px; font-size:10px;" onclick="limpiarTerminalLogs()">Limpiar</button>
+            </div>
+
+            <div class="bento-terminal-box" id="dockTerminalLogs">
+              <div class="log-line success">[0.0s] DoliOp Studio inicializado.</div>
+              <div class="log-line">[0.1s] Motores geométricos cargados (SVGnest & Deepnest).</div>
+            </div>
+          </aside>
+
+        </div> <!-- /nesting-workspace-grid -->
+      </main> <!-- /main-viewport -->
+
+    </div> <!-- /canvas-inner-body -->
+  </div> <!-- /app-canvas -->
+</div> <!-- /desktop-app-frame -->
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       MODAL EDITOR / VISUALIZADOR DE DIMENSIONES DE MOLDE
+       ═══════════════════════════════════════════════════════════════ -->
+  <div id="modalEditorMolde" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:9999; justify-content:center; align-items:center; backdrop-filter:blur(4px);">
+    <div style="background:var(--bg-surface); border:1px solid var(--border-focus); border-radius:var(--radius-lg); max-width:540px; width:92%; padding:20px; box-shadow:var(--shadow-lg); color:var(--text-main); max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--border-subtle); padding-bottom:10px;">
+        <h3 id="modalEditTitulo" style="margin:0; font-size:15px; font-weight:800; color:var(--accent-cyan); display:flex; align-items:center; gap:8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22h20"/><path d="M2 22V2l20 20z"/><line x1="6" y1="18" x2="6" y2="22"/><line x1="10" y1="14" x2="10" y2="22"/><line x1="14" y1="10" x2="14" y2="22"/><line x1="18" y1="6" x2="18" y2="22"/></svg>
+          <span id="modalEditTituloTexto">Ver y Editar Dimensiones del Molde</span>
+        </h3>
+        <button type="button" onclick="cerrarEditorMoldeUI()" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:4px;" aria-label="Cerrar modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div id="modalEditPreviewSvg" style="background:#fff; border-radius:8px; padding:12px; display:flex; justify-content:center; align-items:center; max-height:180px; margin-bottom:12px; overflow:hidden;"></div>
+      <div id="modalEditDimsDetectadas" style="margin-bottom:14px; background:var(--bg-input); color:var(--accent-cyan); padding:8px 12px; border-radius:6px; font-size:12px; text-align:center; border:1px solid var(--border-subtle);"></div>
+
+      <div class="canvas-dims-grid" style="gap:12px; margin-bottom:12px;">
+        <div>
+          <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">Ancho (cm):</label>
+          <input type="number" id="inpEditMoldeAncho" step="0.1" min="1" max="500" style="width:100%; font-size:13px; font-weight:700; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:6px;">
+        </div>
+        <div>
+          <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">Alto (cm):</label>
+          <input type="number" id="inpEditMoldeAlto" step="0.1" min="1" max="500" style="width:100%; font-size:13px; font-weight:700; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:6px;">
+        </div>
+      </div>
+
+      <div class="canvas-dims-grid" style="gap:12px; margin-bottom:14px;">
+        <div>
+          <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">Cantidad por prenda:</label>
+          <input type="number" id="inpEditMoldeQty" min="1" max="20" style="width:100%; font-size:13px; font-weight:700; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:6px;">
+        </div>
+        <div>
+          <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">Rotaciones permitidas:</label>
+          <select id="inpEditMoldeRot" style="width:100%; font-size:12px; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:6px;">
+            <option value="2">2 (0°, 180° — Hilo textil)</option>
+            <option value="4">4 (0°, 90°, 180°, 270° — Cuadrante)</option>
+            <option value="8">8 (Cada 45° — Octantes)</option>
+            <option value="24">24 (Cada 15° — Alta libertad)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="canvas-dims-grid" style="gap:12px; margin-bottom:16px;">
+        <div>
+          <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">Color de Contorno:</label>
+          <input type="color" id="inpEditMoldeColor" style="width:100%; height:36px; padding:2px; border-radius:6px; border:1px solid var(--border-default); background:var(--bg-input); cursor:pointer;">
+        </div>
+        <div>
+          <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">Asignar a Tela / Lienzo:</label>
+          <select id="inpEditMoldeFabric" style="width:100%; font-size:12px; padding:6px 10px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-default); border-radius:6px;">
+            <option value="principal">Tela Principal (Lienzo 1)</option>
+            <option value="secundaria">Tela Secundaria (Lienzo 2)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid var(--border-subtle); padding-top:12px;">
+        <button type="button" class="btn-quick-qty" onclick="cerrarEditorMoldeUI()" style="padding:8px 14px;">Cancelar</button>
+        <button type="button" class="btn-launch-nesting-main" id="btnGuardarDimensionesModal" onclick="guardarDimensionesModalUI()" style="width:auto; padding:8px 18px; font-size:12px; display:inline-flex; align-items:center; gap:6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span>Guardar Dimensiones</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       CARGA DE SCRIPTS Y MOTOR TEXTIL (100% LOCAL Y OFFLINE)
+       ═══════════════════════════════════════════════════════════════ -->
+  <script>window.global = window;</script>
+  <script src="SVGnest-master/util/pathsegpolyfill.js"></script>
+  <script src="SVGnest-master/util/matrix.js"></script>
+  <script src="SVGnest-master/util/domparser.js"></script>
+  <script src="SVGnest-master/util/clipper.js"></script>
+  <script src="SVGnest-master/util/parallel.js"></script>
+  <script src="SVGnest-master/util/geometryutil.js"></script>
+  <script src="SVGnest-master/util/placementworker.js"></script>
+  <script src="SVGnest-master/svgparser.js"></script>
+  <script src="SVGnest-master/svgnest.js"></script>
+
+  <!-- Capa de motores intercambiables -->
+  <script src="src/engines/registry.js"></script>
+  <script src="src/engines/svgnest/adapter.js"></script>
+  <script src="src/engines/deepnest/adapter.js"></script>
+  <script src="src/engines/index.js"></script>
+
+  <!-- Datos y Persistencia -->
+  <script src="src/datos/datosSemilla.js"></script>
+  <script src="src/datos/catalogoMoldes.js"></script>
+  <script src="src/datos/almacenamiento.js"></script>
+  <script src="src/datos/gestor/conversorUnidadesSvg.js"></script>
+  <script src="src/datos/gestor/almacenMoldesEditados.js"></script>
+  <script src="src/datos/gestorProductos.js"></script>
+
+  <!-- Núcleo de Algoritmos Textiles (<500 líneas) -->
+  <script src="src/core/expandirProducto.js"></script>
+  <script src="src/core/particionarPorTela.js"></script>
+  <script src="src/core/calculador/evaluadorFranja.js"></script>
+  <script src="src/core/calculador/generadorEscenariosSvg.js"></script>
+  <script src="src/core/calculadorMateriales.js"></script>
+  <script src="src/core/alineador/geometriaSvg.js"></script>
+  <script src="src/core/alineador/detectorBordes.js"></script>
+  <script src="src/core/alineador/validadorColisiones.js"></script>
+  <script src="src/core/alineador/desempaquetadorSuperMoldes.js"></script>
+  <script src="src/core/alineador/acopladorSuperMoldes.js"></script>
+  <script src="src/core/alineadorBordes.js"></script>
+  <script src="src/core/constructorReporte.js"></script>
+  <script src="src/motor/cacheLayouts.js"></script>
+  <script src="src/motor/nestearUnaVez.js"></script>
+  <script src="src/core/ancla/geometriaMatematica.js"></script>
+  <script src="src/core/ancla/buscadorCapacidad.js"></script>
+  <script src="src/core/ancla/orquestadorRelleno.js"></script>
+  <script src="src/core/orquestadorAncla.js"></script>
+  <script src="src/core/orquestador.js"></script>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       LÓGICA INTERACTIVA DEL MÓDULO DE NESTING (STUDIO)
+       ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    'use strict';
+
+    // ═══ ESTADO GLOBAL DEL MÓDULO ═══
+    var _faseActual = 1;
+    var _resultadoNestingActual = null;
+    var _telaActivaVisor = 'principal';
+    var _escenarioActivoVisor = '1';
+    var _moldeEnEdicion = null;
+    var _moldesSecundariosIds = [];
+    var _productoActivoKey = 'ATHLETIC';
+    var _catFiltroActual = 'todas';
+    var _sortActual = 'reciente';
+    var _moldePreviewIndex = 0;
+
+    var CATEGORIAS_PRODUCTOS = {
+      'ATHLETIC': 'Deportivo',
+      'ENTERIZO': 'Deportivo',
+      'POLOS': 'Camisetas',
+      'ROPA DE BAÑO': 'Deportivo',
+      'SHORTS': 'Pantalones',
+      'TRAJE DE AGUA': 'Deportivo',
+      'Polo': 'Camisetas',
+      'Short': 'Pantalones',
+      'Gorro': 'Accesorios'
+    };
+
+    var DESCRIPCIONES_PRODUCTOS = {
+      'ATHLETIC': 'Camiseta técnica deportiva manga ranglan de alta ventilación y secado rápido. Diseñada con paneles anatómicos para optimizar el rendimiento y el corte continuo.',
+      'ENTERIZO': 'Enterizo ergonómico de una sola pieza para alto rendimiento deportivo. Patrón envolvente con costuras reforzadas.',
+      'POLOS': 'Polo clásico de jersey de algodón peinado con cuello y cartera reforzada. Moldería simétrica ideal para tendido multicapa.',
+      'ROPA DE BAÑO': 'Traje de baño de secado rápido con ajuste hidrodinámico y costuras planas anti-rozaduras.',
+      'SHORTS': 'Short deportivo ligero con tiro anatómico y aberturas laterales para máxima libertad de movimiento.',
+      'TRAJE DE AGUA': 'Traje isotérmico impermeable para actividades acuáticas y condiciones extremas.',
+      'Polo': 'Polo estándar de manga corta y cuello rib para producción masiva.',
+      'Short': 'Short básico multideportivo con pretina elástica.',
+      'Gorro': 'Accesorio complementario de invierno para rescate de merma textil en huecos residuales.'
+    };
+
+    // ═══ INICIALIZACIÓN DE TAURI, SPOTLIGHT Y TEMAS BENTO ═══
+    function initTauriAndThemes() {
+      // 1. Manejadores de Controles de Ventana Nativa Tauri Desktop (Invoke + Window API Fallback)
+      var btnMin = document.getElementById('winBtnMinimize');
+      var btnMax = document.getElementById('winBtnMaximize');
+      var btnClose = document.getElementById('winBtnClose');
+
+      async function doWindowAction(cmd, winMethod) {
+        try {
+          if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function') {
+            await window.__TAURI__.core.invoke(cmd);
+            return;
+          }
+          if (window.__TAURI__ && typeof window.__TAURI__.invoke === 'function') {
+            await window.__TAURI__.invoke(cmd);
+            return;
+          }
+        } catch(err) {
+          console.warn('Tauri invoke warning:', err);
+        }
+
+        try {
+          if (window.__TAURI__ && window.__TAURI__.window && typeof window.__TAURI__.window.getCurrentWindow === 'function') {
+            var w = window.__TAURI__.window.getCurrentWindow();
+            if (w && typeof w[winMethod] === 'function') {
+              await w[winMethod]();
+              return;
+            }
+          }
+          if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.appWindow) {
+            var aw = window.__TAURI__.window.appWindow;
+            if (aw && typeof aw[winMethod] === 'function') {
+              await aw[winMethod]();
+              return;
+            }
+          }
+        } catch(err) {
+          console.warn('Tauri window warning:', err);
+        }
+
+        if (winMethod === 'close') {
+          try { window.close(); } catch(e) {}
+        }
+      }
+
+      if (btnMin) btnMin.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); doWindowAction('app_minimize', 'minimize'); });
+      if (btnMax) btnMax.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); doWindowAction('app_toggle_maximize', 'toggleMaximize'); });
+      if (btnClose) btnClose.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); doWindowAction('app_close', 'close'); });
+
+      // 2. Resplandor Ambiental Difuso Interactivo (Spotlight con Física Líquida Lerp)
+      var canvas = document.getElementById('appCanvas');
+      var spotlight = document.getElementById('ambientSpotlight');
+      var mouseX = 0, mouseY = 0;
+      var currentX = 0, currentY = 0;
+      var isTrackingGlow = false;
+
+      if (canvas && spotlight) {
+        canvas.addEventListener('mousemove', function(e) {
+          var rect = canvas.getBoundingClientRect();
+          mouseX = e.clientX - rect.left;
+          mouseY = e.clientY - rect.top;
+          if (!isTrackingGlow) {
+            currentX = mouseX;
+            currentY = mouseY;
+            isTrackingGlow = true;
+          }
+        });
+
+        function animateSpotlight() {
+          if (isTrackingGlow) {
+            currentX += (mouseX - currentX) * 0.085;
+            currentY += (mouseY - currentY) * 0.085;
+            spotlight.style.transform = 'translate3d(' + currentX + 'px, ' + currentY + 'px, 0)';
+          }
+          requestAnimationFrame(animateSpotlight);
+        }
+        requestAnimationFrame(animateSpotlight);
+      }
+
+      // 3. Gestor de Temas Bento (Oscuro, Cálido, Frío, Claro) Sincronizado
+      var themeChipBtns = document.querySelectorAll('.theme-chip-btn');
+      var root = document.documentElement;
+
+      function applyTheme(theme) {
+        if (!theme || theme === 'dark' || theme === 'default') {
+          root.removeAttribute('data-theme');
+        } else {
+          root.setAttribute('data-theme', theme);
+        }
+
+        themeChipBtns.forEach(function(btn) {
+          var isCurrent = btn.getAttribute('data-theme-val') === theme;
+          btn.classList.toggle('active', isCurrent);
+          btn.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
+        });
+
+        try {
+          localStorage.setItem('doliop-bento-theme', theme);
+          localStorage.setItem('doliop_theme', theme);
+        } catch(e) {}
+      }
+      window.aplicarTema = applyTheme;
+
+      themeChipBtns.forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          applyTheme(this.getAttribute('data-theme-val'));
+        });
+      });
+
+      // Restaurar tema previo (Priorizar Cálido como en el dashboard del usuario)
+      var savedTheme = 'warm';
+      try {
+        savedTheme = localStorage.getItem('doliop-bento-theme') || localStorage.getItem('doliop_theme') || 'warm';
+      } catch(e) {}
+      applyTheme(savedTheme);
+
+      // 4. Navegación Fluida entre Módulos DoliOp
+      function navigateToModule(targetUrl) {
+        if (!targetUrl || targetUrl === '#' || window.location.pathname.endsWith(targetUrl)) return;
+        var viewport = document.querySelector('.main-viewport');
+        var progressBar = document.getElementById('moduleTransitionBar');
+        if (progressBar) {
+          progressBar.classList.add('active');
+        }
+        if (viewport) {
+          viewport.style.transition = 'opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease';
+          viewport.style.opacity = '0';
+          viewport.style.transform = 'translateY(-12px) scale(0.992)';
+          viewport.style.filter = 'blur(4px)';
+        }
+        setTimeout(function() {
+          window.location.href = targetUrl;
+        }, 190);
+      }
+      window.navigateToModule = navigateToModule;
+
+      document.querySelectorAll('.module-nav-link').forEach(function(el) {
+        el.addEventListener('click', function(e) {
+          var href = this.getAttribute('href');
+          if (href && href !== '#' && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            navigateToModule(href);
+          }
+        });
+      });
+
+      // 5. Buscador Global Unificado con Dropdown Interactivo
+      var searchInput = document.getElementById('globalSearchInput');
+      var searchFlyout = document.getElementById('searchFlyoutResults');
+      var searchList = document.getElementById('searchResultsList');
+
+      if (searchInput && searchFlyout && searchList) {
+        searchInput.addEventListener('input', function() {
+          var query = this.value.trim().toLowerCase();
+          if (!query) {
+            searchFlyout.classList.remove('open');
+            searchList.innerHTML = '';
+            return;
+          }
+
+          var todos = (typeof NestingTextil !== 'undefined' && NestingTextil.gestorProductos) ?
+            NestingTextil.gestorProductos.obtenerTodosLosProductos() : {};
+          var matches = [];
+          for (var k in todos) {
+            if (!todos.hasOwnProperty(k)) continue;
+            var p = todos[k];
+            var nMatch = (p.nombre && p.nombre.toLowerCase().indexOf(query) !== -1) || k.toLowerCase().indexOf(query) !== -1;
+            var cMatch = (p.categoria && p.categoria.toLowerCase().indexOf(query) !== -1);
+            if (nMatch || cMatch) {
+              matches.push({ key: k, producto: p });
+            }
+          }
+
+          if (matches.length === 0) {
+            searchList.innerHTML = '<div class="search-empty-state" style="padding:14px; text-align:center; font-size:12px; color:var(--text-dim);">No se encontraron prendas para "' + query + '"</div>';
+          } else {
+            searchList.innerHTML = '';
+            matches.slice(0, 6).forEach(function(item) {
+              var row = document.createElement('div');
+              row.className = 'search-result-item';
+              row.innerHTML = 
+                '<div class="search-result-thumb">' +
+                  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>' +
+                '</div>' +
+                '<div class="search-result-info">' +
+                  '<div class="search-result-title">' + item.producto.nombre + '</div>' +
+                  '<div class="search-result-meta">' +
+                    '<span>' + (item.producto.categoria || 'Moldería Textil') + '</span>' +
+                    '<span class="search-result-badge">' + (item.producto.moldes ? item.producto.moldes.length : 0) + ' moldes</span>' +
+                  '</div>' +
+                '</div>';
+              row.addEventListener('click', function() {
+                var selP = document.getElementById('selProducto');
+                if (selP) {
+                  selP.value = item.key;
+                  selP.dispatchEvent(new Event('change'));
+                }
+                searchInput.value = '';
+                searchFlyout.classList.remove('open');
+              });
+              searchList.appendChild(row);
+            });
+          }
+          searchFlyout.classList.add('open');
+        });
+
+        document.addEventListener('click', function(e) {
+          var container = document.getElementById('topbarSearchContainer');
+          if (container && !container.contains(e.target)) {
+            searchFlyout.classList.remove('open');
+          }
+        });
+
+        // Atajo de teclado global Ctrl+K / Cmd+K
+        window.addEventListener('keydown', function(e) {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            searchInput.focus();
+            searchInput.select();
+          }
+          if (e.key === 'Escape') {
+            searchFlyout.classList.remove('open');
+          }
+        });
+      }
+    }
+
+    // ═══ LOGGING EN EL DOCK LATERAL ═══
+    function dockLog(msg, tipo) {
+      var consoleEl = document.getElementById('dockTerminalLogs');
+      if (!consoleEl) return;
+
+      var line = document.createElement('div');
+      line.className = 'log-line ' + (tipo || '');
+      var now = new Date();
+      var timeStr = '[' + now.toLocaleTimeString() + '] ';
+      line.textContent = timeStr + msg;
+      consoleEl.appendChild(line);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    function limpiarTerminalLogs() {
+      var c = document.getElementById('dockTerminalLogs');
+      if (c) c.innerHTML = '';
+    }
+
+    // ═══ NAVEGACIÓN ENTRE FASES (STEPPER HORIZONTAL BENTO) ═══
+    function irAFase(paso) {
+      _faseActual = paso;
+
+      // 1. Actualizar Cadena Stepper y Paneles
+      for (var s = 1; s <= 5; s++) {
+        var tabBtn = document.getElementById('stepTab' + s);
+        var panel = document.getElementById('panelFase' + s);
+        if (tabBtn) {
+          tabBtn.classList.toggle('active', s === paso);
+          if (s < paso) {
+            tabBtn.classList.add('completed');
+          } else {
+            tabBtn.classList.remove('completed');
+          }
+        }
+        if (panel) {
+          panel.classList.toggle('active', s === paso);
+        }
+      }
+
+      // 2. Conmutar Modo Fase 1 (1 Columna ancha en Fase 1, Grid con Dock en Fases 2 a 5)
+      var grid = document.getElementById('nestingWorkspaceGrid');
+      if (grid) {
+        grid.classList.toggle('phase-1-mode', paso === 1);
+      }
+
+      // 3. Actualizar Textos del Flow Header Bento
+      var elBadge = document.getElementById('flowPhaseBadge');
+      var elTitle = document.getElementById('flowPhaseTitle');
+      var elDesc = document.getElementById('flowPhaseDesc');
+
+      if (paso === 1) {
+        if (elBadge) elBadge.textContent = 'Fase 1 · Catálogo';
+        if (elTitle) elTitle.textContent = 'Selección de Producto';
+        if (elDesc) elDesc.textContent = 'Selecciona la prenda a fabricar. Los moldes base se cargarán automáticamente para la optimización.';
+      } else if (paso === 2) {
+        if (elBadge) elBadge.textContent = 'Fase 2 · Moldes';
+        if (elTitle) elTitle.textContent = 'Inspección de Moldes y Asignación de Tela';
+        if (elDesc) elDesc.textContent = 'Revisa las piezas geométricas, edita sus medidas y decide qué piezas van a la tela principal o secundaria.';
+        renderizarGaleriaMoldes();
+      } else if (paso === 3) {
+        if (elBadge) elBadge.textContent = 'Fase 3 · Telas y Lienzos';
+        if (elTitle) elTitle.textContent = 'Dimensiones de Lados y Padding de Rollo';
+        if (elDesc) elDesc.textContent = 'Establece los anchos y largos de tela, y configura el margen perimetral de corte en cm reales.';
+        actualizarPrevisualizadoresCanvas();
+      } else if (paso === 4) {
+        if (elBadge) elBadge.textContent = 'Fase 4 · Reglas Textiles';
+        if (elTitle) elTitle.textContent = 'Reglas R15, Rescate y Tolerancias';
+        if (elDesc) elDesc.textContent = 'Activa super-moldes de corte compartido, sincronización MCM de capas y rescate con prendas secundarias.';
+      } else if (paso === 5) {
+        if (elBadge) elBadge.textContent = 'Fase 5 · Motor y Nesting';
+        if (elTitle) elTitle.textContent = 'Ejecución y Visualización en 3 Escenarios';
+        if (elDesc) elDesc.textContent = 'Optimización algorítmica de acomodo con visualizador de planos SVG e informe económico de merma.';
+      }
+
+      // 4. Sincronizar dock lateral
+      actualizarDockResumen();
+    }
+    window.irAFase = irAFase;
+
+    // Vincular clics directos en el Stepper
+    for (var st = 1; st <= 5; st++) {
+      (function(stepNum) {
+        var btn = document.getElementById('stepTab' + stepNum);
+        if (btn) {
+          btn.addEventListener('click', function() {
+            irAFase(stepNum);
+          });
+        }
+      })(st);
+    }
+
+    // ═══ FASE 1: LÓGICA DE CATÁLOGO BENTO, FILTROS Y DETALLE ═══
+
+    function obtenerPrimerMoldeTallaM(pKey) {
+      if (!NestingTextil || !NestingTextil.gestorProductos) return null;
+      var tallas = NestingTextil.gestorProductos.obtenerTallasDeProducto(pKey) || [];
+      if (tallas.length === 0) tallas = ['T-M'];
+
+      var tallaElegida = tallas.find(function(t) {
+        var tu = String(t).toUpperCase();
+        return tu === 'T-M' || tu === 'M' || tu === 'TALLA M';
+      }) || tallas[0];
+
+      var moldes = NestingTextil.gestorProductos.obtenerMoldesPorTalla(pKey, tallaElegida) || [];
+      if (!moldes || moldes.length === 0) {
+        for (var i = 0; i < tallas.length; i++) {
+          var mTest = NestingTextil.gestorProductos.obtenerMoldesPorTalla(pKey, tallas[i]);
+          if (mTest && mTest.length > 0) {
+            tallaElegida = tallas[i];
+            moldes = mTest;
+            break;
+          }
+        }
+      }
+
+      return {
+        talla: tallaElegida,
+        tallas: tallas,
+        molde: (moldes && moldes.length > 0) ? moldes[0] : null,
+        moldes: moldes || []
+      };
+    }
+
+    function renderizarCatalogoProductosFase1() {
+      var grid = document.getElementById('gridCatalogoProductos');
+      if (!grid) return;
+
+      var todos = (NestingTextil && NestingTextil.gestorProductos) ?
+        NestingTextil.gestorProductos.obtenerTodosLosProductos() : {};
+
+      // 1. Conteo de categorías
+      var catCounts = { todas: 0, Deportivo: 0, Camisetas: 0, Pantalones: 0, Accesorios: 0 };
+      for (var pk in todos) {
+        if (!todos.hasOwnProperty(pk)) continue;
+        catCounts.todas++;
+        var c = CATEGORIAS_PRODUCTOS[pk] || todos[pk].categoria || 'Deportivo';
+        if (catCounts[c] !== undefined) catCounts[c]++;
+      }
+
+      var elCountTodas = document.getElementById('catCountTodas');
+      var elCountDep = document.getElementById('catCountDeportivo');
+      var elCountCam = document.getElementById('catCountCamisetas');
+      var elCountPan = document.getElementById('catCountPantalones');
+      var elCountAcc = document.getElementById('catCountAccesorios');
+      if (elCountTodas) elCountTodas.textContent = catCounts.todas;
+      if (elCountDep) elCountDep.textContent = catCounts.Deportivo;
+      if (elCountCam) elCountCam.textContent = catCounts.Camisetas;
+      if (elCountPan) elCountPan.textContent = catCounts.Pantalones;
+      if (elCountAcc) elCountAcc.textContent = catCounts.Accesorios;
+
+      // 2. Filtros activos
+      var txtFiltro = (document.getElementById('filtroTextoProducto') ? document.getElementById('filtroTextoProducto').value : '').trim().toLowerCase();
+      var radEstado = document.querySelector('input[name="filtroEstadoMoldes"]:checked');
+      var estadoFiltro = radEstado ? radEstado.value : 'todos';
+
+      var listaClaves = [];
+      for (var key in todos) {
+        if (!todos.hasOwnProperty(key)) continue;
+        var p = todos[key];
+        var cat = CATEGORIAS_PRODUCTOS[key] || p.categoria || 'Deportivo';
+
+        if (_catFiltroActual !== 'todas' && cat !== _catFiltroActual) {
+          continue;
+        }
+
+        if (txtFiltro) {
+          var nomMatch = (p.nombre && p.nombre.toLowerCase().indexOf(txtFiltro) !== -1) || key.toLowerCase().indexOf(txtFiltro) !== -1;
+          var catMatch = cat.toLowerCase().indexOf(txtFiltro) !== -1;
+          if (!nomMatch && !catMatch) continue;
+        }
+
+        var mInfo = obtenerPrimerMoldeTallaM(key);
+        var tieneMoldes = mInfo && mInfo.molde && mInfo.moldes.length > 0;
+        if (estadoFiltro === 'con_moldes' && !tieneMoldes) {
+          continue;
+        }
+
+        listaClaves.push({
+          key: key,
+          producto: p,
+          cat: cat,
+          mInfo: mInfo,
+          numMoldes: mInfo ? mInfo.moldes.length : 0
+        });
+      }
+
+      // 3. Ordenamiento
+      if (_sortActual === 'nombre_asc') {
+        listaClaves.sort(function(a, b) { return a.producto.nombre.localeCompare(b.producto.nombre); });
+      } else if (_sortActual === 'nombre_desc') {
+        listaClaves.sort(function(a, b) { return b.producto.nombre.localeCompare(a.producto.nombre); });
+      } else if (_sortActual === 'moldes_desc') {
+        listaClaves.sort(function(a, b) { return b.numMoldes - a.numMoldes; });
+      }
+
+      // 4. Actualizar contador de prendas visibles
+      var countLabel = document.getElementById('countProductosVisibles');
+      if (countLabel) {
+        countLabel.textContent = listaClaves.length + (listaClaves.length === 1 ? ' prenda disponible' : ' prendas disponibles');
+      }
+
+      // 5. Renderizado del Bento Grid de Productos
+      grid.innerHTML = '';
+      if (listaClaves.length === 0) {
+        grid.innerHTML = '<div style="grid-column: 1 / -1; padding: 40px 20px; text-align: center; color: var(--text-dim);">' +
+          '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-bottom:8px; opacity:0.5;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+          '<div>No se encontraron prendas que coincidan con los filtros seleccionados.</div>' +
+        '</div>';
+        return;
+      }
+
+      listaClaves.forEach(function(item) {
+        var pKey = item.key;
+        var p = item.producto;
+        var isSelected = (pKey === _productoActivoKey);
+        var mInfo = item.mInfo;
+        var m = mInfo ? mInfo.molde : null;
+
+        var card = document.createElement('div');
+        card.className = 'product-bento-card ' + (isSelected ? 'active' : '');
+        card.setAttribute('data-prod-key', pKey);
+        card.onclick = function() {
+          seleccionarProductoCatalogo(pKey);
+        };
+
+        var checkIconHtml = '<div class="product-card-check">' +
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' +
+        '</div>';
+
+        var catBadgeHtml = '<span class="product-card-cat-badge">' + item.cat + '</span>';
+
+        var svgPreviewHtml = '';
+        if (m && m.svgPath) {
+          var vb = m.svgViewBox || calcViewBoxFromPath(m.svgPath);
+          var strokeColor = isSelected ? 'var(--accent-orange)' : (m.color || 'var(--accent-cyan)');
+          svgPreviewHtml = '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet">' +
+            '<path d="' + m.svgPath + '" fill="rgba(234, 88, 12, 0.08)" stroke="' + strokeColor + '" stroke-width="2.4"/>' +
+          '</svg>';
+        } else {
+          svgPreviewHtml = '<div style="color:var(--text-dim); font-size:11px; display:flex; flex-direction:column; align-items:center; gap:4px;">' +
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>' +
+            '<span>Sin moldes</span>' +
+          '</div>';
+        }
+
+        var stageHtml = '<div class="product-card-svg-stage">' + svgPreviewHtml + '</div>';
+
+        var infoHtml = '<div class="product-card-info">' +
+          '<div class="product-card-name" title="' + p.nombre + '">' + p.nombre + '</div>' +
+          '<div class="product-card-meta">' +
+            '<span>' + item.numMoldes + ' moldes</span>' +
+            '<span>·</span>' +
+            '<span>' + (mInfo ? mInfo.talla : 'Talla Base') + '</span>' +
+          '</div>' +
+        '</div>';
+
+        card.innerHTML = checkIconHtml + catBadgeHtml + stageHtml + infoHtml;
+        grid.appendChild(card);
+      });
+
+      // Centrado geométrico óptimo de los SVGs de tarjetas
+      requestAnimationFrame(function() {
+        var svgCards = grid.querySelectorAll('.product-card-svg-stage');
+        svgCards.forEach(function(cardBox) {
+          var svgElem = cardBox.querySelector('svg');
+          var pathElem = svgElem ? svgElem.querySelector('path') : null;
+          if (pathElem) {
+            try {
+              var bbox = pathElem.getBBox();
+              if (bbox && bbox.width > 0 && bbox.height > 0) {
+                var padX = Math.max(bbox.width * 0.12, 12);
+                var padY = Math.max(bbox.height * 0.12, 12);
+                svgElem.setAttribute('viewBox', 
+                  (bbox.x - padX).toFixed(2) + ' ' + 
+                  (bbox.y - padY).toFixed(2) + ' ' + 
+                  (bbox.width + padX * 2).toFixed(2) + ' ' + 
+                  (bbox.height + padY * 2).toFixed(2)
+                );
+              }
+            } catch(e) {}
+          }
+        });
+      });
+    }
+
+    function seleccionarProductoCatalogo(pKey) {
+      if (!pKey) return;
+      _productoActivoKey = pKey;
+      _moldePreviewIndex = 0;
+
+      // Actualizar tarjeta activa en el grid
+      var cards = document.querySelectorAll('#gridCatalogoProductos .product-bento-card');
+      cards.forEach(function(c) {
+        var isThis = c.getAttribute('data-prod-key') === pKey;
+        c.classList.toggle('active', isThis);
+        var pElem = c.querySelector('path');
+        if (pElem) {
+          pElem.setAttribute('stroke', isThis ? 'var(--accent-orange)' : 'var(--accent-cyan)');
+        }
+      });
+
+      // Sincronizar select nativo oculto
+      var selP = document.getElementById('selProducto');
+      if (selP && selP.value !== pKey) {
+        selP.value = pKey;
+      }
+
+      var todos = (NestingTextil && NestingTextil.gestorProductos) ?
+        NestingTextil.gestorProductos.obtenerTodosLosProductos() : {};
+      var prod = todos[pKey] || { nombre: pKey, moldes: [] };
+      var cat = CATEGORIAS_PRODUCTOS[pKey] || prod.categoria || 'Deportivo';
+      var mInfo = obtenerPrimerMoldeTallaM(pKey);
+      var moldes = mInfo ? mInfo.moldes : [];
+      var tallas = mInfo ? mInfo.tallas : ['T-M'];
+      var cant = parseInt(document.getElementById('inputCantidad') ? document.getElementById('inputCantidad').value : 100) || 100;
+
+      // 1. Actualizar Columna 3 (Panel de Detalle)
+      var badgeCat = document.getElementById('detailCatBadge');
+      if (badgeCat) badgeCat.textContent = cat;
+
+      var nomProd = document.getElementById('detailProdNombre');
+      if (nomProd) nomProd.textContent = prod.nombre;
+
+      var subProd = document.getElementById('detailProdSub');
+      if (subProd) subProd.textContent = DESCRIPCIONES_PRODUCTOS[pKey] || prod.descripcion || 'Prenda técnica estructurada para moldería textil.';
+
+      var specMoldes = document.getElementById('detailSpecMoldes');
+      if (specMoldes) specMoldes.textContent = moldes.length + ' moldes';
+
+      var specTallas = document.getElementById('detailSpecTallas');
+      if (specTallas) {
+        specTallas.textContent = (tallas.length > 1) ? (tallas[0] + ' a ' + tallas[tallas.length - 1]) : tallas[0];
+      }
+
+      var specRend = document.getElementById('detailSpecRendimiento');
+      if (specRend) specRend.textContent = '~85% - 92%';
+
+      var descProd = document.getElementById('detailProdDesc');
+      if (descProd) {
+        descProd.textContent = DESCRIPCIONES_PRODUCTOS[pKey] || prod.descripcion || 'Prenda textil con piezas geométricas de alta precisión. Diseñada para corte continuo y compatible con asignación multi-tela.';
+      }
+
+      // Renderizar preview SVG del molde activo en el visor de detalle
+      actualizarPreviewSvgDetalle();
+
+      // 2. Actualizar Barra Inferior Flotante (Sticky Order Strip)
+      var bStripNombre = document.getElementById('bottomStripProdNombre');
+      if (bStripNombre) bStripNombre.textContent = prod.nombre;
+
+      var bStripTalla = document.getElementById('bottomStripTalla');
+      if (bStripTalla) bStripTalla.textContent = mInfo ? mInfo.talla : 'T-M';
+
+      var bStripCount = document.getElementById('bottomStripMoldesCount');
+      if (bStripCount) bStripCount.textContent = moldes.length + ' piezas';
+
+      var bStripCant = document.getElementById('bottomStripCantidad');
+      if (bStripCant) bStripCant.textContent = cant + ' u.';
+
+      // Actualizar thumbnail en la barra inferior
+      var bStripThumb = document.getElementById('bottomStripThumb');
+      if (bStripThumb && mInfo && mInfo.molde) {
+        var m0 = mInfo.molde;
+        var vb0 = m0.svgViewBox || calcViewBoxFromPath(m0.svgPath);
+        bStripThumb.innerHTML = '<svg viewBox="' + vb0 + '" preserveAspectRatio="xMidYMid meet" style="width:100%; height:100%;">' +
+          '<path d="' + m0.svgPath + '" fill="rgba(234, 88, 12, 0.15)" stroke="var(--accent-orange)" stroke-width="2.5"/>' +
+        '</svg>';
+      }
+
+      // Sincronizar pills de talla y galería de fase 2
+      onCambioProductoPrincipal();
+    }
+    window.seleccionarProductoCatalogo = seleccionarProductoCatalogo;
+
+    function actualizarPreviewSvgDetalle() {
+      var container = document.getElementById('detailSvgContainer');
+      if (!container) return;
+
+      var mInfo = obtenerPrimerMoldeTallaM(_productoActivoKey);
+      var moldes = mInfo ? mInfo.moldes : [];
+
+      if (!moldes || moldes.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-dim); font-size:12px; text-align:center;">Sin moldes disponibles</div>';
+        return;
+      }
+
+      if (_moldePreviewIndex < 0) _moldePreviewIndex = moldes.length - 1;
+      if (_moldePreviewIndex >= moldes.length) _moldePreviewIndex = 0;
+
+      var m = moldes[_moldePreviewIndex];
+      var vb = m.svgViewBox || calcViewBoxFromPath(m.svgPath);
+
+      container.innerHTML = '<div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;">' +
+        '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet" style="max-width:100%; max-height:140px;">' +
+          '<path d="' + m.svgPath + '" fill="rgba(234, 88, 12, 0.08)" stroke="var(--accent-orange)" stroke-width="2.5"/>' +
+        '</svg>' +
+        '<div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-top:6px;">' +
+          m.nombre + ' (' + (_moldePreviewIndex + 1) + '/' + moldes.length + ') — ' + m.ancho_cm + '×' + m.alto_cm + ' cm' +
+        '</div>' +
+      '</div>';
+
+      requestAnimationFrame(function() {
+        var svgElem = container.querySelector('svg');
+        var pathElem = svgElem ? svgElem.querySelector('path') : null;
+        if (pathElem) {
+          try {
+            var bbox = pathElem.getBBox();
+            if (bbox && bbox.width > 0 && bbox.height > 0) {
+              var padX = Math.max(bbox.width * 0.12, 12);
+              var padY = Math.max(bbox.height * 0.12, 12);
+              svgElem.setAttribute('viewBox', 
+                (bbox.x - padX).toFixed(2) + ' ' + 
+                (bbox.y - padY).toFixed(2) + ' ' + 
+                (bbox.width + padX * 2).toFixed(2) + ' ' + 
+                (bbox.height + padY * 2).toFixed(2)
+              );
+            }
+          } catch(e) {}
+        }
+      });
+    }
+
+    function navegarMoldePreviewDetalle(delta) {
+      _moldePreviewIndex += delta;
+      actualizarPreviewSvgDetalle();
+    }
+    window.navegarMoldePreviewDetalle = navegarMoldePreviewDetalle;
+
+    function seleccionarFiltroCategoria(btn, cat) {
+      _catFiltroActual = cat;
+      var btns = document.querySelectorAll('#listaFiltroCategorias .filter-category-btn');
+      btns.forEach(function(b) { b.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
+      renderizarCatalogoProductosFase1();
+    }
+    window.seleccionarFiltroCategoria = seleccionarFiltroCategoria;
+
+    function filtrarProductosCatalogo() {
+      renderizarCatalogoProductosFase1();
+    }
+    window.filtrarProductosCatalogo = filtrarProductosCatalogo;
+
+    function ordenarProductosCatalogo(tipo) {
+      _sortActual = tipo;
+      renderizarCatalogoProductosFase1();
+    }
+    window.ordenarProductosCatalogo = ordenarProductosCatalogo;
+
+    function restablecerFiltrosCatalogo() {
+      var inp = document.getElementById('filtroTextoProducto');
+      if (inp) inp.value = '';
+      _catFiltroActual = 'todas';
+      var btns = document.querySelectorAll('#listaFiltroCategorias .filter-category-btn');
+      btns.forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-cat') === 'todas');
+      });
+      var rad = document.querySelector('input[name="filtroEstadoMoldes"][value="todos"]');
+      if (rad) rad.checked = true;
+      var sortSel = document.getElementById('sortProductosSelect');
+      if (sortSel) sortSel.value = 'reciente';
+      _sortActual = 'reciente';
+      renderizarCatalogoProductosFase1();
+    }
+    window.restablecerFiltrosCatalogo = restablecerFiltrosCatalogo;
+
+    function confirmarSeleccionProductoYAvanzar() {
+      irAFase(2);
+    }
+    window.confirmarSeleccionProductoYAvanzar = confirmarSeleccionProductoYAvanzar;
+
+    function onCambioCantidad(val) {
+      var cant = parseInt(val) || 100;
+      var bStripCant = document.getElementById('bottomStripCantidad');
+      if (bStripCant) bStripCant.textContent = cant + ' u.';
+      actualizarDockResumen();
+    }
+    window.onCambioCantidad = onCambioCantidad;
+
+    // ═══ GESTIÓN DE PRODUCTOS, TALLAS Y MOLDES ═══
+    function poblarSelects() {
+      var todos = NestingTextil.gestorProductos.obtenerTodosLosProductos();
+      var selP = document.getElementById('selProducto');
+      var selR = document.getElementById('selProductoRelleno');
+      var selM = document.getElementById('selMaterial');
+      var selM2 = document.getElementById('selMaterialSecundaria');
+
+      selP.innerHTML = '';
+      selR.innerHTML = '';
+      var optNone = document.createElement('option');
+      optNone.value = '';
+      optNone.textContent = '(Ninguno — Desactivar 2da etapa)';
+      selR.appendChild(optNone);
+
+      for (var key in todos) {
+        if (!todos.hasOwnProperty(key)) continue;
+        var p = todos[key];
+        var tieneMoldes = p.moldes && p.moldes.length > 0;
+        var etiqueta = NestingTextil.gestorProductos.generarEtiquetaSelect(key, p);
+
+        var opt1 = document.createElement('option');
+        opt1.value = key;
+        opt1.textContent = etiqueta;
+        if (!tieneMoldes) { opt1.disabled = true; opt1.textContent = p.nombre + ' (Sin moldes)'; }
+        selP.appendChild(opt1);
+
+        var opt2 = document.createElement('option');
+        opt2.value = key;
+        opt2.textContent = etiqueta;
+        if (!tieneMoldes) { opt2.disabled = true; }
+        selR.appendChild(opt2);
+      }
+
+      // Materiales
+      var cat = NestingTextil.datosSemilla.materialCatalog || {};
+      selM.innerHTML = '';
+      selM2.innerHTML = '';
+      for (var mKey in cat) {
+        if (!cat.hasOwnProperty(mKey)) continue;
+        var mat = cat[mKey];
+        var mText = mat.nombre + ' (' + mat.peso_g_m2 + ' g/m² — $' + mat.costo_por_m2_usd + '/m²)';
+
+        var mOpt1 = document.createElement('option');
+        mOpt1.value = mKey;
+        mOpt1.textContent = mText;
+        selM.appendChild(mOpt1);
+
+        var mOpt2 = document.createElement('option');
+        mOpt2.value = mKey;
+        mOpt2.textContent = mText;
+        selM2.appendChild(mOpt2);
+      }
+
+      // Seleccionar por defecto
+      if (selM2.querySelector('option[value="estampado_floral_A"]')) {
+        selM2.value = 'estampado_floral_A';
+      }
+
+      selP.addEventListener('change', onCambioProductoPrincipal);
+      onCambioProductoPrincipal();
+    }
+
+    function onCambioProductoPrincipal() {
+      var pKey = (document.getElementById('selProducto') ? document.getElementById('selProducto').value : '') || _productoActivoKey;
+      if (!pKey) return;
+      _productoActivoKey = pKey;
+
+      var prod = (NestingTextil && NestingTextil.gestorProductos) ?
+        NestingTextil.gestorProductos.obtenerTodosLosProductos()[pKey] : null;
+      var f2Titulo = document.getElementById('fase2PrendaTitulo');
+      if (f2Titulo && prod) {
+        f2Titulo.textContent = 'Configuración de Moldes — ' + prod.nombre;
+      }
+
+      // Actualizar pills de talla
+      var tallas = NestingTextil.gestorProductos.obtenerTallasDeProducto(pKey);
+      var tallaActiva = NestingTextil.gestorProductos.obtenerTallaActiva(pKey);
+      var containerPills = document.getElementById('containerTallaPills');
+      containerPills.innerHTML = '';
+
+      for (var i = 0; i < tallas.length; i++) {
+        var t = tallas[i];
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'talla-pill-chip ' + (t === tallaActiva ? 'active' : '');
+        chip.textContent = t;
+        chip.setAttribute('data-talla', t);
+        chip.addEventListener('click', function() {
+          var selT = this.getAttribute('data-talla');
+          NestingTextil.gestorProductos.establecerTallaActiva(pKey, selT);
+          onCambioProductoPrincipal();
+        });
+        containerPills.appendChild(chip);
+      }
+
+      // Limpiar selección de moldes secundarios que no correspondan
+      _moldesSecundariosIds = [];
+
+      renderizarGaleriaMoldes();
+      actualizarDockResumen();
+    }
+
+    function renderizarGaleriaMoldes() {
+      var pKey = (document.getElementById('selProducto') ? document.getElementById('selProducto').value : '') || _productoActivoKey;
+      var tActiva = NestingTextil.gestorProductos.obtenerTallaActiva(pKey);
+      var moldes = NestingTextil.gestorProductos.obtenerMoldesPorTalla(pKey, tActiva) || [];
+      var grid = document.getElementById('gridMoldesPrenda');
+      grid.innerHTML = '';
+
+      document.getElementById('badgeTotalMoldesPrenda').textContent = moldes.length + ' moldes';
+
+      for (var i = 0; i < moldes.length; i++) {
+        var m = moldes[i];
+        var card = document.createElement('div');
+        card.className = 'molde-interactive-card';
+
+        var vb = m.svgViewBox || calcViewBoxFromPath(m.svgPath);
+        var strokeCol = m.color || '#38bdf8';
+        var isSecondary = _moldesSecundariosIds.indexOf(m.id) !== -1;
+
+        var svgPreviewHtml = '<div class="molde-card-preview-svg" onclick="abrirEditorMoldeUI(\'' + pKey + '\', \'' + tActiva + '\', \'' + m.id + '\')">' +
+          '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet">' +
+          '<path d="' + m.svgPath + '" fill="none" stroke="' + strokeCol + '" stroke-width="2.5"/>' +
+          '</svg>' +
+        '</div>';
+
+        var infoHtml = '<div class="molde-card-name" title="' + m.nombre + '">' + m.nombre + '</div>' +
+          '<div class="molde-card-dims">' +
+            '<span style="display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22h20"/><path d="M2 22V2l20 20z"/></svg>' + m.ancho_cm + ' × ' + m.alto_cm + ' cm</span>' +
+            '<span style="font-weight:700; color:var(--text-main);">× ' + (m.qty_per_unit || 1) + '</span>' +
+          '</div>';
+
+        var actionsHtml = '<div class="molde-card-actions">' +
+          '<label class="toggle-secondary-fabric" title="Mover este molde a Tela Secundaria">' +
+            '<input type="checkbox" class="chk-secondary-toggle" data-molde-id="' + m.id + '" ' + (isSecondary ? 'checked' : '') + ' onchange="onToggleMoldeSecundario(this)">' +
+            '<span style="color:' + (isSecondary ? 'var(--accent-purple)' : 'var(--text-dim)') + ';">' + (isSecondary ? 'Tela 2' : 'Tela 1') + '</span>' +
+          '</label>' +
+          '<button type="button" class="btn-quick-qty" onclick="abrirEditorMoldeUI(\'' + pKey + '\', \'' + tActiva + '\', \'' + m.id + '\')" title="Editar Medidas" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>' +
+        '</div>';
+
+        card.innerHTML = svgPreviewHtml + infoHtml + actionsHtml;
+        grid.appendChild(card);
+      }
+
+      // Auto-centrar y auto-escalar perfectamente cada molde con su BBox nativo
+      requestAnimationFrame(function() {
+        var svgCards = grid.querySelectorAll('.molde-card-preview-svg');
+        svgCards.forEach(function(cardBox) {
+          var svgElem = cardBox.querySelector('svg');
+          var pathElem = svgElem ? svgElem.querySelector('path') : null;
+          if (pathElem) {
+            try {
+              var bbox = pathElem.getBBox();
+              if (bbox && bbox.width > 0 && bbox.height > 0) {
+                var padX = Math.max(bbox.width * 0.12, 10);
+                var padY = Math.max(bbox.height * 0.12, 10);
+                svgElem.setAttribute('viewBox', 
+                  (bbox.x - padX).toFixed(2) + ' ' + 
+                  (bbox.y - padY).toFixed(2) + ' ' + 
+                  (bbox.width + padX * 2).toFixed(2) + ' ' + 
+                  (bbox.height + padY * 2).toFixed(2)
+                );
+              }
+            } catch(e) {}
+          }
+        });
+      });
+
+      validarRestriccionAntiN();
+    }
+
+    function onToggleMoldeSecundario(chk) {
+      var mId = chk.getAttribute('data-molde-id');
+      if (chk.checked) {
+        if (_moldesSecundariosIds.indexOf(mId) === -1) _moldesSecundariosIds.push(mId);
+      } else {
+        var idx = _moldesSecundariosIds.indexOf(mId);
+        if (idx !== -1) _moldesSecundariosIds.splice(idx, 1);
+      }
+
+      validarRestriccionAntiN();
+      renderizarGaleriaMoldes();
+      actualizarPrevisualizadoresCanvas();
+      actualizarDockResumen();
+    }
+    window.onToggleMoldeSecundario = onToggleMoldeSecundario;
+
+    function validarRestriccionAntiN() {
+      var pKey = document.getElementById('selProducto').value;
+      var tActiva = NestingTextil.gestorProductos.obtenerTallaActiva(pKey);
+      var moldes = NestingTextil.gestorProductos.obtenerMoldesPorTalla(pKey, tActiva) || [];
+      var alertBox = document.getElementById('avisoRestriccionMoldes');
+      var btnLaunch = document.getElementById('btnLanzarNesting');
+
+      var todosEnSecundaria = (moldes.length > 0) && (_moldesSecundariosIds.length >= moldes.length);
+
+      if (todosEnSecundaria) {
+        alertBox.style.display = 'block';
+        if (btnLaunch) btnLaunch.disabled = true;
+      } else {
+        alertBox.style.display = 'none';
+        if (btnLaunch) btnLaunch.disabled = false;
+      }
+
+      // Habilitar o deshabilitar tarjeta de lienzo secundario
+      var cardSec = document.getElementById('cardLienzoSecundario');
+      if (cardSec) {
+        cardSec.classList.toggle('disabled', _moldesSecundariosIds.length === 0);
+      }
+    }
+
+    function ajustarCantidadRapida(delta) {
+      var inp = document.getElementById('inputCantidad');
+      var cur = parseInt(inp.value) || 0;
+      inp.value = Math.max(1, cur + delta);
+      actualizarDockResumen();
+    }
+    window.ajustarCantidadRapida = ajustarCantidadRapida;
+
+    function setPresetAncho(w) {
+      document.getElementById('inputAncho').value = w;
+      actualizarPrevisualizadoresCanvas();
+    }
+    window.setPresetAncho = setPresetAncho;
+
+    // ═══ PREVISUALIZADOR PROPORCIONAL DE LIENZOS CON PADDING ═══
+    function actualizarPrevisualizadoresCanvas() {
+      var ancho1 = parseFloat(document.getElementById('inputAncho').value) || 150;
+      var alto1 = parseFloat(document.getElementById('inputAlto').value) || 250;
+      var pad1 = parseFloat(document.getElementById('inputPaddingPrincipal').value) || 2.0;
+
+      // Cálculo de áreas Lienzo 1
+      var areaTotal1 = ((ancho1 * alto1) / 10000).toFixed(2);
+      var anchoNeto1 = Math.max(0, ancho1 - (2 * pad1));
+      var altoNeto1 = Math.max(0, alto1 - (2 * pad1));
+      var areaNeta1 = ((anchoNeto1 * altoNeto1) / 10000).toFixed(2);
+
+      var badgeCalc1 = document.getElementById('badgeAreaCalcP1');
+      if (badgeCalc1) {
+        badgeCalc1.innerHTML = '<span>Área Total: <strong>' + areaTotal1 + ' m²</strong></span>' +
+          '<span>Área Neta Útil: <strong style="color:var(--accent-emerald);">' + areaNeta1 + ' m² (' + anchoNeto1.toFixed(1) + '×' + altoNeto1.toFixed(1) + ' cm)</strong></span>';
+      }
+
+      // Renderizar SVG Lienzo 1 con Padding sombreado
+      var boxSvg1 = document.getElementById('visualizerSvgLienzo1');
+      if (boxSvg1) {
+        boxSvg1.innerHTML = generarSvgLienzoConPadding(ancho1, alto1, pad1, '#38bdf8', 'hatch1');
+      }
+
+      // Lienzo 2
+      var ancho2 = parseFloat(document.getElementById('inputAnchoSecundaria').value) || 120;
+      var alto2 = parseFloat(document.getElementById('inputAltoSecundaria').value) || 200;
+      var pad2 = parseFloat(document.getElementById('inputPaddingSecundaria').value) || 2.0;
+
+      var areaTotal2 = ((ancho2 * alto2) / 10000).toFixed(2);
+      var anchoNeto2 = Math.max(0, ancho2 - (2 * pad2));
+      var altoNeto2 = Math.max(0, alto2 - (2 * pad2));
+      var areaNeta2 = ((anchoNeto2 * altoNeto2) / 10000).toFixed(2);
+
+      var badgeCalc2 = document.getElementById('badgeAreaCalcP2');
+      if (badgeCalc2) {
+        badgeCalc2.innerHTML = '<span>Área Total 2: <strong>' + areaTotal2 + ' m²</strong></span>' +
+          '<span>Área Neta Útil: <strong style="color:var(--accent-purple);">' + areaNeta2 + ' m² (' + anchoNeto2.toFixed(1) + '×' + altoNeto2.toFixed(1) + ' cm)</strong></span>';
+      }
+
+      var boxSvg2 = document.getElementById('visualizerSvgLienzo2');
+      if (boxSvg2) {
+        boxSvg2.innerHTML = generarSvgLienzoConPadding(ancho2, alto2, pad2, '#818cf8', 'hatch2');
+      }
+
+      // Conteo de piezas asignadas a cada tela
+      var pKey = document.getElementById('selProducto').value;
+      var tActiva = NestingTextil.gestorProductos.obtenerTallaActiva(pKey);
+      var moldes = NestingTextil.gestorProductos.obtenerMoldesPorTalla(pKey, tActiva) || [];
+      var moldesT1 = 0;
+      var moldesT2 = 0;
+      for (var mIdx = 0; mIdx < moldes.length; mIdx++) {
+        if (_moldesSecundariosIds.indexOf(moldes[mIdx].id) !== -1) moldesT2++;
+        else moldesT1++;
+      }
+      document.getElementById('badgeConteoMoldesP1').textContent = moldesT1 + ' moldes';
+      document.getElementById('badgeConteoMoldesP2').textContent = moldesT2 + ' moldes';
+    }
+
+    function generarSvgLienzoConPadding(wCm, hCm, padCm, accentColor, hatchId) {
+      var vbW = wCm;
+      var vbH = hCm;
+      var padW = Math.min(padCm, wCm / 4);
+      var padH = Math.min(padCm, hCm / 4);
+
+      var netX = padW;
+      var netY = padH;
+      var netW = Math.max(0, wCm - (2 * padW));
+      var netH = Math.max(0, hCm - (2 * padH));
+
+      return '<svg viewBox="0 0 ' + vbW + ' ' + vbH + '" style="width:100%; height:100%;">' +
+        '<defs>' +
+          '<pattern id="' + hatchId + '" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">' +
+            '<line x1="0" y1="0" x2="0" y2="8" stroke="rgba(245, 158, 11, 0.45)" stroke-width="1.8" />' +
+          '</pattern>' +
+        '</defs>' +
+        '<!-- Contorno Total del Rollo (Bruto) -->' +
+        '<rect x="0" y="0" width="' + vbW + '" height="' + vbH + '" fill="rgba(15, 23, 42, 0.9)" stroke="#475569" stroke-width="1.5" rx="3"/>' +
+        '<!-- Franja de Padding / Orillo Sombreado -->' +
+        '<rect x="0" y="0" width="' + vbW + '" height="' + vbH + '" fill="url(#' + hatchId + ')"/>' +
+        '<!-- Área Neta Útil (Libre para Piezas) -->' +
+        '<rect x="' + netX + '" y="' + netY + '" width="' + netW + '" height="' + netH + '" fill="rgba(14, 165, 233, 0.08)" stroke="' + accentColor + '" stroke-width="1.8" stroke-dasharray="4 3" rx="2"/>' +
+        '<!-- Cotas numéricas centrales -->' +
+        '<text x="' + (vbW / 2) + '" y="' + (vbH / 2) + '" fill="#cbd5e1" font-size="' + Math.max(10, Math.min(18, vbW / 12)) + '" font-weight="700" text-anchor="middle" dominant-baseline="middle">' +
+          netW.toFixed(0) + ' × ' + netH.toFixed(0) + ' cm útil' +
+        '</text>' +
+      '</svg>';
+    }
+
+    // Escuchar cambios numéricos en lienzos para actualizar en vivo
+    ['inputAncho', 'inputAlto', 'inputPaddingPrincipal', 'inputAnchoSecundaria', 'inputAltoSecundaria', 'inputPaddingSecundaria', 'inputCantidad'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('input', function() {
+        actualizarPrevisualizadoresCanvas();
+        actualizarDockResumen();
+      });
+    });
+
+    function actualizarDockResumen() {
+      var pKey = document.getElementById('selProducto').value;
+      var prod = NestingTextil.gestorProductos.obtenerTodosLosProductos()[pKey];
+      var tActiva = NestingTextil.gestorProductos.obtenerTallaActiva(pKey);
+      var cant = parseInt(document.getElementById('inputCantidad').value) || 100;
+      var moldes = NestingTextil.gestorProductos.obtenerMoldesPorTalla(pKey, tActiva) || [];
+
+      var totalPiezasPrenda = 0;
+      for (var i = 0; i < moldes.length; i++) {
+        totalPiezasPrenda += (moldes[i].qty_per_unit || 1);
+      }
+
+      document.getElementById('dockPrendaNombreBadge').textContent = prod ? prod.nombre : pKey;
+      document.getElementById('dockTallaBadge').textContent = tActiva;
+      document.getElementById('dockPrendasCant').textContent = cant + ' prendas';
+      document.getElementById('dockTotalMoldes').textContent = moldes.length + ' moldes (' + totalPiezasPrenda + ' pz/prenda)';
+      document.getElementById('dockTotalPiezasCortar').textContent = (cant * totalPiezasPrenda) + ' piezas';
+      document.getElementById('dockTelasInvolucradas').textContent = _moldesSecundariosIds.length > 0 ? '2 (Principal + Secundaria)' : '1 (Principal)';
+    }
+
+    // ═══ EJECUCIÓN DEL MOTOR DE NESTING DESDE EL STUDIO ═══
+    function lanzarNestingDesdeUI() {
+      var pKey = document.getElementById('selProducto').value;
+      var motorSel = document.getElementById('selMotor').value || 'deepnest';
+      var matSel = document.getElementById('selMaterial').value || 'algodon_24_1';
+      var cantidad = parseInt(document.getElementById('inputCantidad').value) || 100;
+      var anchoCm = parseFloat(document.getElementById('inputAncho').value) || 150;
+      var altoCm = parseFloat(document.getElementById('inputAlto').value) || 250;
+      var pad1 = parseFloat(document.getElementById('inputPaddingPrincipal').value) || 2.0;
+
+      // Calcular dimensiones netas descontando padding
+      var anchoNetoMm = Math.round(Math.max(20, anchoCm - (2 * pad1)) * 10);
+      var altoNetoMm = Math.round(Math.max(20, altoCm - (2 * pad1)) * 10);
+
+      var spacing = parseInt(document.getElementById('inputSpacing').value) || 2;
+      var rotaciones = parseInt(document.getElementById('selRotaciones').value) || 2;
+      var iteracionesNesteo = parseInt(document.getElementById('inputIteraciones').value) || 3;
+
+      var todosProductos = NestingTextil.gestorProductos.obtenerTodosLosProductos();
+      var defsUsadas = JSON.parse(JSON.stringify(todosProductos));
+      for (var dk in defsUsadas) {
+        if (defsUsadas.hasOwnProperty(dk)) delete defsUsadas[dk]._esSemilla;
+      }
+
+      // Asignar fabric_id
+      if (defsUsadas[pKey] && defsUsadas[pKey].moldes) {
+        for (var mp = 0; mp < defsUsadas[pKey].moldes.length; mp++) {
+          var mItem = defsUsadas[pKey].moldes[mp];
+          if (_moldesSecundariosIds.indexOf(mItem.id) !== -1) {
+            mItem.fabric_id = 'secundaria';
+          } else {
+            mItem.fabric_id = 'principal';
+          }
+        }
+      }
+
+      var telasUsadas = {
+        'principal': { material_id: matSel, largo_lienzo: altoNetoMm, ancho: anchoNetoMm, alto: altoNetoMm }
+      };
+
+      if (_moldesSecundariosIds.length > 0) {
+        var matSec = document.getElementById('selMaterialSecundaria').value || 'estampado_floral_A';
+        var anchoSecCm = parseFloat(document.getElementById('inputAnchoSecundaria').value) || 120;
+        var altoSecCm = parseFloat(document.getElementById('inputAltoSecundaria').value) || 200;
+        var pad2 = parseFloat(document.getElementById('inputPaddingSecundaria').value) || 2.0;
+
+        var anchoNetoSecMm = Math.round(Math.max(20, anchoSecCm - (2 * pad2)) * 10);
+        var altoNetoSecMm = Math.round(Math.max(20, altoSecCm - (2 * pad2)) * 10);
+
+        telasUsadas['secundaria'] = {
+          material_id: matSec,
+          largo_lienzo: altoNetoSecMm,
+          ancho: anchoNetoSecMm,
+          alto: altoNetoSecMm
+        };
+      }
+
+      var r15Activo = document.getElementById('chkR15').checked;
+      var r15MinEdge = parseInt(document.getElementById('inputR15MinEdge').value) || 50;
+      var r15Cascada = document.getElementById('selR15Cascada').value === '1';
+      var r15RellenoActivo = document.getElementById('chkR15Relleno').checked;
+
+      // Configurar producto de relleno (2da etapa)
+      var rellenoSel = document.getElementById('selProductoRelleno').value;
+      var buscarMaximoRelleno = document.getElementById('chkMaxRelleno').checked;
+      var rotRellVal = parseInt(document.getElementById('selRotacionesRelleno').value) || 4;
+
+      if (rellenoSel && defsUsadas[rellenoSel] && defsUsadas[rellenoSel].moldes) {
+        var rotArrayRell = (typeof NestingTextil.calcularArrayRotaciones === 'function')
+          ? NestingTextil.calcularArrayRotaciones(rotRellVal)
+          : (rotRellVal === 24 ? Array.from({length:24}, function(_, idx){ return idx * 15; }) : (rotRellVal === 2 ? [0, 180] : [0, 90, 180, 270]));
+        for (var rmi = 0; rmi < defsUsadas[rellenoSel].moldes.length; rmi++) {
+          defsUsadas[rellenoSel].moldes[rmi].rotaciones_permitidas = rotArrayRell;
+        }
+      }
+
+      var productoRelleno = null;
+      if (rellenoSel && rellenoSel !== pKey) {
+        productoRelleno = { producto: rellenoSel };
+      }
+
+      // UI en estado ejecutando
+      document.getElementById('btnLanzarNesting').disabled = true;
+      document.getElementById('btnDetenerNesting').style.display = 'block';
+      var elDockStatus = document.getElementById('dockStatusTexto');
+      if (elDockStatus) elDockStatus.textContent = 'Ejecutando optimización...';
+      var elEngStatus = document.getElementById('engineStatusLabel');
+      var elStatusDot = document.getElementById('statusDot');
+      if (elEngStatus) elEngStatus.textContent = 'Motor en Ejecución';
+      if (elStatusDot) elStatusDot.style.background = '#38bdf8';
+
+      dockLog('INICIANDO OPTIMIZACIÓN DE NESTING (' + motorSel + ')', 'phase');
+      dockLog('Lienzo 1 Útil: ' + (anchoNetoMm/10) + ' × ' + (altoNetoMm/10) + ' cm (Padding: ' + pad1 + ' cm)');
+
+      var motor = NestingTextil.crearMotorNesting({
+        engine: motorSel,
+        cache: NestingTextil.crearCacheLayouts(),
+        iteracionesMax: iteracionesNesteo,
+        configSvgNest: {
+          spacing: spacing,
+          rotations: rotaciones,
+          populationSize: 10,
+          mutationRate: 10,
+          useHoles: false,
+          exploreConcave: false
+        }
+      });
+
+      var entrada = {
+        definicionesProductos: defsUsadas,
+        materialCatalog: NestingTextil.datosSemilla.materialCatalog,
+        orden: [{ producto: pKey, cantidad: cantidad }],
+        telas: telasUsadas,
+        productoRelleno: productoRelleno,
+        umbral_desperdicio: 10,
+        config: {
+          engine: motorSel,
+          factorEmpaquetado: 0.70,
+          maxSearchIterations: 10,
+          maxSearchIterationsRelleno: buscarMaximoRelleno ? 15 : 5,
+          buscarMaximoRelleno: buscarMaximoRelleno,
+          cantidadFijaRelleno: 5,
+          rotations: rotaciones,
+          rotacionesRelleno: rotRellVal,
+          spacing: spacing,
+          iteracionesMax: iteracionesNesteo,
+          iteracionesMaxRelleno: iteracionesNesteo,
+          r15_activo: r15Activo,
+          r15_min_edge_length_mm: r15MinEdge,
+          r15_activar_cascada: r15Cascada,
+          r15_relleno_activo: r15RellenoActivo,
+          redondeo_lienzo: document.getElementById('chkRedondeoLienzo').checked
+        }
+      };
+
+      NestingTextil.ejecutarPipeline(entrada, motor, {
+        onLog: function(msg) {
+          dockLog(msg);
+        }
+      })
+      .then(function(resultadoFinal) {
+        _resultadoNestingActual = resultadoFinal;
+
+        dockLog('Proceso de Nesting Completado Exitosamente.', 'success');
+        var elDockSt = document.getElementById('dockStatusTexto');
+        if (elDockSt) elDockSt.textContent = 'Optimización completada';
+        var elBar = document.getElementById('dockProgressBar');
+        if (elBar) elBar.style.width = '100%';
+        var elPct = document.getElementById('dockProgressPct');
+        if (elPct) elPct.textContent = '100%';
+        var elEng = document.getElementById('engineStatusLabel');
+        if (elEng) elEng.textContent = 'Motor Listo';
+        var elDot = document.getElementById('statusDot');
+        if (elDot) elDot.style.background = '#10b981';
+        var elBtnL = document.getElementById('btnLanzarNesting');
+        if (elBtnL) elBtnL.disabled = false;
+        var elBtnD = document.getElementById('btnDetenerNesting');
+        if (elBtnD) elBtnD.style.display = 'none';
+
+        // Renderizar resultados en el Panel 5
+        renderizarResultadosEnStudio(resultadoFinal);
+
+        // Transicionar automáticamente al visor de resultados (Fase 5)
+        irAFase(5);
+      })
+      .catch(function(err) {
+        dockLog('ERROR: ' + err.message, 'err');
+        var elDockSt = document.getElementById('dockStatusTexto');
+        if (elDockSt) elDockSt.textContent = 'Error: ' + err.message;
+        var elDot = document.getElementById('statusDot');
+        if (elDot) elDot.style.background = '#ef4444';
+        var elBtnL = document.getElementById('btnLanzarNesting');
+        if (elBtnL) elBtnL.disabled = false;
+        var elBtnD = document.getElementById('btnDetenerNesting');
+        if (elBtnD) elBtnD.style.display = 'none';
+      });
+    }
+    window.lanzarNestingDesdeUI = lanzarNestingDesdeUI;
+
+    function detenerNestingDesdeUI() {
+      if (window.SvgNest) window.SvgNest.stop();
+      dockLog('Detención solicitada por el usuario.', 'warn');
+      document.getElementById('dockStatusTexto').textContent = 'Detenido';
+      document.getElementById('btnLanzarNesting').disabled = false;
+      document.getElementById('btnDetenerNesting').style.display = 'none';
+    }
+    window.detenerNestingDesdeUI = detenerNestingDesdeUI;
+
+    // ═══ RENDERIZADO DE RESULTADOS Y VISOR DE 3 ESCENARIOS NATIVOS ═══
+    function renderizarResultadosEnStudio(res) {
+      if (!res) return;
+
+      // KPIs
+      var costo = 0;
+      var peso = 0;
+      var rep = res.material_report || [];
+      for (var r = 0; r < rep.length; r++) {
+        if (rep[r].total_cortado && rep[r].total_cortado.costo_usd) costo += rep[r].total_cortado.costo_usd;
+        if (rep[r].material_util && rep[r].material_util.prendas_efectivas && rep[r].material_util.prendas_efectivas.peso_kg) peso += rep[r].material_util.prendas_efectivas.peso_kg;
+      }
+
+      document.getElementById('kpiCostoTotal').textContent = '$' + costo.toFixed(2);
+      document.getElementById('kpiPesoTotal').textContent = peso.toFixed(2) + ' kg';
+
+      // Eficiencia y tela rescatada
+      var rep0 = rep[0] || {};
+      var comp = rep0.comparativa || {};
+      var rec = comp.recuperacion || {};
+
+      var usoPct = (comp.residuo_final && comp.residuo_final.area_m2 !== undefined)
+        ? (100 - parseFloat(comp.residuo_final.porcentaje || 0)).toFixed(1)
+        : (rep0.material_util && rep0.material_util.porcentaje_uso_promedio ? rep0.material_util.porcentaje_uso_promedio.toFixed(1) : '85.0');
+
+      document.getElementById('kpiEficiencia').textContent = usoPct + '%';
+      document.getElementById('kpiTelaRescatada').textContent = (rec.area_recuperada_m2 || 0) + ' m²';
+      document.getElementById('kpiPrendasRelleno').textContent = '+' + (rec.unidades_relleno_producidas || 0);
+
+      // Tarjeta MCM
+      var mcmCard = document.getElementById('cardMcmResults');
+      var mcmDesc = document.getElementById('descMcmResults');
+      if (res.sincronizacion_mcm && res.sincronizacion_mcm.activo) {
+        mcmCard.style.display = 'block';
+        var sm = res.sincronizacion_mcm;
+        mcmDesc.textContent = sm.unidades_solicitadas + ' prendas solicitadas → ' + sm.unidades_sincronizadas + ' sincronizadas en capas perfectas (' + sm.mcm + ' sets). Cero piezas huérfanas.';
+      } else {
+        mcmCard.style.display = 'none';
+      }
+
+      // Control de Rollo
+      var cardRollo = document.getElementById('cardRolloResults');
+      var descRollo = document.getElementById('descRolloResults');
+      var rolloInfo = (rep0.control_rollo) || {};
+      if (rolloInfo.longitud_consumida_m !== undefined) {
+        cardRollo.style.display = 'flex';
+        descRollo.textContent = 'Control de Rollo: ' + rolloInfo.longitud_consumida_m + ' m consumidos de ' + rolloInfo.longitud_total_rollo_m + ' m (' + rolloInfo.porcentaje_consumo + '%) — Restante: ' + rolloInfo.longitud_remanente_rollo_m + ' m';
+      }
+
+      // Pestañas por tela
+      var tabsContainer = document.getElementById('tabsLienzosTela');
+      tabsContainer.innerHTML = '';
+      var grupos = res.gruposPorTela || [];
+
+      for (var g = 0; g < grupos.length; g++) {
+        (function(grp, gIdx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'talla-pill-chip ' + (gIdx === 0 ? 'active' : '');
+          btn.textContent = 'Tela "' + grp.fabric_id + '" (' + (grp.plantillas ? grp.plantillas.length : 0) + ' Plantilla/s)';
+          btn.addEventListener('click', function() {
+            var all = tabsContainer.querySelectorAll('.talla-pill-chip');
+            for (var b = 0; b < all.length; b++) all[b].classList.remove('active');
+            this.classList.add('active');
+            _telaActivaVisor = grp.fabric_id;
+            cargarEscenariosDeTela(grp);
+          });
+          tabsContainer.appendChild(btn);
+        })(grupos[g], g);
+      }
+
+      if (grupos.length > 0) {
+        cargarEscenariosDeTela(grupos[0]);
+      }
+    }
+
+    function cargarEscenariosDeTela(grupo) {
+      if (!grupo || !grupo.plantillas || grupo.plantillas.length === 0) return;
+      var pl = grupo.plantillas[0]; // Primera plantilla principal
+
+      var s1 = document.getElementById('stageEscenario1');
+      var s2 = document.getElementById('stageEscenario2');
+      var s3 = document.getElementById('stageEscenario3');
+
+      s1.innerHTML = '';
+      s2.innerHTML = '';
+      s3.innerHTML = '';
+
+      if (pl.escenario_1_svg) s1.appendChild(pl.escenario_1_svg);
+      if (pl.escenario_2_svg) s2.appendChild(pl.escenario_2_svg);
+      if (pl.escenario_3_svg) s3.appendChild(pl.escenario_3_svg);
+
+      actualizarTextoExplicativoEscenario(pl);
+    }
+
+    function cambiarEscenarioNativo(tabEl) {
+      var escNum = tabEl.getAttribute('data-escenario');
+      _escenarioActivoVisor = escNum;
+
+      var tabs = tabEl.parentNode.querySelectorAll('.scenario-tab-item');
+      for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+      tabEl.classList.add('active');
+
+      document.getElementById('stageEscenario1').style.display = (escNum === '1') ? 'flex' : 'none';
+      document.getElementById('stageEscenario2').style.display = (escNum === '2') ? 'flex' : 'none';
+      document.getElementById('stageEscenario3').style.display = (escNum === '3') ? 'flex' : 'none';
+
+      if (_resultadoNestingActual && _resultadoNestingActual.gruposPorTela) {
+        var g = _resultadoNestingActual.gruposPorTela.find(function(item) { return item.fabric_id === _telaActivaVisor; }) || _resultadoNestingActual.gruposPorTela[0];
+        if (g && g.plantillas && g.plantillas[0]) {
+          actualizarTextoExplicativoEscenario(g.plantillas[0]);
+        }
+      }
+    }
+    window.cambiarEscenarioNativo = cambiarEscenarioNativo;
+
+    function actualizarTextoExplicativoEscenario(pl) {
+      var infoText = document.getElementById('scenarioDescriptionText');
+      if (!infoText) return;
+
+      if (_escenarioActivoVisor === '1') {
+        infoText.innerHTML = '<strong>Escenario 1 (Resultado Bruto):</strong> Muestra exclusivamente las piezas del producto ancla sin relleno. Área blanca representa residuo bruto de corte.';
+      } else if (_escenarioActivoVisor === '2') {
+        var franja = pl.evaluacion_franja || {};
+        var huboCorte = franja.corte_30 === true;
+        infoText.innerHTML = '<strong>Escenario 2 (Análisis de Espacio):</strong> ' +
+          (huboCorte ? 'Línea roja discontinua indica corte recto al 30% (devuelto al rollo). ' : '') +
+          'Zonas amarillas muestran huecos internos disponibles para inserción de piezas secundarias.';
+      } else {
+        var resRel = pl.resultado_relleno || {};
+        infoText.innerHTML = '<strong>Escenario 3 (Resultado Final con Rescate):</strong> +' + (resRel.unidades_colocadas_por_lienzo || 0) + ' piezas de relleno ubicadas en los huecos. Reducción directa de la merma textil.';
+      }
+    }
+
+    function descargarSvgActivo() {
+      var stage = document.getElementById('stageEscenario' + _escenarioActivoVisor);
+      var svg = stage ? stage.querySelector('svg') : null;
+      if (!svg) {
+        alert('No hay plano SVG disponible para descargar.');
+        return;
+      }
+      var serializer = new XMLSerializer();
+      var svgStr = serializer.serializeToString(svg);
+      var blob = new Blob([svgStr], { type: 'image/svg+xml' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'DoliOp_Plano_Lienzo_' + _telaActivaVisor + '_Escenario_' + _escenarioActivoVisor + '.svg';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+    window.descargarSvgActivo = descargarSvgActivo;
+
+    // ═══ MODAL EDITOR DE MOLDES ═══
+    function abrirEditorMoldeUI(productoId, talla, moldeId) {
+      talla = talla || NestingTextil.gestorProductos.obtenerTallaActiva(productoId);
+      var moldes = NestingTextil.gestorProductos.obtenerMoldesPorTalla(productoId, talla);
+      var m = null;
+      for (var i = 0; i < moldes.length; i++) {
+        if (moldes[i].id === moldeId) { m = moldes[i]; break; }
+      }
+      if (!m) return;
+
+      _moldeEnEdicion = { productoId: productoId, talla: talla, moldeId: moldeId };
+      var titText = document.getElementById('modalEditTituloTexto') || document.getElementById('modalEditTitulo');
+      if (titText) titText.textContent = 'Ver y Editar: ' + m.nombre + ' (' + productoId + ' · ' + talla + ')';
+
+      var vb = m.svgViewBox || calcViewBoxFromPath(m.svgPath);
+      document.getElementById('modalEditPreviewSvg').innerHTML =
+        '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet" style="max-width:100%; max-height:160px;">' +
+        '<path d="' + m.svgPath + '" fill="none" stroke="' + (m.color || '#38bdf8') + '" stroke-width="2.5"/>' +
+        '</svg>';
+
+      document.getElementById('modalEditDimsDetectadas').innerHTML =
+        'Medidas detectadas: <strong>' + m.ancho_cm + ' cm</strong> de ancho × <strong>' + m.alto_cm + ' cm</strong> de alto';
+
+      document.getElementById('inpEditMoldeAncho').value = m.ancho_cm;
+      document.getElementById('inpEditMoldeAlto').value = m.alto_cm;
+      document.getElementById('inpEditMoldeQty').value = m.qty_per_unit || 1;
+      document.getElementById('inpEditMoldeColor').value = m.color || '#38bdf8';
+      document.getElementById('inpEditMoldeFabric').value = (_moldesSecundariosIds.indexOf(m.id) !== -1) ? 'secundaria' : 'principal';
+
+      document.getElementById('modalEditorMolde').style.display = 'flex';
+
+      requestAnimationFrame(function() {
+        var modalPreviewBox = document.getElementById('modalEditPreviewSvg');
+        var svgElem = modalPreviewBox ? modalPreviewBox.querySelector('svg') : null;
+        var pathElem = svgElem ? svgElem.querySelector('path') : null;
+        if (pathElem) {
+          try {
+            var bbox = pathElem.getBBox();
+            if (bbox && bbox.width > 0 && bbox.height > 0) {
+              var padX = Math.max(bbox.width * 0.12, 10);
+              var padY = Math.max(bbox.height * 0.12, 10);
+              svgElem.setAttribute('viewBox', 
+                (bbox.x - padX).toFixed(2) + ' ' + 
+                (bbox.y - padY).toFixed(2) + ' ' + 
+                (bbox.width + padX * 2).toFixed(2) + ' ' + 
+                (bbox.height + padY * 2).toFixed(2)
+              );
+            }
+          } catch(e) {}
+        }
+      });
+    }
+    window.abrirEditorMoldeUI = abrirEditorMoldeUI;
+
+    function cerrarEditorMoldeUI() {
+      document.getElementById('modalEditorMolde').style.display = 'none';
+      _moldeEnEdicion = null;
+    }
+    window.cerrarEditorMoldeUI = cerrarEditorMoldeUI;
+
+    function guardarDimensionesModalUI() {
+      if (!_moldeEnEdicion) return;
+
+      var nAncho = parseFloat(document.getElementById('inpEditMoldeAncho').value);
+      var nAlto = parseFloat(document.getElementById('inpEditMoldeAlto').value);
+      var nQty = parseInt(document.getElementById('inpEditMoldeQty').value) || 1;
+      var nColor = document.getElementById('inpEditMoldeColor').value;
+      var nFabric = document.getElementById('inpEditMoldeFabric').value;
+
+      try {
+        NestingTextil.gestorProductos.actualizarDimensionesMolde(
+          _moldeEnEdicion.productoId,
+          _moldeEnEdicion.talla,
+          _moldeEnEdicion.moldeId,
+          nAncho,
+          nAlto,
+          { qty_per_unit: nQty, color: nColor, fabric_id: nFabric }
+        );
+
+        // Actualizar asignación de tela secundaria
+        if (nFabric === 'secundaria') {
+          if (_moldesSecundariosIds.indexOf(_moldeEnEdicion.moldeId) === -1) _moldesSecundariosIds.push(_moldeEnEdicion.moldeId);
+        } else {
+          var idx = _moldesSecundariosIds.indexOf(_moldeEnEdicion.moldeId);
+          if (idx !== -1) _moldesSecundariosIds.splice(idx, 1);
+        }
+
+        cerrarEditorMoldeUI();
+        renderizarGaleriaMoldes();
+        actualizarPrevisualizadoresCanvas();
+        actualizarDockResumen();
+        dockLog('Molde actualizado a ' + nAncho + ' × ' + nAlto + ' cm.');
+      } catch (err) {
+        alert('Error al guardar dimensiones: ' + err.message);
+      }
+    }
+    window.guardarDimensionesModalUI = guardarDimensionesModalUI;
+
+    function calcViewBoxFromPath(pathD) {
+      if (!pathD) return '0 0 500 500';
+      var nums = pathD.match(/[-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?/g);
+      if (!nums || nums.length < 4) return '0 0 500 500';
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (var i = 0; i < nums.length - 1; i += 2) {
+        var x = parseFloat(nums[i]);
+        var y = parseFloat(nums[i + 1]);
+        if (!isNaN(x) && !isNaN(y)) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+      var w = maxX - minX;
+      var h = maxY - minY;
+      return (minX - 10) + ' ' + (minY - 10) + ' ' + (w + 20) + ' ' + (h + 20);
+    }
+
+    // ═══ ARRANQUE AL CARGAR EL DOM ═══
+    document.addEventListener('DOMContentLoaded', function() {
+      initTauriAndThemes();
+      poblarSelects();
+      renderizarCatalogoProductosFase1();
+      seleccionarProductoCatalogo('ATHLETIC');
+      actualizarPrevisualizadoresCanvas();
+      actualizarDockResumen();
+      dockLog('Sistema DoliOp Studio listo.');
+    });
+  </script>
+</body>
+</html>
