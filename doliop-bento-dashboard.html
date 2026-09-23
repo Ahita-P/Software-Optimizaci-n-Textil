@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DoliOp — Bento Studio Dashboard</title>
+  <title>DoliOp Studio — Inicio</title>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('doliop-bento-theme') || localStorage.getItem('doliop_theme') || 'warm';
+      if (savedTheme !== 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1499,6 +1505,14 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="src/styles/nesting-sidebar.css">
+  <link rel="stylesheet" href="src/styles/nesting-appearance.css">
+  <link rel="stylesheet" href="src/styles/dashboard-studio.css">
+  <script src="src/scripts/nesting-sidebar.js" type="module"></script>
+  <script src="src/scripts/product-catalog.js"></script>
+  <script src="src/scripts/dashboard-results.js"></script>
+  <script src="src/services/db.js" type="module"></script>
+  <script src="src/scripts/dashboard-home.js" type="module"></script>
 </head>
 <body>
 
@@ -1527,7 +1541,7 @@
           <!-- Buscador Global Unificado (Idéntico a Productos) -->
           <div class="topbar-search-box" id="topbarSearchContainer">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="globalSearchInput" placeholder="Buscar por modelo, talla o categoría..." aria-label="Buscar producto en el catálogo" autocomplete="off">
+            <input type="text" id="globalSearchInput" placeholder="Buscar productos..." aria-label="Buscar producto" autocomplete="off">
             <span class="kbd-shortcut">Ctrl+K</span>
 
             <!-- Dropdown Flyout de Búsqueda Instantánea -->
@@ -1576,17 +1590,10 @@
              BARRA LATERAL FUSIONADA A LA PARED IZQUIERDA DEL LIENZO
              Curvas orgánicas S (Inverted Fillets) en la parte superior e inferior
              ═══════════════════════════════════════════════════════════════ -->
-        <aside class="fused-sidebar-container" aria-label="Herramientas DoliOp Fused">
-          
-          <!-- Fondo SVG Orgánico con Curva Concave-Convex en Ambos Extremos (H=560) -->
-          <svg class="fused-rail-svg" viewBox="0 0 66 560" preserveAspectRatio="none" aria-hidden="true">
-            <path class="fused-rail-path" d="M 0,0 C 0,28 66,22 66,52 L 66,508 C 66,538 0,532 0,560 L 0,0 Z" />
-          </svg>
-
+        <aside class="fused-sidebar-container nesting-sidebar" aria-label="Herramientas de DoliOp">
           <div class="fused-sidebar-content">
-            
-            <!-- 1. Monograma Superior: Apps / Grid Box -->
-            <a href="#" class="sidebar-top-box" aria-label="DoliOp Studio">
+            <!-- Monograma Superior -->
+            <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="DoliOp Studio">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="7" height="7" rx="1.5"/>
                 <rect x="14" y="3" width="7" height="7" rx="1.5"/>
@@ -1598,36 +1605,38 @@
 
             <div class="sidebar-divider"></div>
 
-            <!-- Navegación Nuclear DoliOp -->
-            <nav class="sidebar-nav-list">
-
-              <!-- 2. Principal (Estado Activo: Cápsula Blanca con Sombra) -->
-              <a href="#" class="sidebar-nav-item active" aria-current="page" aria-label="Sección Principal">
+            <!-- Navegación Nuclear -->
+            <nav class="sidebar-nav-list" aria-label="Módulos">
+              <!-- 1. Principal / Dashboard -->
+              <div class="sidebar-active-slot">
+                <span class="sidebar-active-well" aria-hidden="true"></span>
+              <a href="doliop-bento-dashboard.html" class="sidebar-nav-item module-nav-link" aria-label="Inicio" aria-current="page">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                   <polyline points="9 22 9 12 15 12 15 22"/>
                 </svg>
                 <div class="sidebar-flyout-pill">Principal</div>
               </a>
+              </div>
 
-              <!-- 3. Productos (Navegación al Módulo de Productos con Globo Flyout) -->
+              <!-- 2. Catálogo de Productos -->
               <a href="doliop-productos.html" class="sidebar-nav-item module-nav-link" aria-label="Catálogo de Productos">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
                   <line x1="7" y1="7" x2="7.01" y2="7"/>
                 </svg>
                 <div class="sidebar-flyout-pill">Catálogo de Productos</div>
               </a>
 
-              <!-- 4. INICIO DE NESTING (CÍRCULO DESTACADO EN MEDIO CON ESCALA EN HOVER) -->
-              <button class="sidebar-nesting-launcher" aria-label="Iniciar Nesting y Preparación" id="btnSidebarNestingLauncher" onclick="window.location.href='doliop-nesting.html'">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>
-                </svg>
-                <div class="sidebar-flyout-pill">Iniciar Nesting (Núcleo & Preparación)</div>
-              </button>
+                <button class="sidebar-nesting-launcher" type="button" aria-label="Abrir Nesting" id="btnSidebarNestingLauncher" >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3"/>
+                    <path d="M3 11h10V3M13 11v10M13 16h8"/>
+                  </svg>
+                  <span class="sidebar-flyout-pill">Nesting</span>
+                </button>
 
-              <!-- 5. Historial (Reportes y Ejecuciones Previas) -->
+              <!-- 4. Historial -->
               <a href="#" class="sidebar-nav-item" aria-label="Historial de Reportes">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/>
@@ -1636,57 +1645,38 @@
                 <div class="sidebar-flyout-pill">Historial de Reportes</div>
               </a>
 
-              <!-- 6. Rollos (Inventario Textil) -->
+              <!-- 5. Rollos de Tela -->
               <a href="doliop-rollos.html" class="sidebar-nav-item module-nav-link" aria-label="Gestión de Rollos">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
                 </svg>
                 <div class="sidebar-flyout-pill">Rollos de Tela</div>
               </a>
-
             </nav>
 
-            <div class="sidebar-divider"></div>
-
-            <!-- Utilidades de la Barra: Temas (Hover Flyout), Notificaciones, Reportes PDF -->
-            <nav class="sidebar-nav-list">
-
-              <!-- 7. MODO VISUAL PRO (CON HOVER FLYOUT PARA LOS 4 TEMAS: OSCURO, CÁLIDO, FRÍO, CLARO) -->
-              <div class="sidebar-nav-item theme-flyout-trigger" role="button" tabindex="0" aria-label="Alternar Temas Visuales" id="sidebarThemeTrigger">
-                <span class="pro-mini-badge">PRO</span>
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-                
-                <!-- Flyout interactivo que despliega los 4 iconos de estados -->
-                <div class="sidebar-flyout-pill flyout-themes-selector">
-                  <span class="flyout-theme-title">Tema:</span>
-                  <div class="theme-options-strip" role="radiogroup" aria-label="Selector de Tema Visual">
-                    <!-- Oscuro -->
-                    <button class="theme-chip-btn active" data-theme-val="dark" title="Oscuro Industrial" aria-label="Modo Oscuro" role="radio" aria-checked="true">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                      <span>Oscuro</span>
-                    </button>
-                    <!-- Cálido -->
-                    <button class="theme-chip-btn" data-theme-val="warm" title="Cálido Amber" aria-label="Modo Cálido" role="radio" aria-checked="false">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z"/></svg>
-                      <span>Cálido</span>
-                    </button>
-                    <!-- Frío -->
-                    <button class="theme-chip-btn" data-theme-val="cold" title="Frío Cyan" aria-label="Modo Frío" role="radio" aria-checked="false">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M20 8l-8 4-8-4"/><path d="M20 16l-8-4-8 4"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
-                      <span>Frío</span>
-                    </button>
-                    <!-- Claro -->
-                    <button class="theme-chip-btn" data-theme-val="light" title="Claro Soft SaaS" aria-label="Modo Claro" role="radio" aria-checked="false">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-                      <span>Claro</span>
-                    </button>
+            <!-- Utilidades al pie de la barra -->
+            <nav class="sidebar-nav-list sidebar-utilities" aria-label="Utilidades">
+              <div class="sidebar-theme-control">
+                <button class="sidebar-nav-item" type="button" aria-label="Cambiar apariencia" aria-expanded="false" aria-controls="sidebarThemePanel" id="sidebarThemeTrigger">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8"/>
+                    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>
+                  </svg>
+                  <span class="sidebar-flyout-pill">Apariencia</span>
+                </button>
+                <div class="sidebar-theme-panel" id="sidebarThemePanel" hidden>
+                  <span class="sidebar-theme-heading" id="sidebarThemeHeading">Apariencia</span>
+                  <span class="sidebar-theme-description">Tu espacio, a tu manera.</span>
+                  <div class="theme-options-strip" role="radiogroup" aria-labelledby="sidebarThemeHeading">
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="dark"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Oscuro</span></button>
+                    <button class="theme-chip-btn active" type="button" role="radio" aria-checked="true" tabindex="0" data-theme-val="warm"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Cálido</span></button>
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="cold"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Frío</span></button>
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="light"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Claro</span></button>
                   </div>
                 </div>
               </div>
 
-              <!-- 8. Notificaciones con indicador de punto -->
+              <!-- Notificaciones -->
               <a href="#" class="sidebar-nav-item" aria-label="Centro de Notificaciones">
                 <span class="notif-badge-dot"></span>
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1696,7 +1686,7 @@
                 <div class="sidebar-flyout-pill">Alertas del Sistema</div>
               </a>
 
-              <!-- 9. Reportes en PDF (Mantenido) -->
+              <!-- Reportes PDF -->
               <a href="#" class="sidebar-nav-item" aria-label="Reportes Técnicos PDF" id="sidebarBtnPdf">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -1706,324 +1696,72 @@
                 </svg>
                 <div class="sidebar-flyout-pill">Reportes Técnicos PDF</div>
               </a>
-
             </nav>
-
           </div>
         </aside>
 
         <!-- ═══════════════════════════════════════════════════════════════
              VIEWPORT PRINCIPAL (BENTO GRID MODERNO)
              ═══════════════════════════════════════════════════════════════ -->
-        <main class="main-viewport">
-          <div class="bento-grid">
-
-            <!-- ═══ FILA 1, COL 1: TARJETA DE BIENVENIDA (5 COLS) ═══ -->
-            <section class="bento-card card-greeting" aria-label="Bienvenida al operador">
-              <div class="greeting-badge">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                Turno Mañana · Operación Textil
+        <main class="main-viewport dashboard-viewport">
+          <header class="home-heading">
+            <div><span class="home-eyebrow">DOLIOP · ESPACIO DE TRABAJO</span><h1>Tu taller, en un vistazo.</h1><p>Prendas, lienzos y próximos cortes. Todo a mano.</p></div>
+            <div class="home-heading-actions"><time id="homeToday"></time><a class="home-primary" href="doliop-nesting.html"><span aria-hidden="true">＋</span> Nuevo nesting</a></div>
+          </header>
+          <div id="homeStatus" class="home-notice" role="status" hidden></div>
+          <section class="home-metrics" aria-label="Resumen del taller">
+            <a href="doliop-productos.html"><span>Prendas en catálogo</span><strong id="homeProductCount">—</strong><small>Ver colección <span aria-hidden="true">↗</span></small></a>
+            <a href="doliop-productos.html"><span>Moldes registrados</span><strong id="homePatternCount">—</strong><small>Piezas disponibles <span aria-hidden="true">↗</span></small></a>
+            <a href="#homeRecent"><span>Optimizaciones guardadas</span><strong id="homeRunCount">0</strong><small id="homeRunHint">Tu próximo paso</small></a>
+            <div><span>Mejor aprovechamiento</span><strong id="homeBestUsage">—<em>%</em></strong><small id="homeBestHint">Aún sin resultados</small></div>
+          </section>
+          <div class="home-workspace">
+            <section class="home-card home-layout" aria-labelledby="homeLayoutTitle">
+              <header class="home-card-heading"><div><span class="home-eyebrow">MESA DE CORTE</span><h2 id="homeLayoutTitle">Así se ve un mejor acomodo</h2></div><span class="home-status-pill" id="homeLayoutStatus">Por comenzar</span></header>
+              <div class="home-layout-stage" id="homeLayoutStage">
+                <div id="homeLayoutFallback" class="home-layout-fallback">
+                  <svg viewBox="0 0 260 80" fill="none" role="img" aria-label="Piezas textiles acomodadas en un lienzo">
+                    <rect class="home-fabric-outline" x="2" y="2" width="256" height="76" rx="4" stroke-dasharray="3 3"/>
+                    <path d="M6 6H70L68 42L52 74H6Z"/><path d="M72 6H138V74H54L70 42Z"/>
+                    <path d="M140 6H195L180 40H140Z"/><path d="M140 42H180L195 74H140Z"/>
+                    <rect x="198" y="6" width="58" height="32" rx="3"/><rect x="198" y="42" width="58" height="32" rx="3"/>
+                  </svg>
+                  <p>Un buen corte empieza con un buen acomodo.</p>
+                </div>
+                <img id="homeLayoutImage" alt="Lienzo optimizado por el motor" hidden>
+                <span class="home-canvas-caption" id="homeCanvasCaption">Tu primer resultado aparecerá aquí</span>
               </div>
-              <h1 class="greeting-h1">Hola, Operador<br>¿Qué prendas cortaremos hoy?</h1>
-              <p class="greeting-desc">Plataforma DoliOp diseñada para maximizar el aprovechamiento de tela y reducir la merma mediante acomodo inteligente con super-moldes.</p>
+              <footer class="home-layout-footer">
+                <p id="homeLayoutMeta">Prepara tus moldes y deja que cada pieza encuentre su lugar.</p>
+                <a id="homeStartLayout" class="home-text-link" href="doliop-nesting.html">Preparar un corte <span aria-hidden="true">↗</span></a>
+                <button id="homeViewLayout" class="home-secondary" hidden>Ver lienzo <span aria-hidden="true">↗</span></button>
+              </footer>
             </section>
-
-            <!-- ═══ FILA 1, COL 2: CARRUSEL INTERACTIVO DE PRENDAS (7 COLS) ═══ -->
-            <section class="bento-card card-carousel-garments" aria-label="Prendas registradas en carrusel">
-              <div class="bento-card-header">
-                <div class="bento-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/></svg>
-                  Catálogo de Prendas
-                </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <span style="font-size: 11px; color: var(--text-dim);" id="carouselSpeedStatus">Bucle activo</span>
-                  <button id="btnVerCatalogoCompleto" style="font-size: 11px; font-weight: 700; color: var(--accent-cyan); text-decoration: underline;">Ver todos</button>
-                </div>
-              </div>
-
-              <!-- Pista del Carrusel (Bucle infinito, pausa en centro, aceleración lateral) -->
-              <div class="garments-carousel-track" id="bentoGarmentTrack">
-                
-                <!-- Prenda 1: Athletic Pro -->
-                <div class="garment-card-bento" data-name="Athletic Pro" data-tallas="XS, S, M, L, XL" data-moldes="Delantero Torso, Espalda, Mangas (Par), Cuello Rib">
-                  <span class="garment-badge-prio p1">P1</span>
-                  <div class="garment-svg-viewport">
-                    <svg viewBox="0 0 100 120" fill="none" style="width: 100%; height: 100%;">
-                      <path d="M50 10 C35 10 20 18 15 30 L8 55 20 60 28 42 28 110 72 110 72 42 80 60 92 55 85 30 C80 18 65 10 50 10Z" stroke="var(--accent-cyan)" stroke-width="2.2" fill="rgba(56,189,248,0.08)"/>
-                    </svg>
-                  </div>
-                  <div class="garment-title">Athletic Pro</div>
-                  <div class="garment-meta">5 Tallas · 4 Moldes</div>
-                </div>
-
-                <!-- Prenda 2: Polo Deportivo -->
-                <div class="garment-card-bento" data-name="Polo Deportivo" data-tallas="S, M, L, XL" data-moldes="Pecho Delantero, Espalda, Cuello Camisero, Mangas Cortas">
-                  <span class="garment-badge-prio p1">P1</span>
-                  <div class="garment-svg-viewport">
-                    <svg viewBox="0 0 100 120" fill="none" style="width: 100%; height: 100%;">
-                      <path d="M35 15 L20 25 8 50 20 55 28 38 28 110 72 110 72 38 80 55 92 50 80 25 65 15 58 26 42 26Z" stroke="var(--accent-emerald)" stroke-width="2.2" fill="rgba(16,185,129,0.08)"/>
-                    </svg>
-                  </div>
-                  <div class="garment-title">Polo Deportivo</div>
-                  <div class="garment-meta">4 Tallas · 4 Moldes</div>
-                </div>
-
-                <!-- Prenda 3: Short Básico -->
-                <div class="garment-card-bento" data-name="Short Básico" data-tallas="28, 30, 32, 34" data-moldes="Tiro Delantero, Tiro Trasero, Pretina Elástica, Bolsillo Lateral">
-                  <span class="garment-badge-prio p2">P2</span>
-                  <div class="garment-svg-viewport">
-                    <svg viewBox="0 0 100 100" fill="none" style="width: 100%; height: 100%;">
-                      <path d="M20 15 L16 24 12 60 28 95 45 95 50 55 55 95 72 95 88 60 84 24 80 15Z" stroke="var(--accent-amber)" stroke-width="2.2" fill="rgba(245,158,11,0.08)"/>
-                    </svg>
-                  </div>
-                  <div class="garment-title">Short Básico</div>
-                  <div class="garment-meta">4 Tallas · 4 Moldes</div>
-                </div>
-
-                <!-- Prenda 4: Casaca Cortaviento -->
-                <div class="garment-card-bento" data-name="Casaca Cortaviento" data-tallas="M, L, XL" data-moldes="Cuerpo Frontal (2), Espalda, Capucha, Mangas Ranglan">
-                  <span class="garment-badge-prio p1">P1</span>
-                  <div class="garment-svg-viewport">
-                    <svg viewBox="0 0 110 120" fill="none" style="width: 100%; height: 100%;">
-                      <path d="M38 10 L20 18 4 48 16 52 28 36 28 110 82 110 82 36 94 52 106 48 90 18 72 10 62 25 48 25Z" stroke="var(--accent-purple)" stroke-width="2.2" fill="rgba(129,140,248,0.08)"/>
-                    </svg>
-                  </div>
-                  <div class="garment-title">Casaca Cortaviento</div>
-                  <div class="garment-meta">3 Tallas · 5 Moldes</div>
-                </div>
-
-                <!-- Prenda 5: Pantalón Jogger -->
-                <div class="garment-card-bento" data-name="Pantalón Jogger" data-tallas="S, M, L" data-moldes="Pierna Frontal, Pierna Trasera, Pretina, Puños Rib">
-                  <span class="garment-badge-prio p1">P1</span>
-                  <div class="garment-svg-viewport">
-                    <svg viewBox="0 0 100 120" fill="none" style="width: 100%; height: 100%;">
-                      <path d="M25 10 L75 10 80 60 68 110 52 110 50 55 48 110 32 110 20 60 Z" stroke="var(--accent-cyan)" stroke-width="2.2" fill="rgba(56,189,248,0.08)"/>
-                    </svg>
-                  </div>
-                  <div class="garment-title">Pantalón Jogger</div>
-                  <div class="garment-meta">3 Tallas · 4 Moldes</div>
-                </div>
-
-              </div>
+            <aside class="home-card home-prepare" aria-labelledby="homePrepareTitle">
+              <span class="home-eyebrow">DEL DISEÑO AL CORTE</span><h2 id="homePrepareTitle">Todo listo para<br>tu próxima idea.</h2>
+              <p>Prepara lo esencial y encuentra una mejor forma de aprovechar tu tela.</p>
+              <nav aria-label="Preparar un corte">
+                <a href="doliop-productos.html"><span class="home-step-number">01</span><div><strong>Elige tus prendas</strong><small id="homeReadyCount">Consulta tu catálogo</small></div><span aria-hidden="true">↗</span></a>
+                <a href="doliop-rollos.html"><span class="home-step-number">02</span><div><strong>Revisa tus telas</strong><small>Materiales y dimensiones</small></div><span aria-hidden="true">↗</span></a>
+                <a href="doliop-nesting.html"><span class="home-step-number">03</span><div><strong>Encuentra el acomodo</strong><small>Configura, optimiza y compara</small></div><span aria-hidden="true">↗</span></a>
+              </nav>
+              <a class="home-primary" href="doliop-nesting.html">Preparar nuevo corte <span aria-hidden="true">↗</span></a>
+            </aside>
+            <section class="home-card home-products" aria-labelledby="homeProductsTitle">
+              <header class="home-card-heading"><div><span class="home-eyebrow">TU COLECCIÓN</span><h2 id="homeProductsTitle">Prendas para tu próximo corte</h2></div><a class="home-text-link" href="doliop-productos.html">Abrir catálogo <span aria-hidden="true">↗</span></a></header>
+              <div class="home-catalog-toolbar"><p id="homeCatalogDescription">Las prendas y moldes de tu catálogo.</p><label class="home-select-label">Categoría<select id="homeCategory"><option value="">Todas las categorías</option></select></label></div>
+              <div class="home-garment-grid" id="homeGarments" aria-live="polite"></div>
+              <footer class="home-catalog-footer"><span id="homePageLabel"></span><div><button class="home-icon-button" id="homeProductsPrev" aria-label="Prendas anteriores">←</button><button class="home-icon-button" id="homeProductsNext" aria-label="Más prendas">→</button></div></footer>
             </section>
-
-            <!-- ═══ FILA 2, COL 1: NOTIFICACIONES (6 COLS) ═══ -->
-            <section class="bento-card card-notifs" aria-label="Notificaciones del sistema">
-              <div class="bento-card-header">
-                <div class="bento-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                  Notificaciones de Planta
-                </div>
-                <span style="font-size: 11px; color: var(--accent-cyan); cursor: pointer;">Limpiar</span>
-              </div>
-
-              <div class="notif-item">
-                <div class="notif-icon-circle" style="background: var(--accent-emerald-dim); color: var(--accent-emerald);">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-                <div class="notif-body">
-                  <div class="notif-title">Nesting Lote #401 Completado con Éxito</div>
-                  <div class="notif-desc">Athletic Pro T-L con 92.4% de aprovechamiento en Algodón Jersey 24/1. Merma reducida a 7.6%.</div>
-                </div>
-              </div>
-
-              <div class="notif-item">
-                <div class="notif-icon-circle" style="background: var(--accent-amber-dim); color: var(--accent-amber);">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                </div>
-                <div class="notif-body">
-                  <div class="notif-title">Stock Bajo en Almacén: Drill Industrial</div>
-                  <div class="notif-desc">Quedan 12 metros disponibles (12% del rollo original). Reposición recomendada para Lote #403.</div>
-                </div>
-              </div>
+            <section class="home-card home-recent" id="homeRecent" aria-labelledby="homeRecentTitle" tabindex="-1">
+              <header class="home-card-heading"><div><span class="home-eyebrow">ACTIVIDAD RECIENTE</span><h2 id="homeRecentTitle">Tus últimos cortes</h2></div><span class="home-section-note">Últimas 8 optimizaciones</span></header>
+              <div id="homeRecentList"></div>
             </section>
-
-            <!-- ═══ FILA 2, COL 2: HISTORIAL DE NESTING (6 COLS) ═══ -->
-            <section class="bento-card card-historial" aria-label="Historial de ejecuciones de nesting">
-              <div class="bento-card-header">
-                <div class="bento-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                  Historial de Nesting
-                </div>
-                <span style="font-size: 11px; color: var(--text-dim);">Últimas ejecuciones</span>
-              </div>
-
-              <div class="historial-row">
-                <div class="historial-details">
-                  <div class="historial-name">Lote #401 · Polo Deportivo (140 prendas cortadas)</div>
-                  <div class="historial-date">Hoy, 10:24 AM · Algodón 24/1 (150 cm) · 82 m aprovechados</div>
-                </div>
-                <div class="historial-score" style="color: var(--accent-emerald);">92.4%</div>
-              </div>
-
-              <div class="historial-row">
-                <div class="historial-details">
-                  <div class="historial-name">Lote #400 · Camisa Slim Oxford (90 prendas cortadas)</div>
-                  <div class="historial-date">Ayer, 04:15 PM · Poliéster Oxford (160 cm) · 45 m aprovechados</div>
-                </div>
-                <div class="historial-score" style="color: var(--accent-cyan);">88.1%</div>
-              </div>
-
-              <div class="historial-row">
-                <div class="historial-details">
-                  <div class="historial-name">Lote #399 · Casaca Drill Pesado (60 prendas cortadas)</div>
-                  <div class="historial-date">15 Mayo · Drill Industrial (150 cm) · 12 m aprovechados</div>
-                </div>
-                <div class="historial-score" style="color: var(--accent-amber);">86.5%</div>
-              </div>
+            <section class="home-card home-readiness" id="homeReadiness" aria-labelledby="homeReadinessTitle" tabindex="-1">
+              <header class="home-card-heading"><div><span class="home-eyebrow">A PUNTO PARA PRODUCIR</span><h2 id="homeReadinessTitle">Estado de tu catálogo</h2></div></header>
+              <div id="homeReadinessContent"></div>
+              <a class="home-text-link" href="doliop-productos.html">Gestionar prendas y moldes <span aria-hidden="true">↗</span></a>
             </section>
-
-            <!-- ═══ FILA 3, COL 1: STOCK DE ROLLOS (4 COLS) ═══ -->
-            <section class="bento-card card-rolls" aria-label="Stock de rollos de tela">
-              <div class="bento-card-header">
-                <div class="bento-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                  Rollos en Almacén
-                </div>
-                <span style="font-size: 11px; color: var(--text-dim);">3 activos</span>
-              </div>
-
-              <div class="roll-item-bento">
-                <div class="roll-bullet" style="background: #e2e8f0;"></div>
-                <div class="roll-data-col">
-                  <div class="roll-label-row">
-                    <span>Algodón Jersey 24/1 (150 cm)</span>
-                    <span style="color: var(--accent-emerald);">82% · 82 m</span>
-                  </div>
-                  <div class="roll-meter-bg">
-                    <div class="roll-meter-fill" style="width: 82%; background: var(--accent-emerald);"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="roll-item-bento">
-                <div class="roll-bullet" style="background: #38bdf8;"></div>
-                <div class="roll-data-col">
-                  <div class="roll-label-row">
-                    <span>Poliéster Deportivo (160 cm)</span>
-                    <span style="color: var(--accent-amber);">45% · 45 m</span>
-                  </div>
-                  <div class="roll-meter-bg">
-                    <div class="roll-meter-fill" style="width: 45%; background: var(--accent-amber);"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="roll-item-bento">
-                <div class="roll-bullet" style="background: #f87171;"></div>
-                <div class="roll-data-col">
-                  <div class="roll-label-row">
-                    <span>Drill Industrial (150 cm)</span>
-                    <span style="color: var(--accent-coral);">12% · 12 m</span>
-                  </div>
-                  <div class="roll-meter-bg">
-                    <div class="roll-meter-fill" style="width: 12%; background: var(--accent-coral);"></div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <!-- ═══ FILA 3, COL 2: NUEVA TARJETA: MARCADA EN VIVO (PREVISUALIZACIÓN DE TRAZO CAD) (3 COLS) ═══ -->
-            <section class="bento-card card-marcada-trazo" aria-label="Previsualización de marcada textil en vivo">
-              <div class="bento-card-header" style="margin-bottom: 4px;">
-                <div class="bento-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-                  Marcada en Vivo
-                </div>
-                <span class="marcada-header-meta">92.4% Densidad</span>
-              </div>
-
-              <!-- Lienzo Miniatura CAD de Acomodo de Piezas sobre Tela -->
-              <div class="marcada-cad-canvas" id="cadCanvasPreview" title="Lienzo de tizada activa: Algodón 24/1">
-                <div class="cad-scan-line"></div>
-                
-                <!-- Diagrama SVG Vectorial de Piezas Interconectadas (Zero Waste) -->
-                <svg viewBox="0 0 260 80" fill="none" style="width: 92%; height: 75%; overflow: visible;">
-                  <!-- Contorno de la tela (Ancho 150 cm) -->
-                  <rect x="2" y="2" width="256" height="76" rx="4" stroke="rgba(255,255,255,0.15)" stroke-dasharray="3 3" fill="none"/>
-                  
-                  <!-- Pieza 1: Delantero Torso Lote 401 -->
-                  <path d="M 6,6 L 70,6 L 68,42 L 52,74 L 6,74 Z" fill="rgba(56, 189, 248, 0.16)" stroke="var(--accent-cyan)" stroke-width="1.6"/>
-                  
-                  <!-- Pieza 2: Espalda complementaria (acoplada con holgura 0) -->
-                  <path d="M 72,6 L 138,6 L 138,74 L 54,74 L 70,42 Z" fill="rgba(99, 102, 241, 0.18)" stroke="var(--sidebar-accent)" stroke-width="1.6"/>
-                  
-                  <!-- Pieza 3: Manga Derecha -->
-                  <path d="M 140,6 L 195,6 L 180,40 L 140,40 Z" fill="rgba(129, 140, 248, 0.16)" stroke="var(--accent-purple)" stroke-width="1.6"/>
-                  
-                  <!-- Pieza 4: Manga Izquierda invertida (Guillotina 30%) -->
-                  <path d="M 140,42 L 180,42 L 195,74 L 140,74 Z" fill="rgba(129, 140, 248, 0.16)" stroke="var(--accent-purple)" stroke-width="1.6"/>
-                  
-                  <!-- Piezas 5 y 6: Cuellos y Ribete (Relleno de Merma) -->
-                  <rect x="198" y="6" width="58" height="32" rx="3" fill="rgba(245, 158, 11, 0.16)" stroke="var(--accent-amber)" stroke-width="1.5"/>
-                  <rect x="198" y="42" width="58" height="32" rx="3" fill="rgba(16, 185, 129, 0.16)" stroke="var(--accent-emerald)" stroke-width="1.5"/>
-                </svg>
-              </div>
-
-              <div class="marcada-footer-row">
-                <span class="marcada-spec-text">150 cm × 2.85 m · 14 piezas</span>
-                <button class="marcada-inspect-btn" type="button" id="btnInspeccionarMarcada">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                  <span>Inspeccionar</span>
-                </button>
-              </div>
-            </section>
-
-            <!-- ═══ FILA 3, COL 3: KPI RINGS (3 COLS) ═══ -->
-            <section class="bento-card card-kpis" aria-label="Eficiencia Textil">
-              <div class="bento-card-header">
-                <div class="bento-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-                  Eficiencia
-                </div>
-                <span style="font-size: 11px; color: var(--text-dim);">Global</span>
-              </div>
-
-              <div class="kpi-rings-row">
-                <!-- Ring 1: 91.3% Aprovechamiento -->
-                <div>
-                  <div class="ring-wrapper">
-                    <svg viewBox="0 0 36 36">
-                      <path stroke="rgba(255,255,255,0.08)" stroke-width="3.2" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-                      <path stroke="var(--accent-emerald)" stroke-dasharray="91.3, 100" stroke-width="3.2" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-                    </svg>
-                    <div class="ring-val-center">91%</div>
-                  </div>
-                  <div class="ring-caption">Aprovechamiento</div>
-                </div>
-
-                <!-- Ring 2: 65% Relleno P2 -->
-                <div>
-                  <div class="ring-wrapper">
-                    <svg viewBox="0 0 36 36">
-                      <path stroke="rgba(255,255,255,0.08)" stroke-width="3.2" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-                      <path stroke="var(--accent-coral)" stroke-dasharray="65, 100" stroke-width="3.2" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-                    </svg>
-                    <div class="ring-val-center">65%</div>
-                  </div>
-                  <div class="ring-caption">Relleno P2</div>
-                </div>
-              </div>
-            </section>
-
-            <!-- ═══ FILA 3, COL 4: MÉTRICAS DE PLANTA (BLUR + PRÓXIMAMENTE) (2 COLS) ═══ -->
-            <section class="bento-card card-metricas-planta" aria-label="Métricas de Planta en desarrollo">
-              <div class="metricas-blur-content">
-                <div class="bento-card-header">
-                  <div class="bento-title">Métricas Planta</div>
-                </div>
-                <div style="font-size: 20px; font-weight: 800; margin: 8px 0;">3,420 m²</div>
-                <div style="height: 30px; background: var(--accent-cyan); opacity: 0.2; border-radius: 6px;"></div>
-              </div>
-              <div class="proximamente-overlay">
-                <div class="badge-proximamente">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                  Próximamente
-                </div>
-                <span style="font-size: 10px; color: var(--text-dim); text-align: center;">Sensores IoT en Mesas</span>
-              </div>
-            </section>
-
           </div>
         </main>
 
@@ -2031,523 +1769,17 @@
     </div>
   </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       MODAL 1: DETALLES DE PRENDA (TALLAS & MOLDES)
-       ═══════════════════════════════════════════════════════════════ -->
-  <div class="modal-backdrop" id="modalPrendaDetalle" role="dialog" aria-modal="true" aria-labelledby="modalPrendaTitle">
-    <div class="modal-window">
-      <div class="modal-header">
-        <div>
-          <div style="font-size: 11px; font-weight: 800; color: var(--accent-cyan); text-transform: uppercase;">Ficha Técnica Textil</div>
-          <h2 class="modal-title" id="modalPrendaTitle">Athletic Pro</h2>
-        </div>
-        <button class="modal-close-btn" id="btnCerrarModal" aria-label="Cerrar modal">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
-      <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">Tallas Disponibles:</div>
-      <div class="tallas-pills-row" id="modalTallasRow">
-        <span class="talla-chip active">XS</span>
-        <span class="talla-chip">S</span>
-        <span class="talla-chip">M</span>
-        <span class="talla-chip">L</span>
-        <span class="talla-chip">XL</span>
-      </div>
-
-      <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Moldes SVG Cargados para esta Prenda:</div>
-      <div class="moldes-list" id="modalMoldesList">
-        <div class="molde-item-row">
-          <span style="font-weight: 700;">Delantero Torso</span>
-          <span style="color: var(--accent-cyan); font-size: 11px;">Escala 1:1 SVG</span>
-        </div>
-        <div class="molde-item-row">
-          <span style="font-weight: 700;">Espalda</span>
-          <span style="color: var(--accent-cyan); font-size: 11px;">Escala 1:1 SVG</span>
-        </div>
-        <div class="molde-item-row">
-          <span style="font-weight: 700;">Mangas (Par Izq/Der)</span>
-          <span style="color: var(--accent-cyan); font-size: 11px;">Escala 1:1 SVG</span>
-        </div>
-      </div>
-
-      <button class="btn-new-process" style="width: 100%; justify-content: center; padding: 12px;" id="btnEnviarNestingPrenda">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        Enviar a Núcleo de Nesting
-      </button>
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════
-       MODAL 2: PREPARACIÓN Y NÚCLEO DE NESTING (ACTIVADO POR EL CÍRCULO)
-       ═══════════════════════════════════════════════════════════════ -->
-  <div class="modal-backdrop" id="modalNestingPrep" role="dialog" aria-modal="true" aria-labelledby="modalNestingTitle">
-    <div class="modal-window" style="max-width: 580px;">
-      <div class="modal-header">
-        <div>
-          <div style="font-size: 11px; font-weight: 800; color: var(--accent-cyan); text-transform: uppercase;">Núcleo de Planificación</div>
-          <h2 class="modal-title" id="modalNestingTitle">Preparación de Nesting R15</h2>
-        </div>
-        <button class="modal-close-btn" id="btnCerrarNestingPrep" aria-label="Cerrar modal de preparación">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
-        <div style="padding: 12px; background: var(--bg-input); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-          <div style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Prenda y Lote Seleccionado:</div>
-          <div style="font-size: 14px; font-weight: 800; color: var(--text-main);">Athletic Pro · Tallas XS, S, M, L, XL (140 prendas)</div>
-        </div>
-
-        <div style="padding: 12px; background: var(--bg-input); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-          <div style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Rollo de Tela para Tendido:</div>
-          <div style="font-size: 14px; font-weight: 800; color: var(--accent-emerald);">Algodón Jersey 24/1 · 150 cm ancho · 82 m disponibles</div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-          <div style="padding: 10px 12px; background: var(--bg-input); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-            <div style="font-size: 10px; font-weight: 700; color: var(--text-muted);">Corte Guillotina:</div>
-            <div style="font-size: 13px; font-weight: 800; color: var(--accent-cyan);">30% Permitido</div>
-          </div>
-          <div style="padding: 10px 12px; background: var(--bg-input); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-            <div style="font-size: 10px; font-weight: 700; color: var(--text-muted);">Super-Moldes:</div>
-            <div style="font-size: 13px; font-weight: 800; color: var(--accent-emerald);">Holgura 0 mm</div>
-          </div>
-        </div>
-      </div>
-
-      <button class="btn-new-process" style="width: 100%; justify-content: center; padding: 13px; font-size: 14px;" id="btnEjecutarCalculoNesting">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        Iniciar Cálculo de Acomodo Óptimo
-      </button>
-
-      <div style="margin-top: 10px;">
-        <a href="index.html" class="module-nav-link" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 11px; border-radius: var(--radius-md); background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.28); color: var(--accent-cyan); font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; transition: all 0.2s;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          Probar en Laboratorio de Nesting (index.html)
-        </a>
-      </div>
-    </div>
-  </div>
+  <dialog id="homeLayoutDialog" class="home-layout-dialog" aria-labelledby="homeDialogTitle">
+    <header><div><span class="home-eyebrow">PLANO DE CORTE</span><h2 id="homeDialogTitle">Tu mejor acomodo</h2></div><button class="home-icon-button" id="homeCloseLayout" aria-label="Cerrar lienzo">×</button></header>
+    <div class="home-dialog-canvas"><img id="homeDialogImage" alt="Detalle del lienzo optimizado"></div>
+    <footer><p id="homeDialogMeta"></p><a id="homeDownloadLayout" class="home-primary" download="doliop-lienzo.svg">Descargar SVG <span aria-hidden="true">↓</span></a></footer>
+  </dialog>
 
   <!-- ═══════════════════════════════════════════════════════════════
        SCRIPTS: RESPLANDOR DIFUSO, TEMAS, NESTING, CAROUSEL & MODALS
        ═══════════════════════════════════════════════════════════════ -->
   <script>
     (function() {
-      // 1. RESPLANDOR DIFUSO AMBIENTAL QUE SIGUE AL RATÓN POR DETRÁS DE LAS TARJETAS
-      var canvas = document.getElementById('appCanvas');
-      var spotlight = document.getElementById('ambientSpotlight');
-      var mouseX = 0, mouseY = 0;
-      var currentX = 0, currentY = 0;
-      var isTrackingGlow = false;
-
-      if (canvas && spotlight) {
-        canvas.addEventListener('mousemove', function(e) {
-          var rect = canvas.getBoundingClientRect();
-          mouseX = e.clientX - rect.left;
-          mouseY = e.clientY - rect.top;
-          if (!isTrackingGlow) {
-            currentX = mouseX;
-            currentY = mouseY;
-            isTrackingGlow = true;
-          }
-        });
-
-        function animateSpotlight() {
-          if (isTrackingGlow) {
-            // Física de amortiguamiento suave (Lerp) para movimiento orgánico líquido
-            currentX += (mouseX - currentX) * 0.085;
-            currentY += (mouseY - currentY) * 0.085;
-            spotlight.style.transform = 'translate3d(' + currentX + 'px, ' + currentY + 'px, 0)';
-          }
-          requestAnimationFrame(animateSpotlight);
-        }
-        requestAnimationFrame(animateSpotlight);
-      }
-
-      // 2. GESTOR DE TEMAS EN EL FLYOUT DE LA BARRA LATERAL (OSCURO, CÁLIDO, FRÍO, CLARO)
-      var themeChipBtns = document.querySelectorAll('.theme-chip-btn');
-      var root = document.documentElement;
-
-      function applyTheme(theme) {
-        if (theme === 'dark') {
-          root.removeAttribute('data-theme');
-        } else {
-          root.setAttribute('data-theme', theme);
-        }
-
-        themeChipBtns.forEach(function(btn) {
-          var isCurrent = btn.getAttribute('data-theme-val') === theme;
-          btn.classList.toggle('active', isCurrent);
-          btn.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
-        });
-
-        try { localStorage.setItem('doliop-bento-theme', theme); } catch(e) {}
-      }
-
-      themeChipBtns.forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-          e.stopPropagation();
-          applyTheme(this.getAttribute('data-theme-val'));
-        });
-      });
-
-      try {
-        var saved = localStorage.getItem('doliop-bento-theme');
-        if (saved) applyTheme(saved);
-      } catch(e) {}
-
-      // 3. INICIADOR DE NESTING (CÍRCULO EN MEDIO DESTACADO & BOTÓN TOPBAR)
-      var modalNesting = document.getElementById('modalNestingPrep');
-      var btnSidebarNesting = document.getElementById('btnSidebarNestingLauncher');
-      var btnCerrarNesting = document.getElementById('btnCerrarNestingPrep');
-      var btnEjecutarCalculo = document.getElementById('btnEjecutarCalculoNesting');
-      var btnNuevoProcesoTop = document.getElementById('btnNuevoProcesoTop');
-
-      function irANucleoNesting(e) {
-        if (e) e.preventDefault();
-        navigateToModule('doliop-nesting.html');
-      }
-
-      function openNestingPrep() {
-        navigateToModule('doliop-nesting.html');
-      }
-
-      function closeNestingPrep() {
-        if (modalNesting) modalNesting.classList.remove('open');
-      }
-
-      if (btnSidebarNesting) btnSidebarNesting.addEventListener('click', irANucleoNesting);
-      if (btnNuevoProcesoTop) btnNuevoProcesoTop.addEventListener('click', irANucleoNesting);
-      if (btnCerrarNesting) btnCerrarNesting.addEventListener('click', closeNestingPrep);
-
-      if (modalNesting) {
-        modalNesting.addEventListener('click', function(e) {
-          if (e.target === modalNesting) closeNestingPrep();
-        });
-      }
-
-      if (btnEjecutarCalculo) {
-        btnEjecutarCalculo.addEventListener('click', function(e) {
-          if (e) e.preventDefault();
-          closeNestingPrep();
-          navigateToModule('doliop-nesting.html');
-        });
-      }
-
-      // 4. INSPECCIÓN DE MARCADA EN VIVO
-      var btnInspeccionarMarcada = document.getElementById('btnInspeccionarMarcada');
-      if (btnInspeccionarMarcada) {
-        btnInspeccionarMarcada.addEventListener('click', function() {
-          alert('Detalle de Marcada Textil Activa:\n• Ancho de tendido: 150 cm\n• Largo total: 2.85 m\n• Densidad de acomodo: 92.4%\n• Piezas acopladas: 14 patrones (Tallas S, M, L)\n• Regla Guillotina: 30% cumplida');
-        });
-      }
-
-      // 5. CARRUSEL INTERACTIVO CON BUCLE Y FÍSICAS DE CURSOR
-      var track = document.getElementById('bentoGarmentTrack');
-      var statusPill = document.getElementById('carouselSpeedStatus');
-      var isHovered = false;
-      var currentSpeed = 0.6;
-      var targetSpeed = 0.6;
-      var scrollPos = 0;
-      var isModalOpen = false;
-
-      // Duplicar elementos para efecto de bucle sin fisuras
-      var originalChildren = Array.from(track.children);
-      originalChildren.forEach(function(child) {
-        var clone = child.cloneNode(true);
-        track.appendChild(clone);
-      });
-
-      function animateLoop() {
-        if (!isModalOpen) {
-          currentSpeed += (targetSpeed - currentSpeed) * 0.1;
-          scrollPos += currentSpeed;
-
-          // Si supera la mitad del ancho total, rebobinar
-          var halfWidth = track.scrollWidth / 2;
-          if (scrollPos >= halfWidth) {
-            scrollPos -= halfWidth;
-          } else if (scrollPos < 0) {
-            scrollPos += halfWidth;
-          }
-          track.scrollLeft = scrollPos;
-        }
-        requestAnimationFrame(animateLoop);
-      }
-      requestAnimationFrame(animateLoop);
-
-      // Físicas de ratón sobre el carrusel
-      track.addEventListener('mouseenter', function() {
-        isHovered = true;
-      });
-
-      track.addEventListener('mousemove', function(e) {
-        if (!isHovered || isModalOpen) return;
-        var rect = track.getBoundingClientRect();
-        var mouseX = e.clientX - rect.left;
-        var width = rect.width;
-        var relPos = (mouseX / width) - 0.5;
-
-        if (Math.abs(relPos) < 0.18) {
-          targetSpeed = 0;
-          if (statusPill) statusPill.textContent = 'Pausado en centro';
-        } else if (relPos > 0) {
-          targetSpeed = 0.6 + (relPos * 3.5);
-          if (statusPill) statusPill.textContent = 'Acelerando derecha';
-        } else {
-          targetSpeed = -0.6 + (relPos * 3.5);
-          if (statusPill) statusPill.textContent = 'Acelerando izquierda';
-        }
-      });
-
-      track.addEventListener('mouseleave', function() {
-        isHovered = false;
-        targetSpeed = 0.6;
-        if (statusPill) statusPill.textContent = 'Bucle activo';
-      });
-
-      // 6. DETALLE DE PRENDA EN MODAL (TALLAS & MOLDES)
-      var modalPrenda = document.getElementById('modalPrendaDetalle');
-      var modalTitle = document.getElementById('modalPrendaTitle');
-      var modalTallasRow = document.getElementById('modalTallasRow');
-      var modalMoldesList = document.getElementById('modalMoldesList');
-      var btnCerrarModal = document.getElementById('btnCerrarModal');
-      var btnEnviarNesting = document.getElementById('btnEnviarNestingPrenda');
-
-      function openGarmentModal(card) {
-        var name = card.getAttribute('data-name') || 'Prenda Textil';
-        var tallas = (card.getAttribute('data-tallas') || 'S, M, L').split(',');
-        var moldes = (card.getAttribute('data-moldes') || 'Delantero, Espalda').split(',');
-
-        modalTitle.textContent = name;
-
-        // Tallas
-        modalTallasRow.innerHTML = '';
-        tallas.forEach(function(t, idx) {
-          var chip = document.createElement('span');
-          chip.className = 'talla-chip' + (idx === 0 ? ' active' : '');
-          chip.textContent = t.trim();
-          chip.addEventListener('click', function() {
-            modalTallasRow.querySelectorAll('.talla-chip').forEach(function(c) { c.classList.remove('active'); });
-            chip.classList.add('active');
-          });
-          modalTallasRow.appendChild(chip);
-        });
-
-        // Moldes SVG
-        modalMoldesList.innerHTML = '';
-        moldes.forEach(function(m) {
-          var row = document.createElement('div');
-          row.className = 'molde-item-row';
-          row.innerHTML = '<span style="font-weight: 700;">' + m.trim() + '</span><span style="color: var(--accent-cyan); font-size: 11px;">Escala 1:1 SVG</span>';
-          modalMoldesList.appendChild(row);
-        });
-
-        isModalOpen = true;
-        modalPrenda.classList.add('open');
-      }
-
-      function closeGarmentModal() {
-        isModalOpen = false;
-        modalPrenda.classList.remove('open');
-        targetSpeed = 0.6;
-      }
-
-      track.addEventListener('click', function(e) {
-        var card = e.target.closest('.garment-card-bento');
-        if (card) {
-          openGarmentModal(card);
-        }
-      });
-
-      if (btnCerrarModal) btnCerrarModal.addEventListener('click', closeGarmentModal);
-      if (modalPrenda) {
-        modalPrenda.addEventListener('click', function(e) {
-          if (e.target === modalPrenda) closeGarmentModal();
-        });
-      }
-
-      if (btnEnviarNesting) {
-        btnEnviarNesting.addEventListener('click', function() {
-          closeGarmentModal();
-          openNestingPrep();
-        });
-      }
-
-      // Coordinador de Transiciones Fluidas entre Módulos
-      function navigateToModule(targetUrl) {
-        if (!targetUrl || targetUrl === '#' || window.location.pathname.endsWith(targetUrl)) return;
-        var viewport = document.querySelector('.main-viewport');
-        var progressBar = document.getElementById('moduleTransitionBar');
-        if (progressBar) {
-          progressBar.classList.add('active');
-        }
-        if (viewport) {
-          viewport.style.transition = 'opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease';
-          viewport.style.opacity = '0';
-          viewport.style.transform = 'translateY(-12px) scale(0.992)';
-          viewport.style.filter = 'blur(4px)';
-        }
-        setTimeout(function() {
-          window.location.href = targetUrl;
-        }, 190);
-      }
-
-      // Interceptar clics en enlaces a otros módulos
-      document.querySelectorAll('.module-nav-link, a[href="doliop-productos.html"]').forEach(function(el) {
-        el.addEventListener('click', function(e) {
-          var href = this.getAttribute('href') || 'doliop-productos.html';
-          if (href && href !== '#' && !e.ctrlKey && !e.metaKey) {
-            e.preventDefault();
-            navigateToModule(href);
-          }
-        });
-      });
-
-      var btnVerCatalogo = document.getElementById('btnVerCatalogoCompleto');
-      if (btnVerCatalogo) {
-        btnVerCatalogo.addEventListener('click', function(e) {
-          e.preventDefault();
-          navigateToModule('doliop-productos.html');
-        });
-      }
-
-      // Reportes PDF en la barra y topbar
-      var sidebarBtnPdf = document.getElementById('sidebarBtnPdf');
-      var btnExportarTop = document.getElementById('btnExportarTop');
-      function triggerPdfReport(e) {
-        if (e) e.preventDefault();
-        alert('Generando Ficha Técnica y Reporte Ejecutivo en PDF con gráficos de aprovechamiento...');
-      }
-      if (sidebarBtnPdf) sidebarBtnPdf.addEventListener('click', triggerPdfReport);
-      if (btnExportarTop) btnExportarTop.addEventListener('click', triggerPdfReport);
-
-      function escapeHtml(str) {
-        if (!str) return '';
-        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      }
-
-      // ═══════════════════════════════════════════════════════════════
-      // BUSCADOR GLOBAL UNIFICADO CON FLYOUT INTERACTIVO
-      // ═══════════════════════════════════════════════════════════════
-      var globalSearchInput = document.getElementById('globalSearchInput');
-      var searchFlyout = document.getElementById('searchFlyoutResults');
-      var searchResultsList = document.getElementById('searchResultsList');
-      var searchGoCatalogLink = document.getElementById('searchGoCatalogLink');
-
-      function getGlobalSearchCatalog() {
-        try {
-          var raw = localStorage.getItem('doliop_products_catalog');
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-          }
-        } catch(e) {}
-        return [
-          { id: 'ath-01', name: 'Athletic Pro', category: 'Deportivo', sizes: ['XS', 'S', 'M', 'L', 'XL'], moldesCount: 4, svg: '<path d="M50 10 C35 10 20 18 15 30 L8 55 20 60 28 42 28 110 72 110 72 42 80 60 92 55 85 30 C80 18 65 10 50 10Z" stroke="var(--accent-cyan)" stroke-width="2" fill="rgba(56,189,248,0.1)"/>' },
-          { id: 'pol-02', name: 'Polo Deportivo', category: 'Polos', sizes: ['S', 'M', 'L', 'XL'], moldesCount: 4, svg: '<path d="M35 15 L20 25 8 50 20 55 28 38 28 110 72 110 72 38 80 55 92 50 80 25 65 15 58 26 42 26Z" stroke="var(--accent-emerald)" stroke-width="2" fill="rgba(16,185,129,0.1)"/>' },
-          { id: 'sho-03', name: 'Short Básico', category: 'Shorts', sizes: ['28', '30', '32', '34'], moldesCount: 4, svg: '<path d="M20 15 L16 24 12 60 28 95 45 95 50 55 55 95 72 95 88 60 84 24 80 15Z" stroke="var(--accent-amber)" stroke-width="2" fill="rgba(245,158,11,0.1)"/>' },
-          { id: 'cas-04', name: 'Casaca Cortaviento', category: 'Casacas', sizes: ['M', 'L', 'XL'], moldesCount: 5, svg: '<path d="M38 10 L20 18 4 48 16 52 28 36 28 110 82 110 82 36 94 52 106 48 90 18 72 10 62 25 48 25Z" stroke="var(--accent-purple)" stroke-width="2" fill="rgba(129,140,248,0.1)"/>' }
-        ];
-      }
-
-      function handleGlobalSearch() {
-        if (!globalSearchInput || !searchFlyout || !searchResultsList) return;
-        var query = globalSearchInput.value.trim().toLowerCase();
-        if (query.length === 0) {
-          searchFlyout.classList.remove('open');
-          searchResultsList.innerHTML = '';
-          return;
-        }
-
-        var catalog = getGlobalSearchCatalog();
-        var matches = catalog.filter(function(item) {
-          var nameMatch = item.name && item.name.toLowerCase().includes(query);
-          var catMatch = item.category && item.category.toLowerCase().includes(query);
-          var skuMatch = item.sku && item.sku.toLowerCase().includes(query);
-          var sizeMatch = item.sizes && item.sizes.some(s => s.toLowerCase().includes(query));
-          return nameMatch || catMatch || skuMatch || sizeMatch;
-        });
-
-        if (searchGoCatalogLink) {
-          searchGoCatalogLink.href = 'doliop-productos.html?q=' + encodeURIComponent(query);
-          searchGoCatalogLink.textContent = 'Ver resultados para "' + query + '" en Catálogo →';
-        }
-
-        if (matches.length === 0) {
-          searchResultsList.innerHTML = '<div class="search-empty-state">No se encontraron productos para "' + escapeHtml(query) + '"</div>';
-          searchFlyout.classList.add('open');
-          return;
-        }
-
-        var html = '';
-        matches.slice(0, 5).forEach(function(m) {
-          var sizesText = Array.isArray(m.sizes) ? m.sizes.join(', ') : (m.sizes || '');
-          var svgContent = m.garmentSvg || (m.svg ? '<svg viewBox="0 0 100 120">' + m.svg + '</svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/></svg>');
-          
-          html += `
-            <a href="doliop-productos.html?q=${encodeURIComponent(m.name)}" class="search-result-item module-nav-link" data-search-name="${escapeHtml(m.name)}">
-              <div class="search-result-thumb">${svgContent}</div>
-              <div class="search-result-info">
-                <div class="search-result-title">${escapeHtml(m.name)}</div>
-                <div class="search-result-meta">
-                  <span class="search-result-badge">${escapeHtml(m.category || 'General')}</span>
-                  <span>Tallas: ${escapeHtml(sizesText)}</span>
-                </div>
-              </div>
-            </a>
-          `;
-        });
-
-        searchResultsList.innerHTML = html;
-        searchFlyout.classList.add('open');
-      }
-
-      if (globalSearchInput) {
-        globalSearchInput.addEventListener('input', handleGlobalSearch);
-        globalSearchInput.addEventListener('focus', function() {
-          if (this.value.trim().length > 0) handleGlobalSearch();
-        });
-        globalSearchInput.addEventListener('keydown', function(e) {
-          if (e.key === 'Enter') {
-            var val = this.value.trim();
-            if (val) {
-              navigateToModule('doliop-productos.html?q=' + encodeURIComponent(val));
-            }
-          }
-        });
-      }
-
-      // Cerrar dropdown al hacer clic fuera
-      document.addEventListener('click', function(e) {
-        var container = document.getElementById('topbarSearchContainer');
-        if (container && !container.contains(e.target)) {
-          if (searchFlyout) searchFlyout.classList.remove('open');
-        }
-      });
-
-      // ESC key cierra todos los modales y flyouts
-      window.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          if (searchFlyout) searchFlyout.classList.remove('open');
-          if (globalSearchInput) globalSearchInput.blur();
-          closeGarmentModal();
-          closeNestingPrep();
-        }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-          e.preventDefault();
-          if (globalSearchInput) {
-            globalSearchInput.focus();
-            globalSearchInput.select();
-          }
-        }
-      });
-
-      // ═══════════════════════════════════════════════════════════════
-      // 9. CONTROLES DE VENTANA FRAMELESS TAURI DESKTOP
-      // ═══════════════════════════════════════════════════════════════
       function initTauriWindowControls() {
         var btnMin = document.getElementById('winBtnMinimize');
         var btnMax = document.getElementById('winBtnMaximize');
@@ -2617,7 +1849,6 @@
         }
       }
       initTauriWindowControls();
-
     })();
   </script>
 

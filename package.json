@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/dashboard-data.test.cjs tests/nesting-canvases.test.cjs tests/rollos-data.test.cjs",
     "dev": "vite",
     "build": "vite build && powershell -Command \"Copy-Item -Path src, SVGnest-master -Destination dist -Recurse -Force\"",
     "preview": "vite preview",
@@ -28,5 +28,8 @@
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/cli": "^2.11.4",
     "vite": "^8.3.0"
+  },
+  "dependencies": {
+    "@tauri-apps/plugin-sql": "^2.4.1"
   }
 }

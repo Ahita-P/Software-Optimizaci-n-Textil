@@ -35,12 +35,18 @@ NestingTextil.almacenamiento = {
     try {
       var datos = localStorage.getItem(this.CLAVE_PRODUCTOS);
       if (datos) {
-        return JSON.parse(datos);
+        var parsed = JSON.parse(datos);
+        // Si contiene datos de la semilla antigua, limpiar
+        if (parsed && (parsed.ATHLETIC || parsed.Gorro || parsed.Short)) {
+          localStorage.removeItem(this.CLAVE_PRODUCTOS);
+          return {};
+        }
+        return parsed;
       }
     } catch (e) {
       console.error('Error cargando productos:', e);
     }
-    return NestingTextil.datosSemilla.definicionesProductos;
+    return {};
   },
 
   /**
@@ -91,12 +97,17 @@ NestingTextil.almacenamiento = {
     try {
       var datos = localStorage.getItem(this.CLAVE_TELAS);
       if (datos) {
-        return JSON.parse(datos);
+        var parsed = JSON.parse(datos);
+        if (parsed && (parsed.algodon || parsed.estampado || parsed.polar)) {
+          localStorage.removeItem(this.CLAVE_TELAS);
+          return {};
+        }
+        return parsed;
       }
     } catch (e) {
       console.error('Error cargando telas:', e);
     }
-    return NestingTextil.datosSemilla.telas;
+    return {};
   },
 
   /**

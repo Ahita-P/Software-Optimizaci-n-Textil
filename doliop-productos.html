@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DoliOp — Catálogo y Gestión de Productos y Moldes SVG</title>
+  <title>DoliOp Studio — Productos</title>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('doliop-bento-theme') || localStorage.getItem('doliop_theme') || 'warm';
+      if (savedTheme !== 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1425,6 +1431,10 @@
       .form-grid-2 { grid-template-columns: 1fr; }
     }
   </style>
+  <link rel="stylesheet" href="src/styles/nesting-sidebar.css">
+  <link rel="stylesheet" href="src/styles/nesting-appearance.css">
+  <link rel="stylesheet" href="src/styles/productos-studio.css">
+  <script src="src/scripts/nesting-sidebar.js" type="module"></script>
 </head>
 <body>
 
@@ -1447,20 +1457,11 @@
             <span class="topbar-brand-badge">Módulo de Productos</span>
           </div>
 
-          <!-- Buscador Global -->
-          <div class="topbar-search-box">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="catalogSearchInput" placeholder="Buscar por modelo, talla o categoría..." aria-label="Buscar producto en el catálogo">
-            <span class="kbd-shortcut">Ctrl+K</span>
-          </div>
+          <span class="products-breadcrumb"><span aria-hidden="true">/</span> Productos</span>
         </div>
 
         <div class="topbar-right">
-          <!-- Botón Registrar Nuevo Producto -->
-          <button class="btn-primary-gradient" type="button" id="btnCrearNuevoProductoTop" title="Crear un nuevo modelo textil">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Nuevo Producto</span>
-          </button>
+          <a class="products-top-link module-nav-link" href="doliop-nesting.html">Ir a Nesting <span aria-hidden="true">↗</span></a>
 
           <!-- Divisor y Controles de Ventana Nativa Tauri -->
           <div class="window-controls-divider"></div>
@@ -1484,14 +1485,10 @@
         <!-- ═══════════════════════════════════════════════════════════════
              BARRA LATERAL FUSIONADA A LA PARED IZQUIERDA DEL LIENZO
              ═══════════════════════════════════════════════════════════════ -->
-        <aside class="fused-sidebar-container" aria-label="Navegación Fused DoliOp">
-          <svg class="fused-rail-svg" viewBox="0 0 66 560" preserveAspectRatio="none" aria-hidden="true">
-            <path class="fused-rail-path" d="M 0,0 C 0,28 66,22 66,52 L 66,508 C 66,538 0,532 0,560 L 0,0 Z" />
-          </svg>
-
+        <aside class="fused-sidebar-container nesting-sidebar" aria-label="Herramientas de DoliOp">
           <div class="fused-sidebar-content">
             <!-- Monograma Superior -->
-            <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="Ir a Dashboard Principal">
+            <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="DoliOp Studio">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="7" height="7" rx="1.5"/>
                 <rect x="14" y="3" width="7" height="7" rx="1.5"/>
@@ -1503,36 +1500,36 @@
 
             <div class="sidebar-divider"></div>
 
-            <!-- Navegación Nuclear DoliOp -->
-            <nav class="sidebar-nav-list">
-              <!-- 1. Principal -->
-              <a href="doliop-bento-dashboard.html" class="sidebar-nav-item module-nav-link" aria-label="Ir a Sección Principal">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Navegación Nuclear -->
+            <nav class="sidebar-nav-list" aria-label="Módulos">
+              <!-- 1. Principal / Dashboard -->
+              <a href="doliop-bento-dashboard.html" class="sidebar-nav-item module-nav-link" aria-label="Inicio">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                   <polyline points="9 22 9 12 15 12 15 22"/>
                 </svg>
-                <div class="sidebar-flyout-pill">Principal (Dashboard)</div>
+                <div class="sidebar-flyout-pill">Principal</div>
               </a>
 
-              <!-- 2. PRODUCTOS (ESTADO ACTIVO EN ESTE MÓDULO) -->
-              <a href="#" class="sidebar-nav-item active" aria-current="page" aria-label="Catálogo de Productos y Moldes">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <!-- 2. Catálogo de Productos -->
+              <div class="sidebar-active-slot"><span class="sidebar-active-well" aria-hidden="true"></span><a href="doliop-productos.html" class="sidebar-nav-item module-nav-link" aria-label="Catálogo de Productos" aria-current="page">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
                   <line x1="7" y1="7" x2="7.01" y2="7"/>
                 </svg>
                 <div class="sidebar-flyout-pill">Catálogo de Productos</div>
-              </a>
+              </a></div>
 
-              <!-- 3. INICIO DE NESTING (CÍRCULO DESTACADO EN MEDIO - ÚNICO LUGAR DE INICIO) -->
-              <button class="sidebar-nesting-launcher" aria-label="Iniciar Nesting y Preparación" id="btnSidebarNestingLauncher" onclick="window.location.href='doliop-nesting.html'">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>
-                </svg>
-                <div class="sidebar-flyout-pill">Iniciar Nesting (Núcleo & Preparación)</div>
-              </button>
+                <button class="sidebar-nesting-launcher" type="button" aria-label="Abrir Nesting" id="btnSidebarNestingLauncher" >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3"/>
+                    <path d="M3 11h10V3M13 11v10M13 16h8"/>
+                  </svg>
+                  <span class="sidebar-flyout-pill">Nesting</span>
+                </button>
 
               <!-- 4. Historial -->
-              <a href="#" class="sidebar-nav-item" aria-label="Historial de Reportes">
+              <a href="doliop-bento-dashboard.html#homeRecent" class="sidebar-nav-item module-nav-link" aria-label="Últimos cortes">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/>
                   <polyline points="12 6 12 12 16 14"/>
@@ -1540,7 +1537,7 @@
                 <div class="sidebar-flyout-pill">Historial de Reportes</div>
               </a>
 
-              <!-- 5. Rollos -->
+              <!-- 5. Rollos de Tela -->
               <a href="doliop-rollos.html" class="sidebar-nav-item module-nav-link" aria-label="Gestión de Rollos">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
@@ -1549,58 +1546,47 @@
               </a>
             </nav>
 
-            <div class="sidebar-divider"></div>
-
-            <!-- Utilidades: Temas, Alertas, PDF -->
-            <nav class="sidebar-nav-list">
-              <!-- 6. Selector de Temas -->
-              <div class="sidebar-nav-item theme-flyout-trigger" role="button" tabindex="0" aria-label="Alternar Temas Visuales" id="sidebarThemeTrigger">
-                <span class="pro-mini-badge">PRO</span>
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-                <div class="sidebar-flyout-pill flyout-themes-selector">
-                  <span class="flyout-theme-title">Tema:</span>
-                  <div class="theme-options-strip" role="radiogroup" aria-label="Selector de Tema Visual">
-                    <button class="theme-chip-btn active" data-theme-val="dark" title="Oscuro Industrial" aria-label="Modo Oscuro" role="radio" aria-checked="true">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                      <span>Oscuro</span>
-                    </button>
-                    <button class="theme-chip-btn" data-theme-val="warm" title="Cálido Amber" aria-label="Modo Cálido" role="radio" aria-checked="false">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z"/></svg>
-                      <span>Cálido</span>
-                    </button>
-                    <button class="theme-chip-btn" data-theme-val="cold" title="Frío Cyan" aria-label="Modo Frío" role="radio" aria-checked="false">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="2" x2="12" y2="22"/><path d="M20 8l-8 4-8-4"/><path d="M20 16l-8-4-8 4"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
-                      <span>Frío</span>
-                    </button>
-                    <button class="theme-chip-btn" data-theme-val="light" title="Claro Soft SaaS" aria-label="Modo Claro" role="radio" aria-checked="false">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-                      <span>Claro</span>
-                    </button>
+            <!-- Utilidades al pie de la barra -->
+            <nav class="sidebar-nav-list sidebar-utilities" aria-label="Utilidades">
+              <div class="sidebar-theme-control">
+                <button class="sidebar-nav-item" type="button" aria-label="Cambiar apariencia" aria-expanded="false" aria-controls="sidebarThemePanel" id="sidebarThemeTrigger">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8"/>
+                    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>
+                  </svg>
+                  <span class="sidebar-flyout-pill">Apariencia</span>
+                </button>
+                <div class="sidebar-theme-panel" id="sidebarThemePanel" hidden>
+                  <span class="sidebar-theme-heading" id="sidebarThemeHeading">Apariencia</span>
+                  <span class="sidebar-theme-description">Tu espacio, a tu manera.</span>
+                  <div class="theme-options-strip" role="radiogroup" aria-labelledby="sidebarThemeHeading">
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="dark"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Oscuro</span></button>
+                    <button class="theme-chip-btn active" type="button" role="radio" aria-checked="true" tabindex="0" data-theme-val="warm"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Cálido</span></button>
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="cold"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Frío</span></button>
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="light"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Claro</span></button>
                   </div>
                 </div>
               </div>
 
-              <!-- 7. Notificaciones -->
-              <a href="#" class="sidebar-nav-item" aria-label="Notificaciones">
+              <!-- Notificaciones -->
+              <a href="doliop-bento-dashboard.html#homeReadiness" class="sidebar-nav-item module-nav-link" aria-label="Estado del taller">
                 <span class="notif-badge-dot"></span>
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
                   <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
                 </svg>
-                <div class="sidebar-flyout-pill">Alertas del Sistema</div>
+                <div class="sidebar-flyout-pill">Estado del taller</div>
               </a>
 
-              <!-- 8. Reportes PDF -->
-              <a href="#" class="sidebar-nav-item" aria-label="Reportes PDF" id="sidebarBtnPdf">
+              <!-- Reportes PDF -->
+              <a href="#" class="sidebar-nav-item" aria-label="Imprimir catálogo" id="sidebarBtnPdf">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                   <polyline points="14 2 14 8 20 8"/>
                   <line x1="16" y1="13" x2="8" y2="13"/>
                   <line x1="16" y1="17" x2="8" y2="17"/>
                 </svg>
-                <div class="sidebar-flyout-pill">Fichas y Reportes PDF</div>
+                <div class="sidebar-flyout-pill">Imprimir catálogo</div>
               </a>
             </nav>
           </div>
@@ -1609,73 +1595,46 @@
         <!-- ═══════════════════════════════════════════════════════════════
              VIEWPORT PRINCIPAL: CATÁLOGO BENTO DE PRODUCTOS
              ═══════════════════════════════════════════════════════════════ -->
-        <main class="main-viewport">
-
-          <!-- 1. BARRA DE MÉTRICAS RÁPIDAS -->
-          <section class="catalog-kpi-bar" aria-label="Estadísticas de prendas">
-            <div class="kpi-mini-card">
-              <div class="kpi-icon-square" style="background: rgba(56, 189, 248, 0.12); color: var(--accent-cyan);">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/></svg>
-              </div>
-              <div class="kpi-text-col">
-                <span class="kpi-label">Modelos Registrados</span>
-                <span class="kpi-val" id="statTotalProducts">9 Modelos</span>
-              </div>
-            </div>
-
-            <div class="kpi-mini-card">
-              <div class="kpi-icon-square" style="background: rgba(16, 185, 129, 0.12); color: var(--accent-emerald);">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
-              </div>
-              <div class="kpi-text-col">
-                <span class="kpi-label">Tallas Catalogadas</span>
-                <span class="kpi-val" id="statTotalSizes">68 Variantes</span>
-              </div>
-            </div>
-
-            <div class="kpi-mini-card">
-              <div class="kpi-icon-square" style="background: rgba(129, 140, 248, 0.12); color: var(--accent-purple);">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-              </div>
-              <div class="kpi-text-col">
-                <span class="kpi-label">Moldes SVG Activos</span>
-                <span class="kpi-val" id="statTotalPatterns">240 Piezas</span>
-              </div>
-            </div>
-
-            <div class="kpi-mini-card">
-              <div class="kpi-icon-square" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-amber);">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              </div>
-              <div class="kpi-text-col">
-                <span class="kpi-label">CRUD Base de Datos</span>
-                <span class="kpi-val" style="color: var(--accent-emerald); font-size: 14px; margin-top: 3px;">Sincronizado 100%</span>
-              </div>
-            </div>
+        <main class="main-viewport products-viewport" id="productsMain">
+          <header class="products-heading">
+            <div><span class="products-eyebrow">BIBLIOTECA DE PRENDAS</span><h1>Tu colección, pieza a pieza.</h1><p>Organiza tus modelos, sus tallas y los moldes que les dan forma.</p></div>
+            <button class="btn-primary-gradient" type="button" id="btnCrearNuevoProductoTop"><span aria-hidden="true">＋</span> Nueva prenda</button>
+          </header>
+          <section class="catalog-kpi-bar" aria-label="Resumen del catálogo">
+            <div class="kpi-mini-card"><span class="kpi-val" id="statTotalProducts">—</span><span class="kpi-label">Prendas en tu colección</span></div>
+            <div class="kpi-mini-card"><span class="kpi-val" id="statTotalSizes">—</span><span class="kpi-label">Tallas registradas</span></div>
+            <div class="kpi-mini-card"><span class="kpi-val" id="statTotalPatterns">—</span><span class="kpi-label">Moldes guardados</span></div>
+            <button class="kpi-mini-card kpi-action" id="showPendingProducts" type="button" title="Ver prendas sin moldes"><span class="kpi-val" id="statPendingProducts">—</span><span class="kpi-label">Prendas sin moldes <span aria-hidden="true">↗</span></span></button>
           </section>
-
-          <!-- 2. FILTROS Y CONTROLES POR CATEGORÍA -->
-          <section class="catalog-controls-strip" aria-label="Filtros del catálogo">
-            <div class="category-pills-row" id="categoryFilterRow" role="radiogroup" aria-label="Filtrar por tipo de prenda">
-              <button class="cat-filter-chip active" data-cat="all" role="radio" aria-checked="true">Todos (<span id="countCatAll">0</span>)</button>
-              <button class="cat-filter-chip" data-cat="Deportivo" role="radio" aria-checked="false">Deportivos</button>
-              <button class="cat-filter-chip" data-cat="Polos" role="radio" aria-checked="false">Polos</button>
-              <button class="cat-filter-chip" data-cat="Shorts" role="radio" aria-checked="false">Shorts</button>
-              <button class="cat-filter-chip" data-cat="Casacas" role="radio" aria-checked="false">Casacas</button>
-              <button class="cat-filter-chip" data-cat="Enterizos" role="radio" aria-checked="false">Enterizos</button>
-              <button class="cat-filter-chip" data-cat="Acuático" role="radio" aria-checked="false">Acuático</button>
-            </div>
-
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-size: 12px; color: var(--text-dim);" id="catalogCountLabel">Cargando modelos...</span>
-            </div>
-          </section>
-
-          <!-- 3. CUADRÍCULA BENTO DE PRODUCTOS -->
-          <section class="products-bento-grid" id="productsGridContainer" aria-label="Lista de prendas del catálogo">
-            <!-- Inyectado dinámicamente vía DoliOpDB -->
-          </section>
-
+          <div class="products-workspace">
+            <aside class="catalog-filters" aria-label="Categorías">
+              <span class="products-eyebrow">EXPLORAR</span>
+              <div class="category-pills-row" id="categoryFilterRow" aria-label="Filtrar por tipo de prenda">
+                <button class="cat-filter-chip active" data-cat="all" aria-pressed="true"><span>Todas las prendas</span><span id="countCatAll">0</span></button>
+                <button class="cat-filter-chip" data-cat="Deportivo" aria-pressed="false"><span>Deportivo</span><span class="category-count">0</span></button>
+                <button class="cat-filter-chip" data-cat="Polos" aria-pressed="false"><span>Polos</span><span class="category-count">0</span></button>
+                <button class="cat-filter-chip" data-cat="Shorts" aria-pressed="false"><span>Shorts</span><span class="category-count">0</span></button>
+                <button class="cat-filter-chip" data-cat="Casacas" aria-pressed="false"><span>Casacas</span><span class="category-count">0</span></button>
+                <button class="cat-filter-chip" data-cat="Enterizos" aria-pressed="false"><span>Enterizos</span><span class="category-count">0</span></button>
+                <button class="cat-filter-chip" data-cat="Acuático" aria-pressed="false"><span>Acuático</span><span class="category-count">0</span></button>
+                <button class="cat-filter-chip" data-cat="Accesorios" aria-pressed="false"><span>Accesorios</span><span class="category-count">0</span></button>
+                <button class="cat-filter-chip" data-cat="Casual" aria-pressed="false"><span>Casual</span><span class="category-count">0</span></button>
+              </div>
+              <div class="catalog-guide">
+                <svg viewBox="0 0 160 92" fill="none" aria-hidden="true"><path d="M25 12 9 25l8 20 14-8v40h52V37l14 8 8-20-18-13-17 5H43Z"/><path d="M45 14c0 14 25 14 25 0M56 37v31" stroke-dasharray="3 4"/><path d="m114 24 12-9 13 4 10 11-8 14h-23Z"/><path d="m113 53 15-6 17 8-4 24h-23Z"/><path class="guide-line" d="M98 53h11m-4-4 4 4-4 4"/></svg>
+                <strong>Una prenda. Cada detalle.</strong><p>Abre una ficha para organizar las tallas y revisar cada pieza antes del acomodo.</p>
+              </div>
+            </aside>
+            <section class="catalog-collection" aria-labelledby="catalogTitle">
+              <div class="catalog-section-heading"><div><h2 id="catalogTitle">Todas las prendas</h2><p id="catalogCountLabel" role="status" aria-live="polite">Cargando colección…</p></div><span class="catalog-format">Moldes SVG</span></div>
+              <div class="catalog-controls-strip">
+                <label class="catalog-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" id="catalogSearchInput" placeholder="Buscar una prenda…" aria-label="Buscar producto en el catálogo"><kbd>Ctrl K</kbd></label>
+                <select id="catalogStatusFilter" aria-label="Filtrar por moldes"><option value="all">Todos los estados</option><option value="ready">Con moldes</option><option value="pending">Sin moldes</option></select>
+                <select id="catalogSort" aria-label="Ordenar prendas"><option value="default">Orden del catálogo</option><option value="name">Nombre: A–Z</option><option value="sizes">Más tallas</option></select>
+              </div>
+              <div class="products-bento-grid" id="productsGridContainer" aria-label="Prendas del catálogo"></div>
+            </section>
+          </div>
         </main>
 
       </div>
@@ -1695,11 +1654,11 @@
           <div class="modal-product-icon-box" id="modalProductIconBox"></div>
           <div>
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 2px;">
-              <span class="product-category-tag" id="modalProductCategory">Deportivo</span>
+              <span class="product-category-tag" id="modalProductCategory">Prenda</span>
               <span class="badge-prio-tag p1" id="modalProductPrioBadge">Prioridad 1</span>
             </div>
-            <h2 class="modal-product-h2" id="modalProductTitle">Athletic Pro</h2>
-            <span class="modal-product-sku" id="modalProductSku">SKU: PRD-ATH-01</span>
+            <h2 class="modal-product-h2" id="modalProductTitle">Detalle de Prenda</h2>
+            <span class="modal-product-sku" id="modalProductSku">SKU: ---</span>
           </div>
         </div>
 
@@ -1726,7 +1685,7 @@
       <div class="modal-scrollable-content">
 
         <!-- Mini Ficha Técnica -->
-        <div class="modal-tech-strip">
+        <div class="modal-tech-strip"><span class="products-eyebrow">FICHA DE LA PRENDA</span>
           <div class="tech-mini-col">
             <span class="tech-col-label">Descripción Técnica</span>
             <span class="tech-col-val" id="modalTechDesc" style="font-size: 12px; font-weight: 600;">Sin descripción registrada</span>
@@ -1744,13 +1703,13 @@
         <!-- Selector de Tallas con Botón para Agregar Talla -->
         <div>
           <div class="modal-section-title">
-            <span>TALLAS DISPONIBLES (Selecciona para ver y editar los moldes SVG de esa talla)</span>
+            <span>Tallas disponibles</span>
             <button id="btnNuevaTallaRapida" style="font-size: 11px; font-weight: 700; color: var(--accent-cyan); display: flex; align-items: center; gap: 4px;">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               Agregar Talla
             </button>
           </div>
-          <div class="modal-tallas-row" id="modalTallasSelectorRow"></div>
+          <p class="detail-section-hint">Selecciona una talla para trabajar con sus piezas.</p><div class="modal-tallas-row" id="modalTallasSelectorRow" role="group" aria-label="Tallas disponibles"></div>
         </div>
 
         <!-- Desglose de Moldes SVG de la Talla Seleccionada -->
@@ -1764,7 +1723,7 @@
           </div>
 
           <!-- Zona de Drag & Drop para cargar SVG directamente a la talla -->
-          <div class="dropzone-add-molde" id="dropzoneMoldeRapido" title="Arrastra un archivo .SVG aquí para añadirlo a esta talla">
+          <div class="dropzone-add-molde" id="dropzoneMoldeRapido" role="button" tabindex="0" aria-label="Cargar un molde SVG para esta talla" title="Arrastra un archivo .SVG aquí para añadirlo a esta talla">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             <div style="font-size: 12px; color: var(--text-muted);">
               Arrastra un archivo <strong style="color: var(--accent-cyan);">.SVG</strong> aquí o <span style="text-decoration: underline; color: var(--accent-cyan);">haz clic</span> para agregar una pieza a esta talla
@@ -1779,10 +1738,7 @@
 
       <!-- Pie de Acciones del Modal (SIN BOTÓN DE NESTING) -->
       <div class="modal-footer-bar">
-        <button class="btn-action-outline" type="button" id="btnExportarFichaSvg" title="Descargar archivos SVG en escala 1:1">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Descargar Moldes SVG 1:1</span>
-        </button>
+        <span class="detail-footer-note">Los cambios se guardan en tu catálogo local.</span>
 
         <div style="display: flex; align-items: center; gap: 10px;">
           <button class="btn-primary-gradient" type="button" id="btnCerrarModalInferior">
@@ -1801,7 +1757,7 @@
     <div class="modal-form-window">
       <div style="display: flex; align-items: center; justify-content: space-between;">
         <h3 style="font-size: 17px; font-weight: 800;" id="formProductTitle">Crear Nuevo Producto</h3>
-        <button class="modal-close-round" id="btnCloseProductForm">
+        <button class="modal-close-round" id="btnCloseProductForm" aria-label="Cerrar formulario de prenda">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -1868,16 +1824,16 @@
           <h3 style="font-size: 17px; font-weight: 800;" id="formMoldeTitle">Agregar Molde SVG</h3>
           <span style="font-size: 11px; color: var(--text-dim);" id="formMoldeSubtitle">Asignando pieza a la talla seleccionada</span>
         </div>
-        <button class="modal-close-round" id="btnCloseMoldeEditor">
+        <button class="modal-close-round" id="btnCloseMoldeEditor" aria-label="Cerrar editor de molde">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
 
       <!-- Cuadro de subida de SVG -->
-      <div class="file-drop-box" id="editorMoldeDropBox">
+      <div class="file-drop-box" id="editorMoldeDropBox" role="button" tabindex="0" aria-label="Seleccionar archivo SVG">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         <div style="font-size: 12px; font-weight: 700;">Seleccionar o arrastrar archivo <span style="color: var(--accent-cyan);">.SVG</span></div>
-        <div style="font-size: 10px; color: var(--text-dim);">Detecta automáticamente el ancho, alto y curvas vectoriales (Escala 1:1)</div>
+        <div style="font-size: 10px; color: var(--text-dim);">Carga tu pieza y revisa sus medidas en centímetros antes de guardar.</div>
         <input type="file" id="editorFileInput" accept=".svg" style="display: none;">
       </div>
 
@@ -1941,45 +1897,11 @@
   <!-- ═══════════════════════════════════════════════════════════════
        MODAL DE PREPARACIÓN DE NESTING (SOLO ACCESIBLE DESDE LA BARRA LATERAL)
        ═══════════════════════════════════════════════════════════════ -->
-  <div class="modal-backdrop" id="modalNestingPrep" role="dialog" aria-modal="true" aria-labelledby="modalNestingTitle">
-    <div class="modal-form-window" style="max-width: 560px;">
-      <div style="display: flex; align-items: center; justify-content: space-between;">
-        <div>
-          <div style="font-size: 11px; font-weight: 800; color: var(--accent-cyan); text-transform: uppercase;">Núcleo de Planificación</div>
-          <h3 style="font-size: 17px; font-weight: 800;" id="modalNestingTitle">Preparación de Nesting R15</h3>
-        </div>
-        <button class="modal-close-round" id="btnCerrarNestingPrep">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
-      <div style="padding: 12px; background: var(--bg-input); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); font-size: 13px;">
-        <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Modo de Orquestación:</div>
-        <strong>Catálogo Completo de Prendas y Moldes SVG</strong>
-      </div>
-
-      <div style="padding: 12px; background: var(--bg-input); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); font-size: 13px;">
-        <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Rollo de Tela en Mesa:</div>
-        <strong style="color: var(--accent-emerald);">Algodón Jersey 24/1 (150 cm ancho · 82 m disponibles)</strong>
-      </div>
-
-      <button class="btn-primary-gradient" style="width: 100%; justify-content: center; padding: 13px; font-size: 14px;" id="btnEjecutarCalculoNesting">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        Iniciar Cálculo de Acomodo Óptimo
-      </button>
-
-      <div style="margin-top: 10px;">
-        <a href="index.html" class="module-nav-link" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 11px; border-radius: var(--radius-md); background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.28); color: var(--accent-cyan); font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; transition: all 0.2s;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          Probar en Laboratorio de Nesting (index.html)
-        </a>
-      </div>
-    </div>
-  </div>
-
   <!-- ═══════════════════════════════════════════════════════════════
        CAPA DE DATOS DESACOPLADA Y CONTROLADOR DE INTERFAZ
        ═══════════════════════════════════════════════════════════════ -->
+  <script src="src/services/db.js" type="module"></script>
+  <script src="src/scripts/product-catalog.js"></script>
   <script>
     /**
      * =========================================================================
@@ -1987,409 +1909,7 @@
      * Compatible con NestingTextil.gestorProductos y localStorage
      * =========================================================================
      */
-    const DoliOpDB = {
-      STORAGE_KEY_PRODUCTS: 'doliop_products_catalog',
-      STORAGE_KEY_MOLDES: 'nestingTextil_moldes_editados',
-
-      // Base inicial de productos (semilla real basada en Moldes/)
-      _initialSeed: [
-        {
-          id: 'ath-01',
-          name: 'Athletic Pro',
-          sku: 'PRD-ATH-01',
-          category: 'Deportivo',
-          priority: 1,
-          fabric: 'Algodón Jersey 24/1 (150 cm)',
-          description: 'Camiseta técnica ergonómica con sisa reforzada para alta competición.',
-          folderRef: 'Moldes/ATHLETIC',
-          sizes: ['T-4', 'T-6', 'T-8', 'T-10', 'T-12', 'T-14', 'T-16', 'T-S', 'T-M', 'T-L'],
-          garmentSvg: `<svg viewBox="0 0 100 120" fill="none"><path d="M50 10 C35 10 20 18 15 30 L8 55 20 60 28 42 28 110 72 110 72 42 80 60 92 55 85 30 C80 18 65 10 50 10Z" stroke="var(--accent-cyan)" stroke-width="2.2" fill="rgba(56,189,248,0.08)"/><path d="M40 10 C45 20 55 20 60 10" stroke="var(--accent-cyan)" stroke-width="1.8"/></svg>`,
-          moldesPorTalla: {
-            'T-M': [
-              { id: 'ath-delantero', name: 'Delantero Torso', file: 'Athletic T-M_delantero.svg', qty: 1, width_cm: 41.9, height_cm: 66.8, color: '#38bdf8', rotaciones: [0, 180], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 140" fill="none"><path d="M 50,15 C 38,15 28,24 22,34 L 14,56 L 24,58 L 30,44 L 30,130 L 70,130 L 70,44 L 76,58 L 86,56 L 78,34 C 72,24 62,15 50,15 Z" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2"/><line x1="50" y1="28" x2="50" y2="120" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 3"/><polyline points="47,38 50,28 53,38" stroke="#38bdf8" stroke-width="1.5"/><polyline points="47,110 50,120 53,110" stroke="#38bdf8" stroke-width="1.5"/></svg>` },
-              { id: 'ath-espaldar', name: 'Espaldar Escote', file: 'Athletic T-M_espaldar.svg', qty: 1, width_cm: 41.9, height_cm: 68.2, color: '#818cf8', rotaciones: [0, 180], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 140" fill="none"><path d="M 50,10 C 38,10 28,18 22,28 L 14,52 L 24,54 L 30,40 L 30,130 L 70,130 L 70,40 L 76,54 L 86,52 L 78,28 C 72,18 62,10 50,10 Z" fill="rgba(129,140,248,0.12)" stroke="#818cf8" stroke-width="2"/><line x1="50" y1="20" x2="50" y2="120" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="3 3"/></svg>` },
-              { id: 'ath-manga1', name: 'Manga Izquierda', file: 'Athletic T-M_manga1.svg', qty: 1, width_cm: 22.5, height_cm: 26.0, color: '#10b981', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 100" fill="none"><path d="M 50,15 C 32,15 18,35 14,55 L 22,82 L 78,82 L 86,55 C 82,35 68,15 50,15 Z" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="2"/></svg>` },
-              { id: 'ath-manga2', name: 'Manga Derecha', file: 'Athletic T-M_manga2.svg', qty: 1, width_cm: 22.5, height_cm: 26.0, color: '#10b981', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 100" fill="none"><path d="M 50,15 C 68,15 82,35 86,55 L 78,82 L 22,82 L 14,55 C 18,35 32,15 50,15 Z" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="2"/></svg>` }
-            ]
-          }
-        },
-        {
-          id: 'pol-02',
-          name: 'Polo Deportivo Piqué',
-          sku: 'PRD-POL-02',
-          category: 'Polos',
-          priority: 1,
-          fabric: 'Poliéster Piqué Microfibra (160 cm)',
-          description: 'Polo camisero con cuello tejido y tapeta de dos botones.',
-          folderRef: 'Moldes/POLOS',
-          sizes: ['T-4', 'T-6', 'T-8', 'T-10', 'T-12', 'T-14', 'T-16', 'T-S', 'T-M', 'T-L', 'T-XL', 'T-XXL'],
-          garmentSvg: `<svg viewBox="0 0 100 120" fill="none"><path d="M35 15 L20 25 8 50 20 55 28 38 28 110 72 110 72 38 80 55 92 50 80 25 65 15 58 26 42 26Z" stroke="var(--accent-emerald)" stroke-width="2.2" fill="rgba(16,185,129,0.08)"/><path d="M42 26 L50 48 L58 26" stroke="var(--accent-emerald)" stroke-width="1.8"/></svg>`,
-          moldesPorTalla: {
-            'T-M': [
-              { id: 'pol-delantero', name: 'Delantero con Pechera', file: 'Polo T-M_delantero.svg', qty: 1, width_cm: 44.2, height_cm: 69.5, color: '#10b981', rotaciones: [0, 180], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 140" fill="none"><path d="M 50,22 L 32,22 L 20,40 L 14,60 L 25,62 L 30,46 L 30,130 L 70,130 L 70,46 L 75,62 L 86,60 L 80,40 L 68,22 Z" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="2"/><line x1="50" y1="22" x2="50" y2="52" stroke="#10b981" stroke-width="2"/></svg>` },
-              { id: 'pol-espaldar', name: 'Espaldar Entero', file: 'Polo T-M_espaldar.svg', qty: 1, width_cm: 44.2, height_cm: 71.0, color: '#10b981', rotaciones: [0, 180], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 140" fill="none"><path d="M 50,14 C 40,14 30,18 24,28 L 14,52 L 24,54 L 30,40 L 30,130 L 70,130 L 70,40 L 76,54 L 86,52 L 76,28 C 70,18 60,14 50,14 Z" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="2"/></svg>` },
-              { id: 'pol-manga', name: 'Manga Corta (Par)', file: 'Polo T-M_manga_corta.svg', qty: 2, width_cm: 24.0, height_cm: 22.0, color: '#38bdf8', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 90" fill="none"><path d="M 50,12 C 34,12 20,30 16,50 L 24,76 L 76,76 L 84,50 C 80,30 66,12 50,12 Z" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2"/></svg>` },
-              { id: 'pol-cuello', name: 'Cuello Tejido Rectilíneo', file: 'Polo T-M_cuello.svg', qty: 1, width_cm: 40.0, height_cm: 8.5, color: '#f59e0b', rotaciones: [0, 90, 180, 270], fabric_id: 'secundaria', svgShape: `<svg viewBox="0 0 120 40" fill="none"><rect x="6" y="8" width="108" height="24" rx="3" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="2"/></svg>` }
-            ]
-          }
-        },
-        {
-          id: 'sho-03',
-          name: 'Short Básico Running',
-          sku: 'PRD-SHO-03',
-          category: 'Shorts',
-          priority: 2,
-          fabric: 'Microfibra Taslán Elastizada (150 cm)',
-          description: 'Short deportivo ligero con aberturas laterales y pretina elástica.',
-          folderRef: 'Moldes/SHORTS',
-          sizes: ['T-4', 'T-6', 'T-8', 'T-10', 'T-12', 'T-14', 'T-16', 'T-S', 'T-M', 'T-L', 'T-XL'],
-          garmentSvg: `<svg viewBox="0 0 100 100" fill="none"><path d="M20 15 L16 24 12 60 28 95 45 95 50 55 55 95 72 95 88 60 84 24 80 15Z" stroke="var(--accent-amber)" stroke-width="2.2" fill="rgba(245,158,11,0.08)"/></svg>`,
-          moldesPorTalla: {
-            'T-M': [
-              { id: 'sho-delantero', name: 'Tiro y Pierna Delantera', file: 'Short T-M_delantero.svg', qty: 2, width_cm: 36.5, height_cm: 42.0, color: '#f59e0b', rotaciones: [0, 180], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 120" fill="none"><path d="M 25,15 L 82,15 L 75,55 L 78,105 L 35,105 L 18,65 C 24,50 25,30 25,15 Z" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="2"/></svg>` },
-              { id: 'sho-espaldar', name: 'Tiro y Pierna Trasera', file: 'Short T-M_espaldar.svg', qty: 2, width_cm: 39.0, height_cm: 46.5, color: '#f59e0b', rotaciones: [0, 180], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 120" fill="none"><path d="M 22,25 L 80,10 L 76,55 L 82,110 L 32,110 L 14,60 C 20,45 22,35 22,25 Z" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="2"/></svg>` },
-              { id: 'sho-pretina', name: 'Pretina Tubular Elástica', file: 'Short T-M_pretina.svg', qty: 1, width_cm: 74.0, height_cm: 9.0, color: '#38bdf8', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 120 40" fill="none"><rect x="6" y="10" width="108" height="20" rx="4" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.8"/></svg>` }
-            ]
-          }
-        },
-        {
-          id: 'cas-04',
-          name: 'Casaca Cortaviento R15',
-          sku: 'PRD-CAS-04',
-          category: 'Casacas',
-          priority: 1,
-          fabric: 'Nylon Ripstop Impermeable (150 cm)',
-          description: 'Casaca rompeviento con capucha ergonómica y cortes en paneles.',
-          folderRef: 'Moldes/PARKAS..._',
-          sizes: ['T-S', 'T-M', 'T-L', 'T-XL'],
-          garmentSvg: `<svg viewBox="0 0 110 120" fill="none"><path d="M38 10 L20 18 4 48 16 52 28 36 28 110 82 110 82 36 94 52 106 48 90 18 72 10 62 25 48 25Z" stroke="var(--accent-purple)" stroke-width="2.2" fill="rgba(129,140,248,0.08)"/><line x1="55" y1="25" x2="55" y2="110" stroke="var(--accent-purple)" stroke-width="1.8"/></svg>`,
-          moldesPorTalla: {
-            'T-M': [
-              { id: 'cas-frente-der', name: 'Frente Derecho', file: 'Casaca T-M_frente_der.svg', qty: 1, width_cm: 28.0, height_cm: 72.0, color: '#818cf8', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 80 140" fill="none"><path d="M 65,18 L 30,26 L 15,50 L 25,54 L 28,40 L 28,130 L 65,130 Z" fill="rgba(129,140,248,0.12)" stroke="#818cf8" stroke-width="2"/></svg>` },
-              { id: 'cas-espalda', name: 'Espalda Canesú', file: 'Casaca T-M_espalda.svg', qty: 1, width_cm: 56.0, height_cm: 74.5, color: '#818cf8', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 140" fill="none"><path d="M 50,15 C 38,15 28,24 20,34 L 10,56 L 22,58 L 26,44 L 26,130 L 74,130 L 74,44 L 78,58 L 90,56 L 80,34 C 72,24 62,15 50,15 Z" fill="rgba(129,140,248,0.12)" stroke="#818cf8" stroke-width="2"/></svg>` },
-              { id: 'cas-capucha', name: 'Capucha Ergonómica', file: 'Casaca T-M_capucha.svg', qty: 2, width_cm: 32.0, height_cm: 38.0, color: '#38bdf8', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 100" fill="none"><path d="M 30,85 L 80,85 C 80,50 75,20 45,18 C 30,17 22,35 22,55 Z" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2"/></svg>` }
-            ]
-          }
-        },
-        {
-          id: 'ent-05',
-          name: 'Enterizo de Competición',
-          sku: 'PRD-ENT-05',
-          category: 'Enterizos',
-          priority: 1,
-          fabric: 'Lycra Compresiva Sublimada (150 cm)',
-          description: 'Traje enterizo deportivo de compresión anatómica.',
-          folderRef: 'Moldes/ENTERIZO',
-          sizes: ['T-4', 'T-6', 'T-8', 'T-10', 'T-12', 'T-14', 'T-16', 'T-S', 'T-M', 'T-L', 'T-XL', 'T-XXL', 'T-XXXL'],
-          garmentSvg: `<svg viewBox="0 0 100 140" fill="none"><path d="M35 10 L22 22 14 42 24 45 28 32 28 80 18 130 45 130 50 85 55 130 82 130 72 80 72 32 76 45 86 42 78 22 65 10 58 20 42 20Z" stroke="var(--accent-cyan)" stroke-width="2.2" fill="rgba(56,189,248,0.08)"/></svg>`,
-          moldesPorTalla: {
-            'T-M': [
-              { id: 'ent-frontal', name: 'Frontal Superior y Pernera', file: 'Enterizo T-M_frontal.svg', qty: 1, width_cm: 42.0, height_cm: 98.0, color: '#38bdf8', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 160" fill="none"><path d="M 50,15 L 32,15 L 24,35 L 28,80 L 16,145 L 45,145 L 50,95 L 55,145 L 84,145 L 72,80 L 76,35 L 68,15 Z" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2"/></svg>` }
-            ]
-          }
-        },
-        {
-          id: 'jam-06',
-          name: 'Jammers Pro Speed',
-          sku: 'PRD-JAM-06',
-          category: 'Acuático',
-          priority: 2,
-          fabric: 'Poliamida Anti-Cloro (150 cm)',
-          description: 'Bañador tipo jammer de compresión para entrenamiento y aguas abiertas.',
-          folderRef: 'Moldes/JAMMERS...._',
-          sizes: ['T-S', 'T-M', 'T-L', 'T-XL'],
-          garmentSvg: `<svg viewBox="0 0 100 110" fill="none"><path d="M26 15 L74 15 78 50 68 105 52 105 50 60 48 105 32 105 22 50 Z" stroke="var(--accent-cyan)" stroke-width="2.2" fill="rgba(56,189,248,0.08)"/></svg>`,
-          moldesPorTalla: {
-            'T-M': [
-              { id: 'jam-panel', name: 'Panel Frontal Ergonómico', file: 'Jammers T-M_frontal.svg', qty: 1, width_cm: 30.0, height_cm: 48.0, color: '#38bdf8', rotaciones: [0, 180], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 120" fill="none"><path d="M 28,15 L 72,15 L 74,60 L 65,110 L 35,110 L 26,60 Z" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2"/></svg>` }
-            ]
-          }
-        },
-        {
-          id: 'nec-07',
-          name: 'Neceser Técnico Organizador',
-          sku: 'PRD-NEC-07',
-          category: 'Accesorios',
-          priority: 2,
-          fabric: 'Cordura Industrial 600D (150 cm)',
-          description: 'Bolsa técnica de accesorios con fuelles para optimización zero waste.',
-          folderRef: 'Moldes/NECESER..._',
-          sizes: ['Estándar', 'Maxi'],
-          garmentSvg: `<svg viewBox="0 0 100 80" fill="none"><rect x="12" y="15" width="76" height="50" rx="8" stroke="var(--accent-coral)" stroke-width="2.2" fill="rgba(248,113,113,0.08)"/></svg>`,
-          moldesPorTalla: {
-            'Estándar': [
-              { id: 'nec-cuerpo', name: 'Cuerpo Plegable', file: 'Neceser_cuerpo.svg', qty: 1, width_cm: 35.0, height_cm: 28.0, color: '#f87171', rotaciones: [0, 90, 180, 270], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 80" fill="none"><rect x="10" y="10" width="80" height="60" rx="4" fill="rgba(248,113,113,0.12)" stroke="#f87171" stroke-width="2"/></svg>` }
-            ]
-          }
-        },
-        {
-          id: 'rba-08',
-          name: 'Ropa de Baño Aqua',
-          sku: 'PRD-RBA-08',
-          category: 'Acuático',
-          priority: 1,
-          fabric: 'Lycra Poliamida UV50+ (150 cm)',
-          description: 'Bañador entero con copas preformadas y espalda escotada.',
-          folderRef: 'Moldes/ROPA DE BAÑO',
-          sizes: ['T-S', 'T-M', 'T-L'],
-          garmentSvg: `<svg viewBox="0 0 100 110" fill="none"><path d="M35 15 C30 25 24 45 22 65 C22 85 36 100 50 100 C64 100 78 85 78 65 C76 45 70 25 65 15 Z" stroke="var(--accent-cyan)" stroke-width="2.2" fill="rgba(56,189,248,0.08)"/></svg>`,
-          moldesPorTalla: {
-            'T-M': [
-              { id: 'rba-delantero', name: 'Delantero Copas', file: 'Bañador T-M_delantero.svg', qty: 1, width_cm: 34.0, height_cm: 58.0, color: '#38bdf8', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 120" fill="none"><path d="M 50,15 C 38,15 28,30 24,55 C 24,85 35,110 50,110 C 65,110 76,85 76,55 C 72,30 62,15 50,15 Z" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2"/></svg>` }
-            ]
-          }
-        },
-        {
-          id: 'tag-09',
-          name: 'Traje de Agua Neopreno',
-          sku: 'PRD-TAG-09',
-          category: 'Acuático',
-          priority: 1,
-          fabric: 'Neopreno Biforrado 3.5 mm (130 cm)',
-          description: 'Traje térmico acuático con mangas y paneles de sellado plano.',
-          folderRef: 'Moldes/TRAJE DE AGUA',
-          sizes: ['T-S', 'T-M', 'T-L', 'T-XL'],
-          garmentSvg: `<svg viewBox="0 0 100 130" fill="none"><path d="M36 12 L20 25 12 55 22 58 26 44 26 85 16 125 44 125 50 82 56 125 84 125 74 85 74 44 78 58 88 55 80 25 64 12 Z" stroke="var(--accent-emerald)" stroke-width="2.2" fill="rgba(16,185,129,0.08)"/></svg>`,
-          moldesPorTalla: {
-            'T-M': [
-              { id: 'tag-torso', name: 'Torso Neopreno', file: 'TrajeAgua T-M_torso.svg', qty: 1, width_cm: 46.0, height_cm: 82.0, color: '#10b981', rotaciones: [0], fabric_id: 'principal', svgShape: `<svg viewBox="0 0 100 140" fill="none"><path d="M 50,15 L 30,15 L 20,40 L 26,85 L 16,130 L 46,130 L 50,90 L 54,130 L 84,130 L 74,85 L 80,40 L 70,15 Z" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="2"/></svg>` }
-            ]
-          }
-        }
-      ],
-
-      // Cargar productos de localStorage o inicializar semilla
-      _loadFromStorage: function() {
-        try {
-          var raw = localStorage.getItem(this.STORAGE_KEY_PRODUCTS);
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-          }
-        } catch (e) {
-          console.warn('Error leyendo storage de productos:', e);
-        }
-        // Guardar semilla inicial
-        this._saveToStorage(this._initialSeed);
-        return this._initialSeed;
-      },
-
-      _saveToStorage: function(list) {
-        try {
-          localStorage.setItem(this.STORAGE_KEY_PRODUCTS, JSON.stringify(list));
-        } catch (e) {
-          console.warn('Error guardando storage de productos:', e);
-        }
-      },
-
-      /**
-       * 1. OBTENER PRODUCTOS (READ)
-       */
-      async getProducts(filters = {}) {
-        var list = this._loadFromStorage();
-        if (filters.category && filters.category !== 'all') {
-          list = list.filter(p => p.category === filters.category);
-        }
-        if (filters.search) {
-          var s = filters.search.toLowerCase().trim();
-          list = list.filter(p => 
-            p.name.toLowerCase().includes(s) || 
-            p.sku.toLowerCase().includes(s) || 
-            p.category.toLowerCase().includes(s) ||
-            p.sizes.some(t => t.toLowerCase().includes(s))
-          );
-        }
-        return list;
-      },
-
-      /**
-       * 2. OBTENER PRODUCTO POR ID (READ)
-       */
-      async getProductById(productId) {
-        var list = this._loadFromStorage();
-        return list.find(p => p.id === productId) || null;
-      },
-
-      /**
-       * 3. CREAR PRODUCTO (CREATE)
-       */
-      async createProduct(data) {
-        var list = this._loadFromStorage();
-        var id = 'prd-' + Date.now().toString(36);
-        var sku = 'SKU-' + data.name.substring(0, 3).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900);
-        
-        var sizesArr = (data.sizes || 'T-S, T-M, T-L')
-          .split(',')
-          .map(s => s.trim())
-          .filter(s => s.length > 0);
-        if (sizesArr.length === 0) sizesArr = ['T-M'];
-
-        var newProd = {
-          id: id,
-          name: data.name.trim(),
-          sku: sku,
-          category: data.category || 'General',
-          priority: parseInt(data.priority) || 1,
-          fabric: data.fabric || 'Tela estándar 150 cm',
-          description: data.description || '',
-          folderRef: 'Moldes/' + data.name.trim().toUpperCase(),
-          sizes: sizesArr,
-          garmentSvg: `<svg viewBox="0 0 100 120" fill="none"><rect x="20" y="20" width="60" height="80" rx="10" stroke="var(--accent-cyan)" stroke-width="2.2" fill="rgba(56,189,248,0.08)"/><line x1="30" y1="40" x2="70" y2="40" stroke="var(--accent-cyan)" stroke-width="1.8"/></svg>`,
-          moldesPorTalla: {}
-        };
-
-        // Crear contenedor vacío de moldes para cada talla
-        sizesArr.forEach(t => {
-          newProd.moldesPorTalla[t] = [];
-        });
-
-        list.unshift(newProd);
-        this._saveToStorage(list);
-        return newProd;
-      },
-
-      /**
-       * 4. ACTUALIZAR PRODUCTO (UPDATE)
-       */
-      async updateProduct(productId, data) {
-        var list = this._loadFromStorage();
-        var idx = list.findIndex(p => p.id === productId);
-        if (idx === -1) throw new Error('Producto no encontrado');
-
-        var prod = list[idx];
-        if (data.name) prod.name = data.name.trim();
-        if (data.category) prod.category = data.category;
-        if (data.priority !== undefined) prod.priority = parseInt(data.priority) || 1;
-        if (data.fabric) prod.fabric = data.fabric;
-        if (data.description !== undefined) prod.description = data.description;
-        
-        if (data.sizes) {
-          var newSizes = data.sizes.split(',').map(s => s.trim()).filter(s => s.length > 0);
-          if (newSizes.length > 0) {
-            prod.sizes = newSizes;
-            prod.moldesPorTalla = prod.moldesPorTalla || {};
-            newSizes.forEach(t => {
-              if (!prod.moldesPorTalla[t]) prod.moldesPorTalla[t] = [];
-            });
-          }
-        }
-
-        list[idx] = prod;
-        this._saveToStorage(list);
-        return prod;
-      },
-
-      /**
-       * 5. ELIMINAR PRODUCTO (DELETE)
-       */
-      async deleteProduct(productId) {
-        var list = this._loadFromStorage();
-        var filtered = list.filter(p => p.id !== productId);
-        this._saveToStorage(filtered);
-        return true;
-      },
-
-      /**
-       * 6. OBTENER MOLDES POR TALLA (READ MOLDES)
-       */
-      async getPatternsBySize(productId, sizeKey) {
-        var prod = await this.getProductById(productId);
-        if (!prod) return [];
-        prod.moldesPorTalla = prod.moldesPorTalla || {};
-        
-        // Si no existen moldes en esa talla, verificar si tiene en T-M como plantilla base
-        if (!prod.moldesPorTalla[sizeKey] || prod.moldesPorTalla[sizeKey].length === 0) {
-          if (prod.moldesPorTalla['T-M'] && prod.moldesPorTalla['T-M'].length > 0 && sizeKey !== 'T-M') {
-            // Escalar proporcionalmente según talla
-            var factor = sizeKey.startsWith('T-1') || sizeKey === 'T-L' || sizeKey === 'T-XL' ? 1.08 : 0.94;
-            return prod.moldesPorTalla['T-M'].map(m => {
-              var copy = Object.assign({}, m);
-              copy.width_cm = Math.round(m.width_cm * factor * 10) / 10;
-              copy.height_cm = Math.round(m.height_cm * factor * 10) / 10;
-              copy.file = m.file.replace('T-M', sizeKey);
-              return copy;
-            });
-          }
-          return [];
-        }
-        return prod.moldesPorTalla[sizeKey];
-      },
-
-      /**
-       * 7. AGREGAR MOLDE A TALLA (CREATE MOLDE)
-       */
-      async addPattern(productId, sizeKey, patternData) {
-        var list = this._loadFromStorage();
-        var prod = list.find(p => p.id === productId);
-        if (!prod) throw new Error('Producto no encontrado');
-
-        prod.moldesPorTalla = prod.moldesPorTalla || {};
-        if (!prod.moldesPorTalla[sizeKey]) prod.moldesPorTalla[sizeKey] = [];
-
-        var id = 'molde-' + Date.now().toString(36);
-        var w = parseFloat(patternData.width_cm) || 40.0;
-        var h = parseFloat(patternData.height_cm) || 50.0;
-
-        var newMolde = {
-          id: id,
-          name: patternData.name || ('Molde ' + (prod.moldesPorTalla[sizeKey].length + 1)),
-          file: patternData.file || (prod.name.replace(/\s+/g, '_') + '_' + sizeKey + '_' + (patternData.name || 'pieza') + '.svg'),
-          qty: parseInt(patternData.qty) || 1,
-          width_cm: Math.round(w * 10) / 10,
-          height_cm: Math.round(h * 10) / 10,
-          color: patternData.color || '#38bdf8',
-          rotaciones: patternData.rotaciones || [0, 180],
-          fabric_id: patternData.fabric_id || 'principal',
-          svgShape: patternData.svgShape || `<svg viewBox="0 0 100 120" fill="none"><rect x="15" y="15" width="70" height="90" rx="6" fill="rgba(56,189,248,0.12)" stroke="${patternData.color || '#38bdf8'}" stroke-width="2.2"/></svg>`
-        };
-
-        prod.moldesPorTalla[sizeKey].push(newMolde);
-        this._saveToStorage(list);
-        return newMolde;
-      },
-
-      /**
-       * 8. ACTUALIZAR MOLDE (UPDATE MOLDE)
-       */
-      async updatePattern(productId, sizeKey, patternId, patternData) {
-        var list = this._loadFromStorage();
-        var prod = list.find(p => p.id === productId);
-        if (!prod || !prod.moldesPorTalla || !prod.moldesPorTalla[sizeKey]) {
-          throw new Error('Molde o talla no encontrada');
-        }
-
-        var moldes = prod.moldesPorTalla[sizeKey];
-        var idx = moldes.findIndex(m => m.id === patternId);
-        if (idx === -1) throw new Error('Molde no encontrado en la talla ' + sizeKey);
-
-        var m = moldes[idx];
-        if (patternData.name) m.name = patternData.name;
-        if (patternData.qty) m.qty = parseInt(patternData.qty) || 1;
-        if (patternData.width_cm) m.width_cm = parseFloat(patternData.width_cm);
-        if (patternData.height_cm) m.height_cm = parseFloat(patternData.height_cm);
-        if (patternData.color) m.color = patternData.color;
-        if (patternData.rotaciones) m.rotaciones = patternData.rotaciones;
-        if (patternData.fabric_id) m.fabric_id = patternData.fabric_id;
-        if (patternData.svgShape) m.svgShape = patternData.svgShape;
-
-        moldes[idx] = m;
-        this._saveToStorage(list);
-        return m;
-      },
-
-      /**
-       * 9. ELIMINAR MOLDE (DELETE MOLDE)
-       */
-      async deletePattern(productId, sizeKey, patternId) {
-        var list = this._loadFromStorage();
-        var prod = list.find(p => p.id === productId);
-        if (!prod || !prod.moldesPorTalla || !prod.moldesPorTalla[sizeKey]) return false;
-
-        prod.moldesPorTalla[sizeKey] = prod.moldesPorTalla[sizeKey].filter(m => m.id !== patternId);
-        this._saveToStorage(list);
-        return true;
-      }
-    };
+    const DoliOpDB = window.DoliOpDB;
 
     /**
      * =========================================================================
@@ -2397,34 +1917,7 @@
      * =========================================================================
      */
     (function() {
-      // 1. Resplandor Ambiental que Sigue al Cursor
-      var canvas = document.getElementById('appCanvas');
-      var spotlight = document.getElementById('ambientSpotlight');
-      var mouseX = 0, mouseY = 0, currentX = 0, currentY = 0, isTrackingGlow = false;
-
-      if (canvas && spotlight) {
-        canvas.addEventListener('mousemove', function(e) {
-          var rect = canvas.getBoundingClientRect();
-          mouseX = e.clientX - rect.left;
-          mouseY = e.clientY - rect.top;
-          if (!isTrackingGlow) {
-            currentX = mouseX;
-            currentY = mouseY;
-            isTrackingGlow = true;
-          }
-        });
-        function animateSpotlight() {
-          if (isTrackingGlow) {
-            currentX += (mouseX - currentX) * 0.085;
-            currentY += (mouseY - currentY) * 0.085;
-            spotlight.style.transform = 'translate3d(' + currentX + 'px, ' + currentY + 'px, 0)';
-          }
-          requestAnimationFrame(animateSpotlight);
-        }
-        requestAnimationFrame(animateSpotlight);
-      }
-
-      // 2. Gestor de Temas
+      // Apariencia compartida con Inicio y Nesting.
       var themeChipBtns = document.querySelectorAll('.theme-chip-btn');
       var root = document.documentElement;
 
@@ -2439,7 +1932,7 @@
           btn.classList.toggle('active', isCurrent);
           btn.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
         });
-        try { localStorage.setItem('doliop-bento-theme', theme); } catch(e) {}
+        try { localStorage.setItem('doliop-bento-theme', theme); localStorage.setItem('doliop_theme', theme); } catch(e) {}
       }
 
       themeChipBtns.forEach(function(btn) {
@@ -2450,9 +1943,8 @@
       });
 
       try {
-        var savedTheme = localStorage.getItem('doliop-bento-theme');
-        if (savedTheme) applyTheme(savedTheme);
-      } catch(e) {}
+        applyTheme(localStorage.getItem('doliop-bento-theme') || localStorage.getItem('doliop_theme') || 'warm');
+      } catch(e) { applyTheme('warm'); }
 
       // 3. Renderizado del Catálogo de Productos
       var gridContainer = document.getElementById('productsGridContainer');
@@ -2476,132 +1968,113 @@
         }
       } catch(e) {}
 
+
+      var statusFilter = document.getElementById('catalogStatusFilter');
+      var sortSelect = document.getElementById('catalogSort');
+      var catalogRevision = 0;
+      function patternCount(product) {
+        return Object.values(product.moldesPorTalla || {}).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
+      }
+      function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+      }
+      function safeSvg(markup) {
+        const doc = new DOMParser().parseFromString(markup || '<svg viewBox="0 0 100 100"/>', 'image/svg+xml');
+        if (doc.querySelector('parsererror') || doc.documentElement.localName !== 'svg') return '';
+        const tags = new Set(['svg','g','path','rect','circle','ellipse','line','polyline','polygon','title','desc']);
+        const attrs = new Set(['viewBox','d','x','y','x1','x2','y1','y2','cx','cy','r','rx','ry','width','height','points','transform','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','fill-rule','opacity','preserveAspectRatio']);
+        for (const node of [doc.documentElement, ...doc.querySelectorAll('*')]) {
+          if (!tags.has(node.localName)) { node.remove(); continue; }
+          for (const attr of [...node.attributes]) if (!attrs.has(attr.name) || /url\s*\(|javascript:|https?:/i.test(attr.value)) node.removeAttribute(attr.name);
+        }
+        doc.documentElement.setAttribute('aria-hidden','true');
+        return new XMLSerializer().serializeToString(doc.documentElement);
+      }
+
       async function renderCatalog() {
-        var allProducts = await DoliOpDB.getProducts({});
-        var filteredProducts = await DoliOpDB.getProducts(currentFilter);
-        gridContainer.innerHTML = '';
-
-        if (countCatAll) countCatAll.textContent = allProducts.length;
-        if (countLabel) countLabel.textContent = 'Mostrando ' + filteredProducts.length + ' de ' + allProducts.length + ' productos';
-
-        // Actualizar KPIs
-        if (statTotalProducts) statTotalProducts.textContent = allProducts.length + ' Modelos';
-        var totalSizesSum = allProducts.reduce((acc, p) => acc + (p.sizes ? p.sizes.length : 0), 0);
-        if (statTotalSizes) statTotalSizes.textContent = totalSizesSum + ' Variantes';
-        var totalPatternsSum = 0;
-        allProducts.forEach(p => {
-          if (p.moldesPorTalla) {
-            Object.keys(p.moldesPorTalla).forEach(k => {
-              totalPatternsSum += (p.moldesPorTalla[k] ? p.moldesPorTalla[k].length : 0);
-            });
-          }
+        const revision = ++catalogRevision;
+        const allProducts = await DoliOpDB.getProducts({});
+        let filteredProducts = await DoliOpDB.getProducts(currentFilter);
+        if (revision !== catalogRevision) return;
+        if (statusFilter.value !== 'all') filteredProducts = filteredProducts.filter(p => statusFilter.value === 'ready' ? patternCount(p) > 0 : patternCount(p) === 0);
+        if (sortSelect.value === 'name') filteredProducts.sort((a,b) => a.name.localeCompare(b.name, 'es'));
+        if (sortSelect.value === 'sizes') filteredProducts.sort((a,b) => (b.sizes || []).length - (a.sizes || []).length);
+        gridContainer.replaceChildren();
+        countCatAll.textContent = allProducts.length;
+        countLabel.textContent = filteredProducts.length + ' de ' + allProducts.length + ' prendas';
+        document.getElementById('catalogTitle').textContent = currentFilter.category === 'all' ? 'Todas las prendas' : currentFilter.category;
+        categoryChips.forEach(chip => {
+          const selected = chip.dataset.cat === currentFilter.category;
+          chip.classList.toggle('active', selected);
+          chip.setAttribute('aria-pressed', String(selected));
+          const count = chip.querySelector('.category-count');
+          if (count) count.textContent = allProducts.filter(p => p.category === chip.dataset.cat).length;
         });
-        if (statTotalPatterns) statTotalPatterns.textContent = (totalPatternsSum || 240) + ' Piezas';
+        statTotalProducts.textContent = allProducts.length;
+        statTotalSizes.textContent = allProducts.reduce((sum,p) => sum + (p.sizes || []).length, 0);
+        statTotalPatterns.textContent = allProducts.reduce((sum,p) => sum + patternCount(p), 0);
+        document.getElementById('statPendingProducts').textContent = allProducts.filter(p => !patternCount(p)).length;
 
         filteredProducts.forEach(function(product) {
-          var card = document.createElement('article');
+          const card = document.createElement('article');
           card.className = 'product-bento-card';
-          card.setAttribute('data-product-id', product.id);
-
-          var moldesCount = 0;
-          if (product.moldesPorTalla) {
-            var keys = Object.keys(product.moldesPorTalla);
-            if (keys.length > 0) {
-              moldesCount = product.moldesPorTalla[keys[0]] ? product.moldesPorTalla[keys[0]].length : 0;
-            }
-          }
-
+          card.dataset.productId = product.id;
+          const moldesCount = patternCount(product);
+          const sizes = product.sizes || [];
           card.innerHTML = `
-            <div class="product-card-top">
-              <span class="product-category-tag">${product.category}</span>
-              <div class="product-card-actions-quick" onclick="event.stopPropagation();">
-                <button class="btn-icon-mini btn-edit-quick" title="Editar prenda" data-id="${product.id}">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                </button>
-                <button class="btn-icon-mini btn-delete-quick" title="Eliminar prenda" data-id="${product.id}">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="product-vector-box" aria-hidden="true">
-              ${product.garmentSvg || ''}
-            </div>
-
-            <h3 class="product-info-title">${product.name}</h3>
-            <div class="product-info-sku">${product.sku} · ${product.sizes ? product.sizes.length : 0} tallas</div>
-
-            <div class="product-specs-row">
-              <div class="spec-item">
-                <span class="badge-prio-tag ${product.priority === 2 ? 'p2' : 'p1'}">Prioridad ${product.priority || 1}</span>
-              </div>
-              <div class="spec-item">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-                <span>${moldesCount} Moldes SVG</span>
-              </div>
-            </div>
+            <button class="product-open-details" type="button" aria-label="Abrir ficha de ${escapeHtml(product.name)}">
+              <span class="product-vector-box"><span class="product-category-tag">${escapeHtml(product.category)}</span>${safeSvg(product.garmentSvg)}<span class="product-art-arrow" aria-hidden="true">↗</span></span>
+              <span class="product-info-sku">${escapeHtml(product.sku)}</span>
+              <span class="product-info-title">${escapeHtml(product.name)}</span>
+              <span class="product-card-meta">${sizes.length} ${sizes.length === 1 ? 'talla' : 'tallas'}<span aria-hidden="true">·</span>${moldesCount} ${moldesCount === 1 ? 'molde' : 'moldes'}</span>
+              <span class="product-size-preview" aria-hidden="true">${sizes.slice(0,4).map(s=>'<span>'+escapeHtml(s.replace(/^T-/,''))+'</span>').join('')}${sizes.length > 4 ? '<span class="sizes-more">+'+(sizes.length-4)+'</span>' : ''}</span>
+            </button>
+            <div class="product-card-footer"><span class="product-ready-label ${moldesCount ? '' : 'is-pending'}"><span aria-hidden="true"></span>${moldesCount ? 'Con moldes' : 'Por completar'}</span><button class="product-edit-button" type="button" aria-label="Editar ${escapeHtml(product.name)}">Editar<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5"/></svg></button></div>
           `;
-
-          // Clic en la tarjeta abre el detalle/desglose de moldes
-          card.addEventListener('click', function() {
-            openProductDetail(product.id);
-          });
-
-          // Clic en editar rápido
-          var btnEdit = card.querySelector('.btn-edit-quick');
-          if (btnEdit) {
-            btnEdit.addEventListener('click', function(e) {
-              e.stopPropagation();
-              openProductFormModal(product.id);
-            });
-          }
-
-          // Clic en eliminar rápido
-          var btnDel = card.querySelector('.btn-delete-quick');
-          if (btnDel) {
-            btnDel.addEventListener('click', function(e) {
-              e.stopPropagation();
-              confirmDeleteProduct(product.id, product.name);
-            });
-          }
-
-          gridContainer.appendChild(card);
+          card.querySelector('.product-open-details').addEventListener('click', () => openProductDetail(product.id));
+          card.querySelector('.product-edit-button').addEventListener('click', () => openProductFormModal(product.id));
+          gridContainer.append(card);
         });
-
-        // Tarjeta Agregar Nuevo Modelo
-        var addCard = document.createElement('div');
-        addCard.className = 'product-card-add-new';
-        addCard.innerHTML = `
-          <div class="add-icon-circle">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </div>
-          <div style="font-size: 14px; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">Agregar Nuevo Modelo</div>
-          <div style="font-size: 11px; color: var(--text-dim); max-width: 210px;">Registra una prenda para asociar sus moldes vectoriales SVG por talla</div>
-        `;
-        addCard.addEventListener('click', function() {
-          openProductFormModal(null);
-        });
-        gridContainer.appendChild(addCard);
+        if (!filteredProducts.length) {
+          const empty = document.createElement('div');
+          empty.className = 'catalog-empty';
+          empty.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="6"/><path d="M16 20h16m-16 8h10"/></svg><h3>' + (allProducts.length ? 'No encontramos prendas aquí' : 'Tu primera prenda empieza aquí') + '</h3><p>' + (allProducts.length ? 'Prueba otra búsqueda o cambia los filtros de la colección.' : 'Crea un modelo y añade las tallas y piezas con las que vas a trabajar.') + '</p>';
+          const action = document.createElement('button');
+          action.className = 'btn-action-outline';
+          action.textContent = allProducts.length ? 'Limpiar filtros' : 'Crear mi primera prenda';
+          action.addEventListener('click', () => allProducts.length ? clearFilters() : openProductFormModal(null));
+          empty.append(action);
+          gridContainer.append(empty);
+        } else if (!currentFilter.search && statusFilter.value === 'all' && currentFilter.category === 'all') {
+          const addCard = document.createElement('button');
+          addCard.type = 'button';
+          addCard.className = 'product-card-add-new';
+          addCard.innerHTML = '<span class="add-icon-circle" aria-hidden="true">＋</span><strong>El siguiente modelo</strong><span>Añade una nueva prenda<br>a tu colección.</span><span class="add-card-label">Crear prenda ↗</span>';
+          addCard.addEventListener('click', () => openProductFormModal(null));
+          gridContainer.append(addCard);
+        }
       }
-
-      // Eventos de Categoría
-      categoryChips.forEach(function(chip) {
-        chip.addEventListener('click', function() {
-          categoryChips.forEach(c => { c.classList.remove('active'); c.setAttribute('aria-checked', 'false'); });
-          chip.classList.add('active');
-          chip.setAttribute('aria-checked', 'true');
-          currentFilter.category = chip.getAttribute('data-cat');
-          renderCatalog();
-        });
+      function clearFilters() {
+        currentFilter = { category: 'all', search: '' };
+        searchInput.value = '';
+        statusFilter.value = 'all';
+        renderCatalog();
+      }
+      categoryChips.forEach(chip => chip.addEventListener('click', () => {
+        currentFilter.category = chip.dataset.cat;
+        renderCatalog();
+      }));
+      searchInput.addEventListener('input', () => { currentFilter.search = searchInput.value; renderCatalog(); });
+      statusFilter.addEventListener('change', renderCatalog);
+      sortSelect.addEventListener('change', renderCatalog);
+      document.getElementById('showPendingProducts').addEventListener('click', () => {
+        currentFilter = { category: 'all', search: '' };
+        searchInput.value = '';
+        statusFilter.value = 'pending';
+        renderCatalog();
+        statusFilter.focus();
       });
-
-      // Evento de Búsqueda
-      if (searchInput) {
-        searchInput.addEventListener('input', function() {
-          currentFilter.search = this.value;
-          renderCatalog();
-        });
-      }
+      window.addEventListener('storage', event => { if (event.key === 'doliop_products_catalog') renderCatalog(); });
 
       // 4. Modal de Detalle de Producto & Desglose de Moldes
       var modalDetail = document.getElementById('modalProductDetail');
@@ -2624,7 +2097,6 @@
       var btnAbrirAgregarMolde = document.getElementById('btnAbrirAgregarMolde');
       var dropzoneMoldeRapido = document.getElementById('dropzoneMoldeRapido');
       var fileInputMoldeRapido = document.getElementById('fileInputMoldeRapido');
-      var btnExportarFichaSvg = document.getElementById('btnExportarFichaSvg');
 
       var currentActiveProductId = null;
       var currentActiveSizeKey = null;
@@ -2639,9 +2111,9 @@
         modalProductTitle.textContent = product.name;
         modalProductCategory.textContent = product.category;
         modalProductSku.textContent = product.sku + ' · ' + (product.folderRef || 'Moldes');
-        modalProductIconBox.innerHTML = product.garmentSvg || '';
-        modalTechDesc.textContent = product.description || 'Ficha técnica textil estándar.';
-        modalTechFabric.textContent = product.fabric || 'Tela estándar (150 cm)';
+        modalProductIconBox.innerHTML = safeSvg(product.garmentSvg);
+        modalTechDesc.textContent = product.description || 'Aún no agregaste una descripción.';
+        modalTechFabric.textContent = product.fabric || 'Sin tela indicada';
         modalProductPrioBadge.textContent = 'Prioridad ' + (product.priority || 1);
         modalProductPrioBadge.className = 'badge-prio-tag ' + (product.priority === 2 ? 'p2' : 'p1');
         modalTechPrioText.textContent = product.priority === 2 ? 'Relleno (2da Etapa)' : 'Principal (1ra Etapa)';
@@ -2661,8 +2133,10 @@
           btn.className = 'size-selector-btn' + (size === currentActiveSizeKey ? ' active' : '');
           btn.textContent = size;
           btn.setAttribute('type', 'button');
+          btn.setAttribute('aria-pressed', String(size === currentActiveSizeKey));
           btn.addEventListener('click', async function() {
-            modalTallasSelectorRow.querySelectorAll('.size-selector-btn').forEach(b => b.classList.remove('active'));
+            modalTallasSelectorRow.querySelectorAll('.size-selector-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
+            btn.setAttribute('aria-pressed', 'true');
             btn.classList.add('active');
             currentActiveSizeKey = size;
             await renderMoldesGrid();
@@ -2675,13 +2149,13 @@
         if (!currentActiveProductId || !currentActiveSizeKey) return;
         var moldes = await DoliOpDB.getPatternsBySize(currentActiveProductId, currentActiveSizeKey);
         
-        modalMoldesHeaderTitle.textContent = 'MOLDES SVG — TALLA ' + currentActiveSizeKey + ' (' + moldes.length + ' piezas)';
+        modalMoldesHeaderTitle.textContent = 'Moldes · ' + currentActiveSizeKey + ' · ' + moldes.length + (moldes.length === 1 ? ' pieza' : ' piezas');
         modalMoldesGrid.innerHTML = '';
 
         if (moldes.length === 0) {
           modalMoldesGrid.innerHTML = `
             <div style="grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-dim); background: var(--bg-input); border-radius: var(--radius-md); border: 1px dashed var(--border-subtle);">
-              No hay moldes SVG registrados aún para la talla <strong>${currentActiveSizeKey}</strong>.<br>Usa el botón de arriba o arrastra un archivo .SVG para comenzar.
+              No hay moldes SVG registrados aún para la talla <strong>${escapeHtml(currentActiveSizeKey)}</strong>.<br>Usa el botón de arriba o arrastra un archivo .SVG para comenzar.
             </div>
           `;
           return;
@@ -2694,18 +2168,18 @@
           card.innerHTML = `
             <div class="molde-cad-preview">
               <span class="molde-qty-badge">×${molde.qty || 1} pz</span>
-              ${molde.svgShape || ''}
+              ${safeSvg(molde.svgShape)}
             </div>
 
             <div>
-              <div class="molde-name">${molde.name}</div>
-              <div class="molde-filename">${molde.file}</div>
+              <div class="molde-name">${escapeHtml(molde.name)}</div>
+              <div class="molde-filename">${escapeHtml(molde.file)}</div>
             </div>
 
             <div class="molde-specs-grid">
               <div>
                 <div class="molde-spec-lbl">Dimensiones</div>
-                <div class="molde-spec-data">${molde.width_cm} × ${molde.height_cm} cm</div>
+                <div class="molde-spec-data">${escapeHtml(molde.width_cm)} × ${escapeHtml(molde.height_cm)} cm</div>
               </div>
               <div>
                 <div class="molde-spec-lbl">Rotaciones</div>
@@ -2714,11 +2188,11 @@
             </div>
 
             <div class="molde-card-actions">
-              <button class="btn-molde-action btn-edit-molde" data-id="${molde.id}">
+              <button class="btn-molde-action btn-edit-molde" data-id="${escapeHtml(molde.id)}">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 <span>Editar</span>
               </button>
-              <button class="btn-molde-action btn-molde-del" data-id="${molde.id}" title="Eliminar este molde">
+              <button class="btn-molde-action btn-molde-del" data-id="${escapeHtml(molde.id)}" title="Eliminar este molde">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 <span>Eliminar</span>
               </button>
@@ -2785,13 +2259,6 @@
         });
       }
 
-      // Exportar moldes SVG
-      if (btnExportarFichaSvg) {
-        btnExportarFichaSvg.addEventListener('click', function() {
-          alert('Descargando paquete vectorial SVG:\nSe han empaquetado los moldes de ' + modalProductTitle.textContent + ' en escala milimétrica 1:1 para corte industrial.');
-        });
-      }
-
       // Dropzone de carga rápida de SVG
       if (dropzoneMoldeRapido && fileInputMoldeRapido) {
         dropzoneMoldeRapido.addEventListener('click', function() {
@@ -2847,7 +2314,7 @@
       function openProductFormModal(productId) {
         editingProductId = productId;
         if (productId) {
-          formProductTitle.textContent = 'Editar Prenda Textil';
+          formProductTitle.textContent = 'Editar prenda';
           DoliOpDB.getProductById(productId).then(function(p) {
             if (!p) return;
             inputProdNombre.value = p.name || '';
@@ -2859,12 +2326,12 @@
             modalProductForm.classList.add('open');
           });
         } else {
-          formProductTitle.textContent = 'Crear Nuevo Producto';
+          formProductTitle.textContent = 'Nueva prenda';
           inputProdNombre.value = '';
           selectProdCategoria.value = 'Deportivo';
           selectProdPrioridad.value = '1';
           inputProdTallas.value = 'T-S, T-M, T-L, T-XL';
-          inputProdTela.value = 'Algodón Jersey 24/1 (150 cm)';
+          inputProdTela.value = '';
           inputProdDesc.value = '';
           modalProductForm.classList.add('open');
         }
@@ -2957,7 +2424,7 @@
           var rotStr = (moldeData.rotaciones || [0, 180]).join(',');
           editorMoldeRotaciones.value = rotStr;
           currentParsedSvgShape = moldeData.svgShape;
-          editorSvgPreviewBox.innerHTML = moldeData.svgShape || '<span style="color:#64748b;">(Molde vectorial)</span>';
+          editorSvgPreviewBox.innerHTML = safeSvg(moldeData.svgShape);
           activeRatioOriginal = (parseFloat(moldeData.height_cm) || 50) / (parseFloat(moldeData.width_cm) || 40);
         } else {
           formMoldeTitle.textContent = 'Agregar Molde SVG a ' + currentActiveSizeKey;
@@ -2973,8 +2440,10 @@
           if (moldeData.svgContent) {
             parseSvgIntoEditor(moldeData.svgContent);
           } else {
-            currentParsedSvgShape = `<svg viewBox="0 0 100 130" fill="none"><path d="M 50,15 L 25,35 L 28,110 L 72,110 L 75,35 Z" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2.2"/></svg>`;
-            editorSvgPreviewBox.innerHTML = currentParsedSvgShape;
+            currentParsedSvgShape = null;
+            editorSvgPreviewBox.innerHTML = '<span class="detail-section-hint">La vista del molde aparecerá al cargar tu SVG.</span>';
+            editorMoldeAncho.value = '';
+            editorMoldeAlto.value = '';
           }
         }
 
@@ -2983,7 +2452,7 @@
 
       function parseSvgIntoEditor(svgString) {
         var parser = new DOMParser();
-        var doc = parser.parseFromString(svgString, 'image/svg+xml');
+        var doc = parser.parseFromString(safeSvg(svgString), 'image/svg+xml');
         var svgEl = doc.querySelector('svg');
         if (!svgEl) return;
 
@@ -3021,7 +2490,7 @@
         });
 
         currentParsedSvgShape = svgEl.outerHTML;
-        editorSvgPreviewBox.innerHTML = currentParsedSvgShape;
+        editorSvgPreviewBox.innerHTML = safeSvg(currentParsedSvgShape);
       }
 
       function closeMoldeEditorModal() {
@@ -3056,6 +2525,7 @@
             svg.querySelectorAll('path, polygon, rect, circle').forEach(el => {
               el.setAttribute('stroke', editorMoldeColor.value);
             });
+            currentParsedSvgShape = safeSvg(svg.outerHTML);
           }
         });
       }
@@ -3086,6 +2556,15 @@
             return;
           }
 
+          if (!currentParsedSvgShape) {
+            alert('Carga el archivo SVG de esta pieza antes de guardarla.');
+            editorMoldeDropBox.focus();
+            return;
+          }
+          if (!(Number(editorMoldeAncho.value) > 0 && Number(editorMoldeAlto.value) > 0 && Number.isInteger(Number(editorMoldeQty.value)) && Number(editorMoldeQty.value) > 0)) {
+            alert('Revisa las medidas y la cantidad: deben ser mayores que cero y la cantidad debe ser entera.');
+            return;
+          }
           var rotaciones = editorMoldeRotaciones.value.split(',').map(n => parseInt(n));
           var payload = {
             name: nombre,
@@ -3124,30 +2603,11 @@
       }
 
       // 7. Iniciador Circular de Nesting en la Barra Lateral
-      var modalNesting = document.getElementById('modalNestingPrep');
       var btnSidebarNesting = document.getElementById('btnSidebarNestingLauncher');
-      var btnCerrarNesting = document.getElementById('btnCerrarNestingPrep');
-      var btnEjecutarCalculo = document.getElementById('btnEjecutarCalculoNesting');
-
-      function openNestingPrep() {
-        navigateToModule('doliop-nesting.html');
-      }
-      function closeNestingPrep() {
-        if (modalNesting) modalNesting.classList.remove('open');
-      }
 
       if (btnSidebarNesting) {
         btnSidebarNesting.addEventListener('click', function(e) {
           e.preventDefault();
-          navigateToModule('doliop-nesting.html');
-        });
-      }
-      if (btnCerrarNesting) btnCerrarNesting.addEventListener('click', closeNestingPrep);
-
-      if (btnEjecutarCalculo) {
-        btnEjecutarCalculo.addEventListener('click', function(e) {
-          if (e) e.preventDefault();
-          closeNestingPrep();
           navigateToModule('doliop-nesting.html');
         });
       }
@@ -3157,7 +2617,7 @@
       if (sidebarBtnPdf) {
         sidebarBtnPdf.addEventListener('click', function(e) {
           e.preventDefault();
-          alert('Generando Fichas Técnicas del Catálogo en formato PDF con tablas de moldes y consumos.');
+          window.print();
         });
       }
 
@@ -3191,16 +2651,53 @@
       // Tecla Escape para cerrar modales
       window.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
-          closeProductDetailModal();
-          closeProductFormModal();
-          closeMoldeEditorModal();
-          closeNestingPrep();
+          if (modalMoldeEditor.classList.contains('open')) closeMoldeEditorModal();
+          else if (modalProductForm.classList.contains('open')) closeProductFormModal();
+          else closeProductDetailModal();
         }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
           e.preventDefault();
-          if (searchInput) searchInput.focus();
+          if (searchInput && !document.querySelector('.modal-backdrop.open')) searchInput.focus();
         }
       });
+
+
+      const dialogLayers = Array.from(document.querySelectorAll('.modal-backdrop'));
+      let dialogStack = [];
+      const returnFocus = new WeakMap();
+      const focusable = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
+      function syncDialogFocus() {
+        const open = dialogLayers.filter(layer => layer.classList.contains('open'));
+        const top = open[open.length - 1];
+        const previousTop = dialogStack[dialogStack.length - 1];
+        document.querySelector('.desktop-app-frame').inert = !!top;
+        dialogLayers.forEach(layer => { layer.inert = layer !== top; layer.setAttribute('aria-hidden', String(layer !== top)); });
+        if (top !== previousTop) {
+          if (top && !dialogStack.includes(top)) {
+            returnFocus.set(top, document.activeElement);
+            (top.querySelector('input:not([type="file"]):not([type="hidden"])') || top.querySelector(focusable) || top).focus();
+          } else {
+            const target = returnFocus.get(previousTop);
+            if (target && target.isConnected && (!top || top.contains(target))) target.focus();
+            else if (top) top.querySelector(focusable)?.focus();
+            else document.getElementById('btnCrearNuevoProductoTop').focus();
+          }
+        }
+        dialogStack = open;
+      }
+      dialogLayers.forEach(layer => new MutationObserver(syncDialogFocus).observe(layer, {attributes:true, attributeFilter:['class']}));
+      document.addEventListener('keydown', event => {
+        const top = dialogStack[dialogStack.length - 1];
+        if (!top || event.key !== 'Tab') return;
+        const items = [...top.querySelectorAll(focusable)].filter(el => el.getClientRects().length);
+        const first = items[0], last = items[items.length-1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      });
+      ['dropzoneMoldeRapido', 'editorMoldeDropBox'].forEach(id => document.getElementById(id).addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); }
+      }));
+      syncDialogFocus();
 
       // Controles de Ventana Frameless Tauri Desktop
       function initTauriWindowControls() {
@@ -3274,7 +2771,10 @@
       initTauriWindowControls();
 
       // Inicialización
-      renderCatalog();
+      renderCatalog().then(function() {
+        var productId = new URLSearchParams(window.location.search).get("producto");
+        if (productId) openProductDetail(productId);
+      });
     })();
   </script>
 

@@ -1,0 +1,49 @@
+/* Independent canvas settings. No packing-engine or catalog mutations. */
+(function (root) {
+  'use strict';
+  function createCanvas(telaId, ancho, largo) {
+    return { telaId: telaId, ancho: ancho, largo: largo, padding: 2, lateral: 2, superior: 2, inferior: 2, tipo: 'rollo', hilo: 'largo', respetarHilo: true, usarOrillos: true };
+  }
+  function createState() {
+    return { active: 'principal', secondaryEnabled: false, principal: createCanvas('algodon_24_1', 160, 250), secundaria: createCanvas('poliester_dryfit', 150, 220) };
+  }
+  function geometry(canvas) {
+    var width = canvas.ancho - (canvas.usarOrillos ? canvas.lateral * 2 : 0) - canvas.padding;
+    var height = canvas.largo - canvas.superior - canvas.inferior - canvas.padding;
+    return { ancho: Math.max(0, width), largo: Math.max(0, height), area: Math.max(0, width) * Math.max(0, height) / 10000 };
+  }
+  function validate(canvas) {
+    if (!Number.isFinite(canvas.ancho) || canvas.ancho < 50 || canvas.ancho > 400) return 'El ancho debe estar entre 50 y 400 cm.';
+    if (!Number.isFinite(canvas.largo) || canvas.largo < 50 || canvas.largo > 5000) return 'El largo debe estar entre 50 y 5000 cm.';
+    if (['padding', 'lateral', 'superior', 'inferior'].some(function (key) { return !Number.isFinite(canvas[key]) || canvas[key] < 0 || canvas[key] > 10; })) return 'La separación y los márgenes deben estar entre 0 y 10 cm.';
+    var usable = geometry(canvas);
+    if (usable.ancho < 20 || usable.largo < 20) return 'Los márgenes deben dejar al menos 20 × 20 cm útiles.';
+    return '';
+  }
+  function buildInput(state, fabrics, catalog, includeSecondary) {
+    var result = { telas: {}, materialCatalog: Object.assign({}, catalog) };
+    (includeSecondary ? ['principal', 'secundaria'] : ['principal']).forEach(function(key) {
+      var config = state[key];
+      var error = validate(config);
+      if (error) throw new Error(error);
+      var fabric = fabrics.find(function(item) { return item.id === config.telaId; });
+      if (!fabric) throw new Error('Selecciona una tela disponible para cada lienzo.');
+      var useful = geometry(config);
+      var widthMm = Math.round(useful.ancho * 10);
+      var heightMm = Math.round(useful.largo * 10);
+      result.telas[key] = { material_id: fabric.material_id, ancho: widthMm, alto: heightMm, largo_lienzo: heightMm };
+      var previous = result.materialCatalog[fabric.material_id] || {};
+      result.materialCatalog[fabric.material_id] = Object.assign({}, previous, {
+        nombre: fabric.nombre,
+        densidad_kg_m2: fabric.gramaje_g / 1000,
+        precio_por_m2: fabric.precio_m / fabric.ancho_m,
+        ancho_rollo: fabric.ancho_cm * 10,
+        longitud_maxima_rollo: Math.max(previous.longitud_maxima_rollo || 0, config.largo * 10, fabric.largo_cm * 10)
+      });
+    });
+    return result;
+  }
+  var api = { createState: createState, geometry: geometry, validate: validate, buildInput: buildInput };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.DoliopCanvases = api;
+})(typeof window !== 'undefined' ? window : globalThis);

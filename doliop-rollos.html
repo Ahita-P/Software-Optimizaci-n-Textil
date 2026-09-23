@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DoliOp — Rollos de Tela e Inventario Textil</title>
+  <title>DoliOp Studio — Rollos</title>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('doliop-bento-theme') || localStorage.getItem('doliop_theme') || 'warm';
+      if (savedTheme !== 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1464,6 +1470,13 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="src/styles/nesting-sidebar.css">
+  <link rel="stylesheet" href="src/styles/nesting-appearance.css">
+  <link rel="stylesheet" href="src/styles/rollos-studio.css">
+  <script src="src/scripts/rollos-data.js"></script>
+  <script src="src/services/db.js" type="module"></script>
+  <script src="src/scripts/nesting-sidebar.js" type="module"></script>
+  <script src="src/scripts/rollos-studio.js" type="module"></script>
 </head>
 <body>
 
@@ -1486,20 +1499,11 @@
             <span class="topbar-brand-badge">Inventario Textil</span>
           </div>
 
-          <!-- Buscador Global -->
-          <div class="topbar-search-box">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="rollsSearchInput" placeholder="Buscar por material, lote o ubicacion..." aria-label="Buscar en inventario textil">
-            <span class="kbd-shortcut">Ctrl+K</span>
-          </div>
+          <span class="rolls-breadcrumb"><span aria-hidden="true">/</span> Rollos</span>
         </div>
 
         <div class="topbar-right">
-          <!-- Boton Registrar Nuevo Rollo -->
-          <button class="btn-primary-gradient" type="button" id="btnRegistrarRolloTop" title="Registrar un nuevo rollo de tela">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Nuevo Rollo</span>
-          </button>
+          <a class="rolls-top-link" href="doliop-nesting.html">Ir a Nesting <span aria-hidden="true">↗</span></a>
 
           <!-- Divisor y Controles de Ventana Nativa Tauri -->
           <div class="window-controls-divider"></div>
@@ -1523,14 +1527,10 @@
         <!-- ═══════════════════════════════════════════════════════════════
              BARRA LATERAL FUSIONADA A LA PARED IZQUIERDA DEL LIENZO
              ═══════════════════════════════════════════════════════════════ -->
-        <aside class="fused-sidebar-container" aria-label="Navegacion Fused DoliOp">
-          <svg class="fused-rail-svg" viewBox="0 0 66 560" preserveAspectRatio="none" aria-hidden="true">
-            <path class="fused-rail-path" d="M 0,0 C 0,28 66,22 66,52 L 66,508 C 66,538 0,532 0,560 L 0,0 Z" />
-          </svg>
-
+        <aside class="fused-sidebar-container nesting-sidebar" aria-label="Herramientas de DoliOp">
           <div class="fused-sidebar-content">
             <!-- Monograma Superior -->
-            <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="Ir a Dashboard Principal">
+            <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="DoliOp Studio">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="7" height="7" rx="1.5"/>
                 <rect x="14" y="3" width="7" height="7" rx="1.5"/>
@@ -1542,36 +1542,36 @@
 
             <div class="sidebar-divider"></div>
 
-            <!-- Navegacion Nuclear DoliOp -->
-            <nav class="sidebar-nav-list">
-              <!-- 1. Principal -->
-              <a href="doliop-bento-dashboard.html" class="sidebar-nav-item module-nav-link" aria-label="Ir a Seccion Principal">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Navegación Nuclear -->
+            <nav class="sidebar-nav-list" aria-label="Módulos">
+              <!-- 1. Principal / Dashboard -->
+              <a href="doliop-bento-dashboard.html" class="sidebar-nav-item module-nav-link" aria-label="Inicio">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                   <polyline points="9 22 9 12 15 12 15 22"/>
                 </svg>
-                <div class="sidebar-flyout-pill">Principal (Dashboard)</div>
+                <div class="sidebar-flyout-pill">Principal</div>
               </a>
 
-              <!-- 2. PRODUCTOS -->
-              <a href="doliop-productos.html" class="sidebar-nav-item module-nav-link" aria-label="Catalogo de Productos y Moldes">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <!-- 2. Catálogo de Productos -->
+              <a href="doliop-productos.html" class="sidebar-nav-item module-nav-link" aria-label="Catálogo de Productos">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
                   <line x1="7" y1="7" x2="7.01" y2="7"/>
                 </svg>
-                <div class="sidebar-flyout-pill">Catalogo de Productos</div>
+                <div class="sidebar-flyout-pill">Catálogo de Productos</div>
               </a>
 
-              <!-- 3. INICIO DE NESTING -->
-              <button class="sidebar-nesting-launcher" aria-label="Iniciar Nesting y Preparacion" id="btnSidebarNestingLauncher" onclick="window.location.href='doliop-nesting.html'">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>
-                </svg>
-                <div class="sidebar-flyout-pill">Iniciar Nesting (Nucleo &amp; Preparacion)</div>
-              </button>
+                <button class="sidebar-nesting-launcher" type="button" aria-label="Abrir Nesting" id="btnSidebarNestingLauncher" >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3"/>
+                    <path d="M3 11h10V3M13 11v10M13 16h8"/>
+                  </svg>
+                  <span class="sidebar-flyout-pill">Nesting</span>
+                </button>
 
               <!-- 4. Historial -->
-              <a href="#" class="sidebar-nav-item" aria-label="Historial de Reportes">
+              <a href="doliop-bento-dashboard.html#homeRecent" class="sidebar-nav-item module-nav-link" aria-label="Últimos cortes">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/>
                   <polyline points="12 6 12 12 16 14"/>
@@ -1579,67 +1579,56 @@
                 <div class="sidebar-flyout-pill">Historial de Reportes</div>
               </a>
 
-              <!-- 5. ROLLOS (ESTADO ACTIVO EN ESTE MODULO) -->
-              <a href="#" class="sidebar-nav-item active" aria-current="page" aria-label="Gestion de Rollos">
+              <!-- 5. Rollos de Tela -->
+              <div class="sidebar-active-slot"><span class="sidebar-active-well" aria-hidden="true"></span><a href="doliop-rollos.html" class="sidebar-nav-item module-nav-link" aria-label="Gestión de Rollos" aria-current="page">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
                 </svg>
                 <div class="sidebar-flyout-pill">Rollos de Tela</div>
-              </a>
+              </a></div>
             </nav>
 
-            <div class="sidebar-divider"></div>
-
-            <!-- Utilidades: Temas, Alertas, PDF -->
-            <nav class="sidebar-nav-list">
-              <!-- 6. Selector de Temas -->
-              <div class="sidebar-nav-item theme-flyout-trigger" role="button" tabindex="0" aria-label="Alternar Temas Visuales" id="sidebarThemeTrigger">
-                <span class="pro-mini-badge">PRO</span>
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-                <div class="sidebar-flyout-pill flyout-themes-selector">
-                  <span class="flyout-theme-title">Tema:</span>
-                  <div class="theme-options-strip" role="radiogroup" aria-label="Selector de Tema Visual">
-                    <button class="theme-chip-btn active" data-theme-val="dark" title="Oscuro Industrial" aria-label="Modo Oscuro" role="radio" aria-checked="true">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                      <span>Oscuro</span>
-                    </button>
-                    <button class="theme-chip-btn" data-theme-val="warm" title="Calido Amber" aria-label="Modo Calido" role="radio" aria-checked="false">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z"/></svg>
-                      <span>Calido</span>
-                    </button>
-                    <button class="theme-chip-btn" data-theme-val="cold" title="Frio Cyan" aria-label="Modo Frio" role="radio" aria-checked="false">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="2" x2="12" y2="22"/><path d="M20 8l-8 4-8-4"/><path d="M20 16l-8-4-8 4"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
-                      <span>Frio</span>
-                    </button>
-                    <button class="theme-chip-btn" data-theme-val="light" title="Claro Soft SaaS" aria-label="Modo Claro" role="radio" aria-checked="false">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-                      <span>Claro</span>
-                    </button>
+            <!-- Utilidades al pie de la barra -->
+            <nav class="sidebar-nav-list sidebar-utilities" aria-label="Utilidades">
+              <div class="sidebar-theme-control">
+                <button class="sidebar-nav-item" type="button" aria-label="Cambiar apariencia" aria-expanded="false" aria-controls="sidebarThemePanel" id="sidebarThemeTrigger">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8"/>
+                    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>
+                  </svg>
+                  <span class="sidebar-flyout-pill">Apariencia</span>
+                </button>
+                <div class="sidebar-theme-panel" id="sidebarThemePanel" hidden>
+                  <span class="sidebar-theme-heading" id="sidebarThemeHeading">Apariencia</span>
+                  <span class="sidebar-theme-description">Tu espacio, a tu manera.</span>
+                  <div class="theme-options-strip" role="radiogroup" aria-labelledby="sidebarThemeHeading">
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="dark"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Oscuro</span></button>
+                    <button class="theme-chip-btn active" type="button" role="radio" aria-checked="true" tabindex="0" data-theme-val="warm"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Cálido</span></button>
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="cold"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Frío</span></button>
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="light"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Claro</span></button>
                   </div>
                 </div>
               </div>
 
-              <!-- 7. Notificaciones -->
-              <a href="#" class="sidebar-nav-item" aria-label="Notificaciones">
+              <!-- Notificaciones -->
+              <a href="#stockAlerts" class="sidebar-nav-item" aria-label="Avisos de existencias">
                 <span class="notif-badge-dot"></span>
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
                   <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
                 </svg>
-                <div class="sidebar-flyout-pill">Alertas del Sistema</div>
+                <div class="sidebar-flyout-pill">Avisos de existencias</div>
               </a>
 
-              <!-- 8. Reportes PDF -->
-              <a href="#" class="sidebar-nav-item" aria-label="Reportes PDF" id="sidebarBtnPdf">
+              <!-- Reportes PDF -->
+              <a href="#" class="sidebar-nav-item" aria-label="Imprimir inventario" id="sidebarBtnPdf">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                   <polyline points="14 2 14 8 20 8"/>
                   <line x1="16" y1="13" x2="8" y2="13"/>
                   <line x1="16" y1="17" x2="8" y2="17"/>
                 </svg>
-                <div class="sidebar-flyout-pill">Fichas y Reportes PDF</div>
+                <div class="sidebar-flyout-pill">Imprimir inventario</div>
               </a>
             </nav>
           </div>
@@ -1648,125 +1637,32 @@
         <!-- ═══════════════════════════════════════════════════════════════
              VIEWPORT PRINCIPAL: INVENTARIO DE ROLLOS DE TELA
              ═══════════════════════════════════════════════════════════════ -->
-        <main class="main-viewport">
-
-          <!-- 1. BARRA DE METRICAS RAPIDAS -->
-          <section class="catalog-kpi-bar" aria-label="Estadisticas de inventario textil">
-            <div class="kpi-mini-card">
-              <div class="kpi-icon-square" style="background: rgba(129, 140, 248, 0.12); color: var(--accent-purple);">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-              </div>
-              <div class="kpi-text-col">
-                <span class="kpi-label">Rollos Registrados</span>
-                <span class="kpi-val" id="statTotalRolls">0 Rollos</span>
-              </div>
-            </div>
-
-            <div class="kpi-mini-card">
-              <div class="kpi-icon-square" style="background: rgba(16, 185, 129, 0.12); color: var(--accent-emerald);">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-              </div>
-              <div class="kpi-text-col">
-                <span class="kpi-label">Metros Disponibles</span>
-                <span class="kpi-val" id="statTotalMeters">0 m</span>
-              </div>
-            </div>
-
-            <div class="kpi-mini-card">
-              <div class="kpi-icon-square" style="background: rgba(56, 189, 248, 0.12); color: var(--accent-cyan);">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
-              </div>
-              <div class="kpi-text-col">
-                <span class="kpi-label">Materiales Catalogados</span>
-                <span class="kpi-val" id="statTotalMaterials">0 Tipos</span>
-              </div>
-            </div>
-
-            <div class="kpi-mini-card">
-              <div class="kpi-icon-square" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-amber);">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-              </div>
-              <div class="kpi-text-col">
-                <span class="kpi-label">Valor Inventario</span>
-                <span class="kpi-val" id="statTotalValue">S/ 0</span>
-              </div>
-            </div>
+        <main class="main-viewport rolls-viewport" id="rollsMain">
+          <header class="rolls-heading"><div><span class="rolls-eyebrow">INVENTARIO TEXTIL</span><h1>Cada metro, bajo control.</h1><p>Tus telas, sus medidas y lo que queda para el próximo corte.</p></div><div class="rolls-heading-actions"><button class="rolls-secondary" id="btnNuevoMaterial" type="button">Nuevo material</button><button class="rolls-primary" id="btnRegistrarRolloTop" type="button"><span aria-hidden="true">＋</span> Registrar rollo</button></div></header>
+          <p class="inventory-notice" id="inventoryError" role="alert" hidden></p>
+          <section class="rolls-metrics" aria-label="Resumen del inventario">
+            <div><span>Rollos registrados</span><strong id="statTotalRolls">—</strong><small id="rollsActiveNote">Tu inventario</small></div>
+            <div><span>Metraje disponible</span><strong><span id="statTotalMeters">—</span><em>m</em></strong><small>Sumado entre todos los rollos</small></div>
+            <button type="button" id="showMaterials"><span>Materiales</span><strong id="statTotalMaterials">—</strong><small>Explorar catálogo <span aria-hidden="true">↗</span></small></button>
+            <button type="button" id="showLowStock"><span>Con poco metraje</span><strong id="statLowStock">—</strong><small>Rollos con menos de 15 m <span aria-hidden="true">↗</span></small></button>
           </section>
-
-          <!-- 2. SECCION: CATALOGO DE MATERIALES -->
-          <section>
-            <div class="section-header">
-              <div class="section-header-left">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
-                <h2 class="section-title">Materiales</h2>
-                <span class="section-count-badge" id="materialCountBadge">0</span>
+          <div class="rolls-workspace">
+            <section class="inventory-card" aria-label="Catálogo de rollos y materiales">
+              <div class="inventory-card-header"><div class="inventory-tabs" role="tablist" aria-label="Ver inventario"><button type="button" id="rollsTab" role="tab" aria-selected="true" aria-controls="rollsPanel">Rollos <span id="rollCountBadge">0</span></button><button type="button" id="materialsTab" role="tab" aria-selected="false" aria-controls="materialsPanel" tabindex="-1">Materiales <span id="materialCountBadge">0</span></button></div><button type="button" class="rolls-text-button" id="exportInventory" title="Descargar el inventario completo en CSV">Exportar CSV <span aria-hidden="true">↗</span></button></div>
+              <div class="inventory-tools"><label class="inventory-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" id="rollsSearchInput" placeholder="Buscar material, lote o ubicación…" aria-label="Buscar en inventario textil"><kbd>Ctrl K</kbd></label><select id="inventoryMaterial" aria-label="Filtrar rollos por material"><option value="">Todos los materiales</option></select></div>
+              <div id="rollsPanel" role="tabpanel" aria-labelledby="rollsTab">
+                <div class="inventory-filters"><div class="filter-pills-row" aria-label="Filtrar rollos por estado"><button type="button" class="filter-chip" data-status="all" aria-pressed="true">Todos <span>0</span></button><button type="button" class="filter-chip" data-status="disponible" aria-pressed="false">Disponibles <span>0</span></button><button type="button" class="filter-chip" data-status="en_uso" aria-pressed="false">En uso <span>0</span></button><button type="button" class="filter-chip" data-status="low" aria-pressed="false">Poco metraje <span>0</span></button><button type="button" class="filter-chip" data-status="agotado" aria-pressed="false">Agotados <span>0</span></button></div><select id="inventorySort" aria-label="Ordenar rollos"><option value="recent">Más recientes</option><option value="stock">Menor metraje</option><option value="material">Por material</option></select></div>
+                <div id="rollsGrid"></div><p id="rollCountLabel" class="inventory-count" role="status" aria-live="polite"></p>
               </div>
-              <button class="btn-action-outline" type="button" id="btnNuevoMaterial">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>Agregar Material</span>
-              </button>
-            </div>
-            <div class="materials-grid" id="materialsGrid" style="margin-top: 14px;"></div>
-          </section>
-
-          <!-- 3. SECCION: INVENTARIO DE ROLLOS -->
-          <section>
-            <div class="section-header">
-              <div class="section-header-left">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                <h2 class="section-title">Rollos de Tela</h2>
-                <span class="section-count-badge" id="rollCountBadge">0</span>
-                <span style="font-size: 11px; color: var(--text-dim); font-weight: 600;" id="rollCountLabel"></span>
-              </div>
-              <div class="filter-pills-row">
-                <button class="filter-chip active" data-status="all" type="button">Todos</button>
-                <button class="filter-chip" data-status="disponible" type="button">Disponibles</button>
-                <button class="filter-chip" data-status="en_uso" type="button">En Uso</button>
-                <button class="filter-chip" data-status="agotado" type="button">Agotados</button>
-              </div>
-            </div>
-            <div class="rolls-grid" id="rollsGrid" style="margin-top: 14px;"></div>
-          </section>
-
-          <!-- 4. TARJETAS BENTO DE ESTADISTICAS -->
-          <section class="bento-stats-grid" aria-label="Estadisticas de inventario">
-            <!-- Distribucion de Stock por Material -->
-            <div class="bento-stat-card card-stock-dist">
-              <div class="bento-stat-header">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-                <span class="bento-stat-title">Distribucion de Stock por Material</span>
-              </div>
-              <div id="stockDistBars"></div>
-            </div>
-
-            <!-- Alertas de Stock Bajo -->
-            <div class="bento-stat-card card-stock-alerts">
-              <div class="bento-stat-header">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-coral)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                <span class="bento-stat-title">Alertas de Stock Bajo</span>
-              </div>
-              <div id="stockAlertsList"></div>
-            </div>
-
-            <!-- Consumo por Partida -->
-            <div class="bento-stat-card card-consumo">
-              <div class="bento-stat-header">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-emerald)" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-                <span class="bento-stat-title">Consumo Reciente por Partida</span>
-              </div>
-              <div id="consumoTable"></div>
-            </div>
-
-            <!-- Resumen de Valor -->
-            <div class="bento-stat-card card-valor-resumen">
-              <div class="bento-stat-header">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-amber)" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                <span class="bento-stat-title">Resumen de Valor del Inventario</span>
-              </div>
-              <div id="valorResumen"></div>
-            </div>
-          </section>
-
+              <div id="materialsPanel" role="tabpanel" aria-labelledby="materialsTab" hidden><p class="materials-intro">Las propiedades de cada tela, reunidas en un solo lugar.</p><div class="materials-grid" id="materialsGrid"></div><p id="materialsCountLabel" class="inventory-count" role="status" aria-live="polite"></p></div>
+            </section>
+            <aside class="inventory-side">
+              <section class="stock-overview" aria-labelledby="stockOverviewTitle"><div class="stock-illustration"><svg viewBox="0 0 240 130" fill="none" aria-hidden="true" class="fabric-illustration"><path class="fabric-sheet" d="M53 28h129c16 0 28 12 28 27v45c-42 16-77-7-124 6V50"/><ellipse class="fabric-roll" cx="53" cy="52" rx="25" ry="27"/><ellipse cx="53" cy="52" rx="13" ry="15"/><ellipse cx="53" cy="52" rx="4" ry="5"/><path d="M78 52h131M86 62h115M86 69h115M86 76h115M86 83h115M94 28v21M106 28v21M118 28v21M130 28v21M142 28v21M154 28v21M166 28v21M178 29v20" class="fabric-weave"/><path d="M28 106v10m181-6v10M28 114h181m-177-4-4 4 4 4m173-8 4 4-4 4" class="fabric-dimension"/></svg></div><span class="rolls-eyebrow">ANTES DE CORTAR</span><h2 id="stockOverviewTitle">Conoce tu tela.<br> Aprovecha cada metro.</h2><p>Revisa el ancho y el metraje disponible antes de preparar un nuevo acomodo.</p><a href="doliop-nesting.html" class="rolls-text-link">Preparar un corte <span aria-hidden="true">↗</span></a></section>
+              <section class="stock-panel" aria-labelledby="stockDistributionTitle"><div class="stock-panel-heading"><h2 id="stockDistributionTitle">Tela disponible</h2><span>por material</span></div><div id="stockDistBars"></div></section>
+              <section class="stock-panel" id="stockAlerts" aria-labelledby="stockAlertsTitle"><div class="stock-panel-heading"><h2 id="stockAlertsTitle">Atención al metraje</h2><span id="stockAlertCount"></span></div><p class="stock-panel-hint">Rollos con menos de 15 m disponibles.</p><div id="stockAlertsList"></div></section>
+            </aside>
+          </div>
+          <div class="inventory-toast" id="inventoryToast" role="status" hidden></div>
         </main>
       </div>
     </div>
@@ -1775,11 +1671,11 @@
   <!-- ═══════════════════════════════════════════════════════════════
        MODAL: CREAR / EDITAR MATERIAL
        ═══════════════════════════════════════════════════════════════ -->
-  <div class="modal-backdrop" id="modalMaterialForm" role="dialog" aria-modal="true" aria-labelledby="formMaterialTitle">
-    <div class="modal-form-window">
+  <dialog class="roll-dialog" id="modalMaterialForm" role="dialog" aria-modal="true" aria-labelledby="formMaterialTitle">
+    <form class="modal-form-window" id="materialForm">
       <div style="display: flex; align-items: center; justify-content: space-between;">
         <h3 style="font-size: 17px; font-weight: 800;" id="formMaterialTitle">Registrar Material</h3>
-        <button class="modal-close-round" id="btnCloseMaterialForm" aria-label="Cerrar modal">
+        <button class="modal-close-round" type="button" id="btnCloseMaterialForm" aria-label="Cerrar modal">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -1792,11 +1688,11 @@
       <div class="form-grid-2">
         <div class="form-row">
           <label class="form-label" for="inpMatDensidad">Densidad (kg/m&#178;) *</label>
-          <input class="form-input" type="number" id="inpMatDensidad" step="0.01" value="0.18" min="0.01">
+          <input class="form-input" type="number" id="inpMatDensidad" step="any" value="0.18" min="0.01" required>
         </div>
         <div class="form-row">
           <label class="form-label" for="inpMatPrecio">Precio por m&#178; (S/.) *</label>
-          <input class="form-input" type="number" id="inpMatPrecio" step="0.5" value="12.5" min="0">
+          <input class="form-input" type="number" id="inpMatPrecio" step="any" value="12.5" min="0" required>
         </div>
       </div>
 
@@ -1818,7 +1714,7 @@
           </select>
         </div>
         <div class="form-row">
-          <label class="form-label" for="inpMatColor">Color de Identificacion</label>
+          <label class="form-label" for="inpMatColor">Color de identificación</label>
           <div style="display: flex; align-items: center; gap: 8px;">
             <input type="color" id="inpMatColor" value="#38bdf8" style="width: 36px; height: 32px; border: none; border-radius: 6px; cursor: pointer; background: transparent;">
             <span style="font-size: 11px; font-weight: 700; color: var(--text-dim);" id="inpMatColorHex">#38bdf8</span>
@@ -1826,49 +1722,52 @@
         </div>
       </div>
 
-      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px;">
+      <p class="stock-panel-hint" id="materialUsageNote"></p>
+      <p class="form-error" id="materialFormError" role="alert" hidden></p>
+      <div class="roll-form-footer"><button class="rolls-delete" type="button" id="deleteMaterial" hidden>Eliminar material</button>
         <button class="btn-action-outline" type="button" id="btnCancelMaterialForm">Cancelar</button>
-        <button class="btn-primary-gradient" type="button" id="btnSaveMaterialForm">Guardar Material</button>
+        <button class="btn-primary-gradient" type="submit" id="btnSaveMaterialForm">Guardar Material</button>
       </div>
-    </div>
-  </div>
+    </form>
+  </dialog>
 
   <!-- ═══════════════════════════════════════════════════════════════
        MODAL: CREAR / EDITAR ROLLO DE TELA
        ═══════════════════════════════════════════════════════════════ -->
-  <div class="modal-backdrop" id="modalRollForm" role="dialog" aria-modal="true" aria-labelledby="formRollTitle">
-    <div class="modal-form-window" style="max-width: 640px;">
+  <dialog class="roll-dialog" id="modalRollForm" role="dialog" aria-modal="true" aria-labelledby="formRollTitle">
+    <form class="modal-form-window" id="rollForm">
       <div style="display: flex; align-items: center; justify-content: space-between;">
         <h3 style="font-size: 17px; font-weight: 800;" id="formRollTitle">Registrar Rollo de Tela</h3>
-        <button class="modal-close-round" id="btnCloseRollForm" aria-label="Cerrar modal">
+        <button class="modal-close-round" type="button" id="btnCloseRollForm" aria-label="Cerrar modal">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
 
       <div class="form-row">
         <label class="form-label" for="selectRollMaterial">Material *</label>
-        <select class="form-select" id="selectRollMaterial"></select>
+        <select class="form-select" id="selectRollMaterial" required></select>
       </div>
 
       <div class="form-grid-3">
         <div class="form-row">
           <label class="form-label" for="inpRollAncho">Ancho (cm) *</label>
-          <input class="form-input" type="number" id="inpRollAncho" step="0.5" value="150" min="1">
+          <input class="form-input" type="number" id="inpRollAncho" step="any" value="150" min="1" required>
         </div>
         <div class="form-row">
           <label class="form-label" for="inpRollLong">Longitud Total (m) *</label>
-          <input class="form-input" type="number" id="inpRollLong" step="0.5" value="80" min="0.1">
+          <input class="form-input" type="number" id="inpRollLong" step="any" value="80" min="0.1" required>
         </div>
         <div class="form-row">
           <label class="form-label" for="inpRollDisponible">Disponible (m)</label>
-          <input class="form-input" type="number" id="inpRollDisponible" step="0.5" value="80" min="0">
+          <input class="form-input" type="number" id="inpRollDisponible" step="any" value="80" min="0" required>
         </div>
       </div>
 
+      <div class="roll-form-meter" id="rollFormMeter" aria-live="polite"></div>
       <div class="form-grid-2">
         <div class="form-row">
           <label class="form-label" for="inpRollCosto">Costo Total (S/.)</label>
-          <input class="form-input" type="number" id="inpRollCosto" step="0.5" value="0" min="0">
+          <input class="form-input" type="number" id="inpRollCosto" step="any" value="0" min="0" required>
         </div>
         <div class="form-row">
           <label class="form-label" for="selectRollEstado">Estado</label>
@@ -1882,669 +1781,32 @@
 
       <div class="form-grid-2">
         <div class="form-row">
-          <label class="form-label" for="inpRollLote">Codigo de Lote</label>
+          <label class="form-label" for="inpRollLote">Código de lote</label>
           <input class="form-input" type="text" id="inpRollLote" placeholder="LOT-2026-001">
         </div>
         <div class="form-row">
-          <label class="form-label" for="inpRollUbicacion">Ubicacion en Almacen</label>
+          <label class="form-label" for="inpRollUbicacion">Ubicación en almacén</label>
           <input class="form-input" type="text" id="inpRollUbicacion" placeholder="Estante A3, Nivel 2">
         </div>
       </div>
 
-      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px;">
+      <p class="form-error" id="rollFormError" role="alert" hidden></p>
+      <div class="roll-form-footer"><button class="rolls-delete" type="button" id="deleteRoll" hidden>Eliminar rollo</button>
         <button class="btn-action-outline" type="button" id="btnCancelRollForm">Cancelar</button>
-        <button class="btn-primary-gradient" type="button" id="btnSaveRollForm">Guardar Rollo</button>
+        <button class="btn-primary-gradient" type="submit" id="btnSaveRollForm">Guardar Rollo</button>
       </div>
-    </div>
-  </div>
+    </form>
+  </dialog>
 
   <!-- ═══════════════════════════════════════════════════════════════
        CAPA DE DATOS DESACOPLADA Y CONTROLADOR DE INTERFAZ
        ═══════════════════════════════════════════════════════════════ -->
+  <dialog class="roll-dialog roll-detail-dialog" id="rollDetailDialog" aria-labelledby="rollDetailTitle">
+    <div class="roll-detail-header"><div><span class="rolls-eyebrow">FICHA DEL ROLLO</span><h2 id="rollDetailTitle"></h2><p id="rollDetailMaterial"></p></div><button type="button" class="modal-close-round" id="closeRollDetail" aria-label="Cerrar ficha del rollo">×</button></div>
+    <div class="roll-detail-body"><div class="roll-detail-visual"><svg viewBox="0 0 240 130" fill="none" aria-hidden="true" class="fabric-illustration"><path class="fabric-sheet" d="M53 28h129c16 0 28 12 28 27v45c-42 16-77-7-124 6V50"/><ellipse class="fabric-roll" cx="53" cy="52" rx="25" ry="27"/><ellipse cx="53" cy="52" rx="13" ry="15"/><ellipse cx="53" cy="52" rx="4" ry="5"/><path d="M78 52h131M86 62h115M86 69h115M86 76h115M86 83h115M94 28v21M106 28v21M118 28v21M130 28v21M142 28v21M154 28v21M166 28v21M178 29v20" class="fabric-weave"/><path d="M28 106v10m181-6v10M28 114h181m-177-4-4 4 4 4m173-8 4 4-4 4" class="fabric-dimension"/></svg><div id="rollDetailGauge"></div></div><div><div id="rollDetailStatus"></div><dl id="rollDetailFacts"></dl></div></div>
+    <div class="roll-detail-footer"><p>Medidas y existencias registradas en tu inventario.</p><button type="button" class="rolls-primary" id="editRollDetail">Editar rollo</button></div>
+  </dialog>
   <script>
-    /**
-     * =========================================================================
-     * CAPA DE ACCESO A DATOS DoliOpRollosDB (DATA ACCESS LAYER - CRUD DUAL)
-     * Entidades: Material + Rollo (relacionados por material_id)
-     * =========================================================================
-     */
-    const DoliOpRollosDB = {
-      STORAGE_KEY_MATERIALS: 'doliop_materials_catalog',
-      STORAGE_KEY_ROLLS: 'doliop_rolls_inventory',
-
-      // ─── SEMILLA DE MATERIALES ───
-      _materialSeed: [
-        { id: 'mat-algodon-24', nombre: 'Algodon 24/1 Jersey', densidad_kg_m2: 0.18, precio_por_m2: 12.5, tipo: 'Jersey', color: '#e2e8f0' },
-        { id: 'mat-pique-micro', nombre: 'Poliester Pique Microfibra', densidad_kg_m2: 0.20, precio_por_m2: 22.0, tipo: 'Pique', color: '#38bdf8' },
-        { id: 'mat-rib-1x1', nombre: 'Rib 1x1 Complemento', densidad_kg_m2: 0.25, precio_por_m2: 15.0, tipo: 'Rib', color: '#f59e0b' },
-        { id: 'mat-polar-inv', nombre: 'Tela Polar Termica', densidad_kg_m2: 0.28, precio_por_m2: 18.0, tipo: 'Polar', color: '#10b981' },
-        { id: 'mat-nylon-rip', nombre: 'Nylon Ripstop Impermeable', densidad_kg_m2: 0.12, precio_por_m2: 28.0, tipo: 'Nylon', color: '#818cf8' },
-        { id: 'mat-lycra-comp', nombre: 'Lycra Compresiva Sublimada', densidad_kg_m2: 0.22, precio_por_m2: 35.0, tipo: 'Lycra', color: '#f87171' }
-      ],
-
-      // ─── SEMILLA DE ROLLOS ───
-      _rollSeed: [
-        { id: 'roll-001', material_id: 'mat-algodon-24', lote: 'LOT-2026-001', anchoRollo: 150, longRollo: 100, longDisponible: 82, costoTotal: 1875.0, estado: 'disponible', fechaIngreso: '2026-08-15T10:00:00Z', ubicacion: 'Estante A1, Nivel 1' },
-        { id: 'roll-002', material_id: 'mat-algodon-24', lote: 'LOT-2026-002', anchoRollo: 150, longRollo: 80, longDisponible: 45, costoTotal: 1500.0, estado: 'en_uso', fechaIngreso: '2026-08-20T09:00:00Z', ubicacion: 'Mesa de Corte 1' },
-        { id: 'roll-003', material_id: 'mat-pique-micro', lote: 'LOT-2026-003', anchoRollo: 160, longRollo: 60, longDisponible: 48, costoTotal: 2112.0, estado: 'disponible', fechaIngreso: '2026-09-01T14:00:00Z', ubicacion: 'Estante B2, Nivel 3' },
-        { id: 'roll-004', material_id: 'mat-polar-inv', lote: 'LOT-2026-004', anchoRollo: 160, longRollo: 50, longDisponible: 12, costoTotal: 1440.0, estado: 'en_uso', fechaIngreso: '2026-09-05T08:30:00Z', ubicacion: 'Mesa de Corte 2' },
-        { id: 'roll-005', material_id: 'mat-rib-1x1', lote: 'LOT-2026-005', anchoRollo: 90, longRollo: 40, longDisponible: 8, costoTotal: 540.0, estado: 'en_uso', fechaIngreso: '2026-09-10T11:00:00Z', ubicacion: 'Carro Auxiliar C' },
-        { id: 'roll-006', material_id: 'mat-nylon-rip', lote: 'LOT-2026-006', anchoRollo: 150, longRollo: 70, longDisponible: 70, costoTotal: 2940.0, estado: 'disponible', fechaIngreso: '2026-09-12T16:00:00Z', ubicacion: 'Estante D1, Nivel 2' },
-        { id: 'roll-007', material_id: 'mat-lycra-comp', lote: 'LOT-2026-007', anchoRollo: 150, longRollo: 45, longDisponible: 0, costoTotal: 2362.5, estado: 'agotado', fechaIngreso: '2026-07-28T10:00:00Z', ubicacion: 'Archivo (Agotado)' },
-        { id: 'roll-008', material_id: 'mat-algodon-24', lote: 'LOT-2026-008', anchoRollo: 150, longRollo: 120, longDisponible: 120, costoTotal: 2250.0, estado: 'disponible', fechaIngreso: '2026-09-15T09:00:00Z', ubicacion: 'Estante A1, Nivel 2' }
-      ],
-
-      // ─── MATERIALES: STORAGE ───
-      _loadMaterials: function() {
-        try {
-          var raw = localStorage.getItem(this.STORAGE_KEY_MATERIALS);
-          if (raw) { var p = JSON.parse(raw); if (Array.isArray(p) && p.length > 0) return p; }
-        } catch(e) {}
-        this._saveMaterials(this._materialSeed);
-        return this._materialSeed;
-      },
-      _saveMaterials: function(list) {
-        try { localStorage.setItem(this.STORAGE_KEY_MATERIALS, JSON.stringify(list)); } catch(e) {}
-      },
-
-      // ─── ROLLOS: STORAGE ───
-      _loadRolls: function() {
-        try {
-          var raw = localStorage.getItem(this.STORAGE_KEY_ROLLS);
-          if (raw) { var p = JSON.parse(raw); if (Array.isArray(p) && p.length > 0) return p; }
-        } catch(e) {}
-        this._saveRolls(this._rollSeed);
-        return this._rollSeed;
-      },
-      _saveRolls: function(list) {
-        try { localStorage.setItem(this.STORAGE_KEY_ROLLS, JSON.stringify(list)); } catch(e) {}
-      },
-
-      // ═══ CRUD MATERIALES ═══
-      async getMaterials(filters) {
-        filters = filters || {};
-        var list = this._loadMaterials();
-        if (filters.search) {
-          var s = filters.search.toLowerCase().trim();
-          list = list.filter(function(m) { return m.nombre.toLowerCase().includes(s) || m.tipo.toLowerCase().includes(s); });
-        }
-        return list;
-      },
-      async getMaterialById(id) {
-        return this._loadMaterials().find(function(m) { return m.id === id; }) || null;
-      },
-      async createMaterial(data) {
-        var list = this._loadMaterials();
-        var item = {
-          id: 'mat-' + Date.now().toString(36),
-          nombre: (data.nombre || '').trim(),
-          densidad_kg_m2: parseFloat(data.densidad_kg_m2) || 0.18,
-          precio_por_m2: parseFloat(data.precio_por_m2) || 10,
-          tipo: data.tipo || 'Jersey',
-          color: data.color || '#38bdf8'
-        };
-        list.unshift(item);
-        this._saveMaterials(list);
-        return item;
-      },
-      async updateMaterial(id, data) {
-        var list = this._loadMaterials();
-        var idx = list.findIndex(function(m) { return m.id === id; });
-        if (idx === -1) throw new Error('Material no encontrado');
-        if (data.nombre) list[idx].nombre = data.nombre.trim();
-        if (data.densidad_kg_m2 !== undefined) list[idx].densidad_kg_m2 = parseFloat(data.densidad_kg_m2);
-        if (data.precio_por_m2 !== undefined) list[idx].precio_por_m2 = parseFloat(data.precio_por_m2);
-        if (data.tipo) list[idx].tipo = data.tipo;
-        if (data.color) list[idx].color = data.color;
-        this._saveMaterials(list);
-        return list[idx];
-      },
-      async deleteMaterial(id) {
-        var list = this._loadMaterials().filter(function(m) { return m.id !== id; });
-        this._saveMaterials(list);
-        return true;
-      },
-
-      // ═══ CRUD ROLLOS ═══
-      async getRolls(filters) {
-        filters = filters || {};
-        var list = this._loadRolls();
-        if (filters.status && filters.status !== 'all') {
-          list = list.filter(function(r) { return r.estado === filters.status; });
-        }
-        if (filters.search) {
-          var s = filters.search.toLowerCase().trim();
-          var materials = this._loadMaterials();
-          list = list.filter(function(r) {
-            var mat = materials.find(function(m) { return m.id === r.material_id; });
-            var matName = mat ? mat.nombre.toLowerCase() : '';
-            return r.lote.toLowerCase().includes(s) || matName.includes(s) || (r.ubicacion || '').toLowerCase().includes(s);
-          });
-        }
-        return list;
-      },
-      async getRollById(id) {
-        return this._loadRolls().find(function(r) { return r.id === id; }) || null;
-      },
-      async createRoll(data) {
-        var list = this._loadRolls();
-        var longTotal = parseFloat(data.longRollo) || 80;
-        var longDisp = parseFloat(data.longDisponible);
-        if (isNaN(longDisp)) longDisp = longTotal;
-        var item = {
-          id: 'roll-' + Date.now().toString(36),
-          material_id: data.material_id || '',
-          lote: data.lote || ('LOT-' + new Date().getFullYear() + '-' + String(Math.floor(100 + Math.random() * 900))),
-          anchoRollo: parseFloat(data.anchoRollo) || 150,
-          longRollo: longTotal,
-          longDisponible: longDisp,
-          costoTotal: parseFloat(data.costoTotal) || 0,
-          estado: data.estado || 'disponible',
-          fechaIngreso: new Date().toISOString(),
-          ubicacion: data.ubicacion || ''
-        };
-        list.unshift(item);
-        this._saveRolls(list);
-        return item;
-      },
-      async updateRoll(id, data) {
-        var list = this._loadRolls();
-        var idx = list.findIndex(function(r) { return r.id === id; });
-        if (idx === -1) throw new Error('Rollo no encontrado');
-        var r = list[idx];
-        if (data.material_id) r.material_id = data.material_id;
-        if (data.lote) r.lote = data.lote;
-        if (data.anchoRollo !== undefined) r.anchoRollo = parseFloat(data.anchoRollo);
-        if (data.longRollo !== undefined) r.longRollo = parseFloat(data.longRollo);
-        if (data.longDisponible !== undefined) r.longDisponible = parseFloat(data.longDisponible);
-        if (data.costoTotal !== undefined) r.costoTotal = parseFloat(data.costoTotal);
-        if (data.estado) r.estado = data.estado;
-        if (data.ubicacion !== undefined) r.ubicacion = data.ubicacion;
-        list[idx] = r;
-        this._saveRolls(list);
-        return r;
-      },
-      async deleteRoll(id) {
-        var list = this._loadRolls().filter(function(r) { return r.id !== id; });
-        this._saveRolls(list);
-        return true;
-      }
-    };
-
-    /**
-     * =========================================================================
-     * CONTROLADOR DE LA INTERFAZ DE USUARIO (UI CONTROLLER)
-     * =========================================================================
-     */
-    (function() {
-      // 1. Resplandor Ambiental que Sigue al Cursor
-      var canvas = document.getElementById('appCanvas');
-      var spotlight = document.getElementById('ambientSpotlight');
-      var mouseX = 0, mouseY = 0, currentX = 0, currentY = 0, isTrackingGlow = false;
-
-      if (canvas && spotlight) {
-        canvas.addEventListener('mousemove', function(e) {
-          var rect = canvas.getBoundingClientRect();
-          mouseX = e.clientX - rect.left;
-          mouseY = e.clientY - rect.top;
-          if (!isTrackingGlow) { currentX = mouseX; currentY = mouseY; isTrackingGlow = true; }
-        });
-        function animateSpotlight() {
-          if (isTrackingGlow) {
-            currentX += (mouseX - currentX) * 0.085;
-            currentY += (mouseY - currentY) * 0.085;
-            spotlight.style.transform = 'translate3d(' + currentX + 'px, ' + currentY + 'px, 0)';
-          }
-          requestAnimationFrame(animateSpotlight);
-        }
-        requestAnimationFrame(animateSpotlight);
-      }
-
-      // 2. Gestor de Temas
-      var themeChipBtns = document.querySelectorAll('.theme-chip-btn');
-      var root = document.documentElement;
-
-      function applyTheme(theme) {
-        if (theme === 'dark') { root.removeAttribute('data-theme'); }
-        else { root.setAttribute('data-theme', theme); }
-        themeChipBtns.forEach(function(btn) {
-          var isCurrent = btn.getAttribute('data-theme-val') === theme;
-          btn.classList.toggle('active', isCurrent);
-          btn.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
-        });
-        try { localStorage.setItem('doliop-bento-theme', theme); } catch(e) {}
-      }
-
-      themeChipBtns.forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-          e.stopPropagation();
-          applyTheme(this.getAttribute('data-theme-val'));
-        });
-      });
-
-      try {
-        var savedTheme = localStorage.getItem('doliop-bento-theme');
-        if (savedTheme) applyTheme(savedTheme);
-      } catch(e) {}
-
-      // 3. Referencias DOM
-      var materialsGrid = document.getElementById('materialsGrid');
-      var rollsGrid = document.getElementById('rollsGrid');
-      var searchInput = document.getElementById('rollsSearchInput');
-      var statusChips = document.querySelectorAll('.filter-chip');
-      var statTotalRolls = document.getElementById('statTotalRolls');
-      var statTotalMeters = document.getElementById('statTotalMeters');
-      var statTotalMaterials = document.getElementById('statTotalMaterials');
-      var statTotalValue = document.getElementById('statTotalValue');
-      var materialCountBadge = document.getElementById('materialCountBadge');
-      var rollCountBadge = document.getElementById('rollCountBadge');
-      var rollCountLabel = document.getElementById('rollCountLabel');
-
-      var currentFilter = { status: 'all', search: '' };
-
-      // URL param support
-      try {
-        var urlParams = new URLSearchParams(window.location.search);
-        var qParam = urlParams.get('q') || urlParams.get('search');
-        if (qParam) { currentFilter.search = qParam.trim(); if (searchInput) searchInput.value = qParam.trim(); }
-      } catch(e) {}
-
-      // ─── RENDERIZADO DE MATERIALES ───
-      async function renderMaterials() {
-        var materials = await DoliOpRollosDB.getMaterials({ search: currentFilter.search });
-        var allMaterials = await DoliOpRollosDB.getMaterials({});
-        materialCountBadge.textContent = allMaterials.length;
-        if (statTotalMaterials) statTotalMaterials.textContent = allMaterials.length + ' Tipos';
-
-        materialsGrid.innerHTML = '';
-        materials.forEach(function(mat) {
-          var card = document.createElement('div');
-          card.className = 'material-card';
-          card.innerHTML = '<div class="material-card-top">'
-            + '<div style="display:flex;align-items:center;gap:8px;">'
-            + '<div class="material-color-dot" style="background:' + mat.color + ';"></div>'
-            + '<span class="material-type-tag">' + mat.tipo + '</span>'
-            + '</div>'
-            + '<div class="material-card-actions-quick">'
-            + '<button class="btn-icon-mini btn-edit-mat" data-id="' + mat.id + '" title="Editar material"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'
-            + '<button class="btn-icon-mini btn-delete-quick btn-del-mat" data-id="' + mat.id + '" title="Eliminar material"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>'
-            + '</div></div>'
-            + '<div class="material-name">' + mat.nombre + '</div>'
-            + '<div class="material-specs-row">'
-            + '<div class="material-spec-item"><span class="mat-spec-lbl">Densidad</span><span class="mat-spec-val">' + (mat.densidad_kg_m2 * 1000).toFixed(0) + ' gr/m&#178;</span></div>'
-            + '<div class="material-spec-item"><span class="mat-spec-lbl">Precio/m&#178;</span><span class="mat-spec-val">S/ ' + mat.precio_por_m2.toFixed(1) + '</span></div>'
-            + '</div>';
-
-          card.querySelector('.btn-edit-mat').addEventListener('click', function(e) { e.stopPropagation(); openMaterialForm(mat.id); });
-          card.querySelector('.btn-del-mat').addEventListener('click', function(e) {
-            e.stopPropagation();
-            if (confirm('Eliminar material "' + mat.nombre + '"? Los rollos asociados conservaran su referencia.')) {
-              DoliOpRollosDB.deleteMaterial(mat.id).then(function() { renderAll(); });
-            }
-          });
-          materialsGrid.appendChild(card);
-        });
-
-        // Tarjeta agregar
-        var addCard = document.createElement('div');
-        addCard.className = 'card-add-new';
-        addCard.innerHTML = '<div class="add-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>'
-          + '<div style="font-size:13px;font-weight:800;color:var(--text-main);margin-bottom:3px;">Agregar Material</div>'
-          + '<div style="font-size:11px;color:var(--text-dim);max-width:180px;">Registra un nuevo tipo de tela para vincular a rollos</div>';
-        addCard.addEventListener('click', function() { openMaterialForm(null); });
-        materialsGrid.appendChild(addCard);
-      }
-
-      // ─── RENDERIZADO DE ROLLOS ───
-      async function renderRolls() {
-        var allRolls = await DoliOpRollosDB.getRolls({});
-        var filteredRolls = await DoliOpRollosDB.getRolls(currentFilter);
-        var allMaterials = await DoliOpRollosDB.getMaterials({});
-
-        rollCountBadge.textContent = allRolls.length;
-        if (statTotalRolls) statTotalRolls.textContent = allRolls.length + ' Rollos';
-        rollCountLabel.textContent = 'Mostrando ' + filteredRolls.length + ' de ' + allRolls.length;
-
-        var totalMeters = allRolls.reduce(function(a, r) { return a + (r.longDisponible || 0); }, 0);
-        if (statTotalMeters) statTotalMeters.textContent = totalMeters.toFixed(1) + ' m';
-
-        var totalValue = allRolls.reduce(function(a, r) { return a + (r.costoTotal || 0); }, 0);
-        if (statTotalValue) statTotalValue.textContent = 'S/ ' + totalValue.toFixed(0);
-
-        rollsGrid.innerHTML = '';
-        filteredRolls.forEach(function(roll) {
-          var mat = allMaterials.find(function(m) { return m.id === roll.material_id; });
-          var matName = mat ? mat.nombre : 'Material desconocido';
-          var matColor = mat ? mat.color : '#64748b';
-          var pct = roll.longRollo > 0 ? Math.round((roll.longDisponible / roll.longRollo) * 100) : 0;
-          var barClass = pct < 15 ? 'critical' : (pct < 30 ? 'low' : '');
-
-          var statusLabels = { disponible: 'Disponible', en_uso: 'En Uso', agotado: 'Agotado' };
-
-          var card = document.createElement('div');
-          card.className = 'roll-card';
-          card.innerHTML = '<div class="roll-card-top">'
-            + '<span class="roll-lote-tag">' + roll.lote + '</span>'
-            + '<span class="roll-status-badge ' + roll.estado + '">' + (statusLabels[roll.estado] || roll.estado) + '</span>'
-            + '</div>'
-            + '<div>'
-            + '<div class="roll-material-name" style="display:flex;align-items:center;gap:8px;"><div class="material-color-dot" style="background:' + matColor + ';width:10px;height:10px;"></div>' + matName + '</div>'
-            + '<div class="roll-material-sub">' + roll.anchoRollo + ' cm ancho · ' + (roll.ubicacion || 'Sin ubicacion') + '</div>'
-            + '</div>'
-            + '<div class="roll-stock-bar-container">'
-            + '<div class="roll-stock-labels"><span style="color:var(--text-muted);">' + roll.longDisponible + ' m de ' + roll.longRollo + ' m</span><span style="color:var(--text-main);">' + pct + '%</span></div>'
-            + '<div class="roll-stock-bar-track"><div class="roll-stock-bar-fill ' + barClass + '" style="width:' + pct + '%;"></div></div>'
-            + '</div>'
-            + '<div class="roll-specs-grid">'
-            + '<div class="roll-spec-item"><span class="roll-spec-lbl">Densidad</span><span class="roll-spec-val">' + (mat ? (mat.densidad_kg_m2 * 1000).toFixed(0) + ' gr' : '--') + '</span></div>'
-            + '<div class="roll-spec-item"><span class="roll-spec-lbl">Costo</span><span class="roll-spec-val">S/ ' + (roll.costoTotal || 0).toFixed(0) + '</span></div>'
-            + '<div class="roll-spec-item"><span class="roll-spec-lbl">Ingreso</span><span class="roll-spec-val">' + new Date(roll.fechaIngreso).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' }) + '</span></div>'
-            + '</div>'
-            + '<div class="roll-card-actions">'
-            + '<button class="btn-roll-action btn-edit-roll" data-id="' + roll.id + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Editar</span></button>'
-            + '<button class="btn-roll-action btn-roll-del" data-id="' + roll.id + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Eliminar</span></button>'
-            + '</div>';
-
-          card.querySelector('.btn-edit-roll').addEventListener('click', function() { openRollForm(roll.id); });
-          card.querySelector('.btn-roll-del').addEventListener('click', function() {
-            if (confirm('Eliminar el rollo "' + roll.lote + '"?')) {
-              DoliOpRollosDB.deleteRoll(roll.id).then(function() { renderAll(); });
-            }
-          });
-          rollsGrid.appendChild(card);
-        });
-
-        // Tarjeta agregar rollo
-        var addCard = document.createElement('div');
-        addCard.className = 'card-add-new';
-        addCard.style.minHeight = '260px';
-        addCard.innerHTML = '<div class="add-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>'
-          + '<div style="font-size:13px;font-weight:800;color:var(--text-main);margin-bottom:3px;">Registrar Rollo</div>'
-          + '<div style="font-size:11px;color:var(--text-dim);max-width:200px;">Agrega un nuevo rollo de tela al inventario con su material y metraje</div>';
-        addCard.addEventListener('click', function() { openRollForm(null); });
-        rollsGrid.appendChild(addCard);
-      }
-
-      // ─── RENDERIZADO DE ESTADISTICAS BENTO ───
-      async function renderBentoStats() {
-        var allRolls = await DoliOpRollosDB.getRolls({});
-        var allMaterials = await DoliOpRollosDB.getMaterials({});
-        var totalMeters = allRolls.reduce(function(a, r) { return a + (r.longDisponible || 0); }, 0);
-
-        // Distribucion de Stock
-        var distContainer = document.getElementById('stockDistBars');
-        distContainer.innerHTML = '';
-        var colors = ['#38bdf8', '#10b981', '#f59e0b', '#818cf8', '#f87171', '#22d3ee'];
-        allMaterials.forEach(function(mat, idx) {
-          var matRolls = allRolls.filter(function(r) { return r.material_id === mat.id; });
-          var matMeters = matRolls.reduce(function(a, r) { return a + (r.longDisponible || 0); }, 0);
-          var pct = totalMeters > 0 ? Math.round((matMeters / totalMeters) * 100) : 0;
-          var barColor = mat.color || colors[idx % colors.length];
-          distContainer.innerHTML += '<div class="dist-bar-row">'
-            + '<span class="dist-bar-label">' + mat.nombre + '</span>'
-            + '<div class="dist-bar-track"><div class="dist-bar-fill" style="width:' + pct + '%;background:' + barColor + ';"></div></div>'
-            + '<span class="dist-bar-pct">' + pct + '%</span></div>';
-        });
-        if (allMaterials.length === 0) {
-          distContainer.innerHTML = '<div style="font-size:12px;color:var(--text-dim);padding:12px;text-align:center;">Sin materiales registrados</div>';
-        }
-
-        // Alertas de Stock Bajo (< 15m)
-        var alertsContainer = document.getElementById('stockAlertsList');
-        alertsContainer.innerHTML = '';
-        var lowStockRolls = allRolls.filter(function(r) { return r.longDisponible > 0 && r.longDisponible < 15 && r.estado !== 'agotado'; });
-        var agotados = allRolls.filter(function(r) { return r.estado === 'agotado' || r.longDisponible <= 0; });
-
-        if (lowStockRolls.length === 0 && agotados.length === 0) {
-          alertsContainer.innerHTML = '<div style="font-size:12px;color:var(--accent-emerald);padding:12px;text-align:center;background:var(--accent-emerald-dim);border-radius:var(--radius-sm);">Todos los rollos tienen stock adecuado</div>';
-        } else {
-          lowStockRolls.forEach(function(r) {
-            var mat = allMaterials.find(function(m) { return m.id === r.material_id; });
-            alertsContainer.innerHTML += '<div class="alert-row">'
-              + '<div class="alert-dot" style="background:var(--accent-amber);"></div>'
-              + '<span class="alert-text">' + r.lote + ' — ' + (mat ? mat.nombre : 'Desconocido') + '</span>'
-              + '<span class="alert-meters">' + r.longDisponible + ' m</span></div>';
-          });
-          agotados.forEach(function(r) {
-            var mat = allMaterials.find(function(m) { return m.id === r.material_id; });
-            alertsContainer.innerHTML += '<div class="alert-row" style="border-color:rgba(239,68,68,0.2);">'
-              + '<div class="alert-dot" style="background:var(--accent-danger);"></div>'
-              + '<span class="alert-text" style="color:var(--accent-coral);">' + r.lote + ' — ' + (mat ? mat.nombre : 'Desconocido') + '</span>'
-              + '<span class="alert-meters">AGOTADO</span></div>';
-          });
-        }
-
-        // Consumo por Partida (datos simulados)
-        var consumoContainer = document.getElementById('consumoTable');
-        consumoContainer.innerHTML = '<table class="consumo-table"><thead><tr><th>Partida</th><th>Material</th><th>Consumo</th><th>Fecha</th></tr></thead><tbody>'
-          + '<tr><td style="font-weight:800;color:var(--text-main);">ORD-2026-047</td><td>Algodon 24/1</td><td style="color:var(--accent-cyan);font-weight:800;">18.5 m</td><td>15 Sep</td></tr>'
-          + '<tr><td style="font-weight:800;color:var(--text-main);">ORD-2026-046</td><td>Polar Termica</td><td style="color:var(--accent-cyan);font-weight:800;">38.0 m</td><td>12 Sep</td></tr>'
-          + '<tr><td style="font-weight:800;color:var(--text-main);">ORD-2026-045</td><td>Rib 1x1</td><td style="color:var(--accent-cyan);font-weight:800;">32.0 m</td><td>10 Sep</td></tr>'
-          + '<tr><td style="font-weight:800;color:var(--text-main);">ORD-2026-044</td><td>Pique Micro</td><td style="color:var(--accent-cyan);font-weight:800;">12.0 m</td><td>08 Sep</td></tr>'
-          + '</tbody></table>';
-
-        // Resumen de Valor
-        var valorContainer = document.getElementById('valorResumen');
-        valorContainer.innerHTML = '';
-        var totalValue = 0;
-        allMaterials.forEach(function(mat) {
-          var matRolls = allRolls.filter(function(r) { return r.material_id === mat.id; });
-          var matValue = matRolls.reduce(function(a, r) { return a + (r.costoTotal || 0); }, 0);
-          totalValue += matValue;
-          if (matValue > 0) {
-            valorContainer.innerHTML += '<div class="valor-row"><span class="valor-label">' + mat.nombre + '</span><span class="valor-amount">S/ ' + matValue.toFixed(0) + '</span></div>';
-          }
-        });
-        valorContainer.innerHTML += '<div class="valor-row valor-total-row"><span class="valor-label">Total Inventario</span><span class="valor-amount">S/ ' + totalValue.toFixed(0) + '</span></div>';
-      }
-
-      // ─── RENDER ALL ───
-      async function renderAll() {
-        await renderMaterials();
-        await renderRolls();
-        await renderBentoStats();
-      }
-
-      // ─── EVENTOS DE FILTRO Y BUSQUEDA ───
-      statusChips.forEach(function(chip) {
-        chip.addEventListener('click', function() {
-          statusChips.forEach(function(c) { c.classList.remove('active'); });
-          chip.classList.add('active');
-          currentFilter.status = chip.getAttribute('data-status');
-          renderRolls();
-        });
-      });
-
-      if (searchInput) {
-        searchInput.addEventListener('input', function() {
-          currentFilter.search = this.value;
-          renderAll();
-        });
-      }
-
-      // ─── MODAL MATERIAL ───
-      var modalMaterialForm = document.getElementById('modalMaterialForm');
-      var editingMaterialId = null;
-
-      function openMaterialForm(id) {
-        editingMaterialId = id;
-        if (id) {
-          document.getElementById('formMaterialTitle').textContent = 'Editar Material';
-          DoliOpRollosDB.getMaterialById(id).then(function(mat) {
-            if (!mat) return;
-            document.getElementById('inpMatNombre').value = mat.nombre;
-            document.getElementById('inpMatDensidad').value = mat.densidad_kg_m2;
-            document.getElementById('inpMatPrecio').value = mat.precio_por_m2;
-            document.getElementById('selectMatTipo').value = mat.tipo;
-            document.getElementById('inpMatColor').value = mat.color;
-            document.getElementById('inpMatColorHex').textContent = mat.color;
-            modalMaterialForm.classList.add('open');
-          });
-        } else {
-          document.getElementById('formMaterialTitle').textContent = 'Registrar Material';
-          document.getElementById('inpMatNombre').value = '';
-          document.getElementById('inpMatDensidad').value = '0.18';
-          document.getElementById('inpMatPrecio').value = '12.5';
-          document.getElementById('selectMatTipo').value = 'Jersey';
-          document.getElementById('inpMatColor').value = '#38bdf8';
-          document.getElementById('inpMatColorHex').textContent = '#38bdf8';
-          modalMaterialForm.classList.add('open');
-        }
-      }
-      function closeMaterialForm() { modalMaterialForm.classList.remove('open'); }
-
-      document.getElementById('btnCloseMaterialForm').addEventListener('click', closeMaterialForm);
-      document.getElementById('btnCancelMaterialForm').addEventListener('click', closeMaterialForm);
-      document.getElementById('btnNuevoMaterial').addEventListener('click', function() { openMaterialForm(null); });
-
-      document.getElementById('inpMatColor').addEventListener('input', function() {
-        document.getElementById('inpMatColorHex').textContent = this.value;
-      });
-
-      document.getElementById('btnSaveMaterialForm').addEventListener('click', async function() {
-        var nombre = document.getElementById('inpMatNombre').value.trim();
-        if (!nombre) { alert('El nombre del material es obligatorio.'); return; }
-        var payload = {
-          nombre: nombre,
-          densidad_kg_m2: document.getElementById('inpMatDensidad').value,
-          precio_por_m2: document.getElementById('inpMatPrecio').value,
-          tipo: document.getElementById('selectMatTipo').value,
-          color: document.getElementById('inpMatColor').value
-        };
-        if (editingMaterialId) { await DoliOpRollosDB.updateMaterial(editingMaterialId, payload); }
-        else { await DoliOpRollosDB.createMaterial(payload); }
-        closeMaterialForm();
-        renderAll();
-      });
-
-      // ─── MODAL ROLLO ───
-      var modalRollForm = document.getElementById('modalRollForm');
-      var editingRollId = null;
-
-      async function populateMaterialSelect() {
-        var sel = document.getElementById('selectRollMaterial');
-        var mats = await DoliOpRollosDB.getMaterials({});
-        sel.innerHTML = '';
-        mats.forEach(function(m) {
-          var opt = document.createElement('option');
-          opt.value = m.id;
-          opt.textContent = m.nombre + ' (' + m.tipo + ')';
-          sel.appendChild(opt);
-        });
-      }
-
-      async function openRollForm(id) {
-        editingRollId = id;
-        await populateMaterialSelect();
-        if (id) {
-          document.getElementById('formRollTitle').textContent = 'Editar Rollo';
-          var roll = await DoliOpRollosDB.getRollById(id);
-          if (!roll) return;
-          document.getElementById('selectRollMaterial').value = roll.material_id;
-          document.getElementById('inpRollAncho').value = roll.anchoRollo;
-          document.getElementById('inpRollLong').value = roll.longRollo;
-          document.getElementById('inpRollDisponible').value = roll.longDisponible;
-          document.getElementById('inpRollCosto').value = roll.costoTotal;
-          document.getElementById('selectRollEstado').value = roll.estado;
-          document.getElementById('inpRollLote').value = roll.lote;
-          document.getElementById('inpRollUbicacion').value = roll.ubicacion || '';
-        } else {
-          document.getElementById('formRollTitle').textContent = 'Registrar Rollo de Tela';
-          document.getElementById('inpRollAncho').value = '150';
-          document.getElementById('inpRollLong').value = '80';
-          document.getElementById('inpRollDisponible').value = '80';
-          document.getElementById('inpRollCosto').value = '0';
-          document.getElementById('selectRollEstado').value = 'disponible';
-          document.getElementById('inpRollLote').value = '';
-          document.getElementById('inpRollUbicacion').value = '';
-        }
-        modalRollForm.classList.add('open');
-      }
-      function closeRollForm() { modalRollForm.classList.remove('open'); }
-
-      document.getElementById('btnCloseRollForm').addEventListener('click', closeRollForm);
-      document.getElementById('btnCancelRollForm').addEventListener('click', closeRollForm);
-      document.getElementById('btnRegistrarRolloTop').addEventListener('click', function() { openRollForm(null); });
-
-      document.getElementById('btnSaveRollForm').addEventListener('click', async function() {
-        var materialId = document.getElementById('selectRollMaterial').value;
-        if (!materialId) { alert('Selecciona un material.'); return; }
-        var payload = {
-          material_id: materialId,
-          anchoRollo: document.getElementById('inpRollAncho').value,
-          longRollo: document.getElementById('inpRollLong').value,
-          longDisponible: document.getElementById('inpRollDisponible').value,
-          costoTotal: document.getElementById('inpRollCosto').value,
-          estado: document.getElementById('selectRollEstado').value,
-          lote: document.getElementById('inpRollLote').value,
-          ubicacion: document.getElementById('inpRollUbicacion').value
-        };
-        if (editingRollId) { await DoliOpRollosDB.updateRoll(editingRollId, payload); }
-        else { await DoliOpRollosDB.createRoll(payload); }
-        closeRollForm();
-        renderAll();
-      });
-
-      // Auto-sync longDisponible con longRollo al crear
-      document.getElementById('inpRollLong').addEventListener('input', function() {
-        if (!editingRollId) {
-          document.getElementById('inpRollDisponible').value = this.value;
-        }
-      });
-
-      // Reportes PDF
-      var sidebarBtnPdf = document.getElementById('sidebarBtnPdf');
-      if (sidebarBtnPdf) {
-        sidebarBtnPdf.addEventListener('click', function(e) {
-          e.preventDefault();
-          alert('Generando reporte de inventario de rollos y materiales en formato PDF.');
-        });
-      }
-
-      // Nesting launcher
-      var btnNesting = document.getElementById('btnSidebarNestingLauncher');
-      if (btnNesting) {
-        btnNesting.addEventListener('click', function(e) {
-          if (e) e.preventDefault();
-          navigateToModule('doliop-nesting.html');
-        });
-      }
-
-      // ─── TRANSICIONES FLUIDAS ENTRE MODULOS ───
-      function navigateToModule(targetUrl) {
-        if (!targetUrl || targetUrl === '#' || window.location.pathname.endsWith(targetUrl)) return;
-        var viewport = document.querySelector('.main-viewport');
-        var progressBar = document.getElementById('moduleTransitionBar');
-        if (progressBar) progressBar.classList.add('active');
-        if (viewport) {
-          viewport.style.transition = 'opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease';
-          viewport.style.opacity = '0';
-          viewport.style.transform = 'translateY(-12px) scale(0.992)';
-          viewport.style.filter = 'blur(4px)';
-        }
-        setTimeout(function() { window.location.href = targetUrl; }, 190);
-      }
-
-      document.querySelectorAll('.module-nav-link, a[href="doliop-bento-dashboard.html"]').forEach(function(el) {
-        el.addEventListener('click', function(e) {
-          var href = this.getAttribute('href') || 'doliop-bento-dashboard.html';
-          if (href && href !== '#' && !e.ctrlKey && !e.metaKey) {
-            e.preventDefault();
-            navigateToModule(href);
-          }
-        });
-      });
-
-      // Tecla Escape para cerrar modales + Ctrl+K
-      window.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') { closeMaterialForm(); closeRollForm(); }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-          e.preventDefault();
-          if (searchInput) searchInput.focus();
-        }
-      });
-
-      // ─── CONTROLES DE VENTANA FRAMELESS TAURI ───
       function initTauriWindowControls() {
         var btnMin = document.getElementById('winBtnMinimize');
         var btnMax = document.getElementById('winBtnMaximize');
@@ -2573,11 +1835,6 @@
         if (btnClose) { btnClose.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); doWindowAction('app_close', 'close'); }); }
       }
       initTauriWindowControls();
-
-      // ─── INICIALIZACION ───
-      renderAll();
-    })();
   </script>
-
 </body>
 </html>

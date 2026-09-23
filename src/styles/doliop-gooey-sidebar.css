@@ -1,0 +1,379 @@
+/* ═══════════════════════════════════════════════════════════════
+   DOLIOP STUDIO — GOOEY FLUID SIDEBAR (doliop-gooey-sidebar.css)
+   Sidebar vertical oscuro con curva cóncava orgánica (efecto gooey)
+   deslizante con física spring/elástica y soporte para los 4 temas.
+   100% Iconos Vectoriales SVG — Cero Emojis.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --gooey-sidebar-bg: #0c0e17;
+  --gooey-sidebar-width: 70px;
+  --gooey-indicator-bg: #ffffff;
+  --gooey-active-icon: #0c0e17;
+  --gooey-inactive-icon: #71717a;
+  --gooey-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme="warm"] {
+  --gooey-sidebar-bg: #12100e;
+  --gooey-active-icon: #12100e;
+}
+
+[data-theme="cold"] {
+  --gooey-sidebar-bg: #070d18;
+  --gooey-active-icon: #070d18;
+}
+
+[data-theme="light"] {
+  --gooey-sidebar-bg: #0f172a;
+  --gooey-active-icon: #0f172a;
+}
+
+/* ═══ CONTENEDOR PRINCIPAL DEL SIDEBAR FLOTANTE OSCURO ═══ */
+.fused-sidebar-container {
+  width: var(--gooey-sidebar-width) !important;
+  height: calc(100% - 24px) !important;
+  max-height: calc(100vh - 100px) !important;
+  background: var(--gooey-sidebar-bg) !important;
+  position: sticky !important;
+  top: 12px !important;
+  left: 0 !important;
+  border-radius: 26px !important;
+  margin: 12px 0 12px 14px !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  z-index: 900 !important;
+  flex-shrink: 0 !important;
+  user-select: none !important;
+  overflow: visible !important;
+}
+
+/* Ocultar en pantallas móviles */
+@media (max-width: 768px) {
+  .fused-sidebar-container {
+    display: none !important;
+  }
+}
+
+/* Ocultar el rail SVG estático antiguo */
+.fused-rail-svg {
+  display: none !important;
+}
+
+/* ═══ CONTENIDO INTERIOR ═══ */
+.fused-sidebar-content {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 18px 0 16px 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  position: relative !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+/* ═══ MONOGRAMA SUPERIOR / LOGO ═══ */
+.sidebar-top-box {
+  width: 42px !important;
+  height: 42px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #ffffff !important;
+  flex-shrink: 0 !important;
+  position: relative !important;
+  transition: background 0.2s ease, transform 0.2s ease !important;
+  text-decoration: none !important;
+  z-index: 5 !important;
+}
+.sidebar-top-box:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  transform: scale(1.08) !important;
+}
+
+/* Divisores sutiles */
+.sidebar-divider {
+  width: 32px !important;
+  height: 1px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  margin: 10px 0 !important;
+  flex-shrink: 0 !important;
+}
+
+/* ═══ LISTA DE NAVEGACIÓN PRINCIPAL ═══ */
+.sidebar-nav-list {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  gap: 10px !important;
+  position: relative !important;
+  margin-top: 4px !important;
+}
+
+/* Elementos individuales de la barra */
+.sidebar-nav-item {
+  position: relative !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--gooey-inactive-icon) !important;
+  text-decoration: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: transform 0.22s var(--ease), color 0.2s ease, filter 0.2s ease !important;
+  cursor: pointer !important;
+  z-index: 10 !important;
+}
+
+.sidebar-nav-item svg {
+  width: 20px !important;
+  height: 20px !important;
+  stroke: currentColor !important;
+  transition: stroke 0.2s ease !important;
+}
+
+/* Micro-interacción: Hover en iconos inactivos */
+.sidebar-nav-item:hover:not(.active) {
+  color: #ffffff !important;
+  transform: scale(1.14) !important;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.35)) !important;
+}
+
+/* ═══ INDICADOR FLUIDO GOOEY DESLIZANTE ═══ */
+.sidebar-gooey-indicator {
+  position: absolute !important;
+  right: 0 !important;
+  width: 60px !important;
+  height: 48px !important;
+  background: var(--bg-surface) !important;
+  border-top-left-radius: 24px !important;
+  border-bottom-left-radius: 24px !important;
+  z-index: 4 !important;
+  pointer-events: none !important;
+  top: 0 !important;
+  left: auto !important;
+  transition: transform 0.42s var(--gooey-ease-spring) !important;
+  will-change: transform !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Burbuja blanca central dentro de la indentación */
+.sidebar-gooey-indicator .gooey-bubble {
+  position: absolute !important;
+  left: 8px !important;
+  width: 40px !important;
+  height: 40px !important;
+  background: var(--gooey-indicator-bg) !important;
+  border-radius: 50% !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.2) !important;
+  z-index: 5 !important;
+  transition: background 0.2s ease !important;
+}
+
+/* Mordida cóncava superior (fillet orgánico continuo) */
+.sidebar-gooey-indicator::before {
+  content: '' !important;
+  position: absolute !important;
+  right: 0 !important;
+  top: -18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  background: transparent !important;
+  border-bottom-right-radius: 18px !important;
+  box-shadow: 6px 6px 0 6px var(--bg-surface) !important;
+  pointer-events: none !important;
+  z-index: 4 !important;
+}
+
+/* Mordida cóncava inferior (fillet orgánico continuo) */
+.sidebar-gooey-indicator::after {
+  content: '' !important;
+  position: absolute !important;
+  right: 0 !important;
+  bottom: -18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  background: transparent !important;
+  border-top-right-radius: 18px !important;
+  box-shadow: 6px -6px 0 6px var(--bg-surface) !important;
+  pointer-events: none !important;
+  z-index: 4 !important;
+}
+
+/* Estado activo del icono */
+.sidebar-nav-item.active {
+  color: var(--gooey-active-icon) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.sidebar-nav-item.active svg {
+  stroke: var(--gooey-active-icon) !important;
+}
+
+/* ═══ BOTON DE NESTING ESPECIAL ═══ */
+.sidebar-nesting-launcher {
+  position: relative !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: linear-gradient(135deg, var(--accent-cyan, #38bdf8) 0%, var(--sidebar-accent, #6366f1) 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.45) !important;
+  cursor: pointer !important;
+  border: none !important;
+  transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease), filter 0.24s var(--ease) !important;
+  z-index: 10 !important;
+  margin: 2px 0 !important;
+}
+.sidebar-nesting-launcher:hover:not(.active) {
+  transform: scale(1.14) !important;
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.65) !important;
+  filter: brightness(1.12) !important;
+}
+.sidebar-nesting-launcher.active {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--gooey-active-icon) !important;
+}
+.sidebar-nesting-launcher.active svg {
+  fill: var(--gooey-active-icon) !important;
+  stroke: var(--gooey-active-icon) !important;
+}
+
+/* ═══ SECCIÓN DE UTILIDADES INFERIORES ═══ */
+.sidebar-utils-group {
+  margin-top: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  position: relative !important;
+}
+
+/* Badges pequeños */
+.pro-mini-badge {
+  position: absolute !important;
+  top: 1px !important;
+  right: 1px !important;
+  background: #10b981 !important;
+  color: #ffffff !important;
+  font-size: 8px !important;
+  font-weight: 800 !important;
+  padding: 1px 4px !important;
+  border-radius: 6px !important;
+  letter-spacing: 0.3px !important;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.4) !important;
+  pointer-events: none !important;
+  z-index: 12 !important;
+}
+.notif-badge-dot {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  width: 7px !important;
+  height: 7px !important;
+  background: #38bdf8 !important;
+  border-radius: 50% !important;
+  border: 1.5px solid var(--gooey-sidebar-bg) !important;
+  pointer-events: none !important;
+  z-index: 12 !important;
+}
+
+/* ═══ GLOBO / TOOLTIP FLYOUT ═══ */
+.sidebar-flyout-pill {
+  position: absolute !important;
+  left: calc(100% + 16px) !important;
+  top: 50% !important;
+  transform: translateY(-50%) translateX(-8px) scale(0.92) !important;
+  background: var(--gooey-sidebar-bg) !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  padding: 8px 18px !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12) !important;
+  white-space: nowrap !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+  transition: transform 0.22s var(--ease), opacity 0.18s ease, visibility 0.18s !important;
+  z-index: 1100 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.sidebar-flyout-pill::before {
+  content: '' !important;
+  position: absolute !important;
+  right: 100% !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  border: 6px solid transparent !important;
+  border-right-color: var(--gooey-sidebar-bg) !important;
+}
+
+.sidebar-nav-item:hover .sidebar-flyout-pill,
+.sidebar-top-box:hover .sidebar-flyout-pill,
+.sidebar-nesting-launcher:hover .sidebar-flyout-pill,
+.theme-flyout-trigger:hover .sidebar-flyout-pill {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+  transform: translateY(-50%) translateX(0) scale(1) !important;
+}
+
+/* Flyout del Selector de Temas */
+.sidebar-flyout-pill.flyout-themes-selector {
+  padding: 6px 12px 6px 16px !important;
+  gap: 12px !important;
+  background: var(--bg-surface) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-default) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+.sidebar-flyout-pill.flyout-themes-selector::before {
+  border-right-color: var(--border-default) !important;
+}
+.theme-options-strip {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
+.theme-chip-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  background: var(--bg-input) !important;
+  color: var(--text-muted) !important;
+  border: 1px solid var(--border-subtle) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 4px 10px !important;
+  border-radius: 9999px !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+.theme-chip-btn:hover {
+  color: var(--text-main) !important;
+  border-color: var(--border-default) !important;
+}
+.theme-chip-btn.active {
+  background: var(--sidebar-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--sidebar-accent) !important;
+}
