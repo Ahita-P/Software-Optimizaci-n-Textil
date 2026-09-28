@@ -155,8 +155,8 @@
 						Array.prototype.splice.apply(t[i], [0, t[i].length].concat(offsetpaths[0]));
 					}
 					
-					if(t[i].childNodes && t[i].childNodes.length > 0){
-						offsetTree(t[i].childNodes, -offset, offsetFunction);
+					if(t[i].children && t[i].children.length > 0){
+						offsetTree(t[i].children, -offset, offsetFunction);
 					}
 				}
 			}
@@ -241,6 +241,7 @@
 		}
 		
 		this.launchWorkers = function(tree, binPolygon, config, progressCallback, displayCallback){
+            var generation = this._generation || 0;
 			function shuffle(array) {
 			  var currentIndex = array.length, temporaryValue, randomIndex ;
 
@@ -335,13 +336,13 @@
 					searchEdges: config.exploreConcave,
 					useHoles: config.useHoles
 				},
-				evalPath: 'SVGnest-master/util/eval.js'
+				evalPath: '/SVGnest-master/util/eval.js'
 			});
 			
-			p.require('SVGnest-master/util/matrix.js');
-			p.require('SVGnest-master/util/geometryutil.js');
-			p.require('SVGnest-master/util/placementworker.js');
-			p.require('SVGnest-master/util/clipper.js');
+			p.require('/SVGnest-master/util/matrix.js');
+			p.require('/SVGnest-master/util/geometryutil.js');
+			p.require('/SVGnest-master/util/placementworker.js');
+			p.require('/SVGnest-master/util/clipper.js');
 			
 			var self = this;
 			var spawncount = 0;
@@ -440,16 +441,16 @@
 					}
 					
 					// generate nfps for children (holes of parts) if any exist
-					if(useHoles && A.childNodes && A.childNodes.length > 0){
+					if(useHoles && A.children && A.children.length > 0){
 						var Bbounds = GeometryUtil.getPolygonBounds(B);
 						
-						for(var i=0; i<A.childNodes.length; i++){
-							var Abounds = GeometryUtil.getPolygonBounds(A.childNodes[i]);
+						for(var i=0; i<A.children.length; i++){
+							var Abounds = GeometryUtil.getPolygonBounds(A.children[i]);
 
 							// no need to find nfp if B's bounding box is too big
 							if(Abounds.width > Bbounds.width && Abounds.height > Bbounds.height){
 							
-								var cnfp = GeometryUtil.noFitPolygon(A.childNodes[i],B,true,searchEdges);
+								var cnfp = GeometryUtil.noFitPolygon(A.children[i],B,true,searchEdges);
 								// ensure all interior NFPs have the same winding direction
 								if(cnfp && cnfp.length > 0){
 									for(var j=0; j<cnfp.length; j++){
@@ -531,6 +532,7 @@
 				
 				return {key: pair.key, value: nfp};
 			}).then(function(generatedNfp){
+                if ((self._generation || 0) !== generation) return;
 				if(generatedNfp){
 					for(var i=0; i<generatedNfp.length; i++){
 						var Nfp = generatedNfp[i];
@@ -549,17 +551,19 @@
 					env: {
 						self: worker
 					},
-					evalPath: 'SVGnest-master/util/eval.js'
+					evalPath: '/SVGnest-master/util/eval.js'
 				});
 				
-				p2.require('SVGnest-master/util/json.js');
-				p2.require('SVGnest-master/util/clipper.js');
-				p2.require('SVGnest-master/util/matrix.js');
-				p2.require('SVGnest-master/util/geometryutil.js');
-				p2.require('SVGnest-master/util/placementworker.js');				
+				p2.require('/SVGnest-master/util/json.js');
+				p2.require('/SVGnest-master/util/clipper.js');
+				p2.require('/SVGnest-master/util/matrix.js');
+				p2.require('/SVGnest-master/util/geometryutil.js');
+				p2.require('/SVGnest-master/util/placementworker.js');
 				
 				p2.map(worker.placePaths).then(function(placements){
+                    if ((self._generation || 0) !== generation) return;
 					if(!placements || placements.length == 0){
+                        self.working = false; displayCallback();
 						return;
 					}
 					
@@ -594,10 +598,12 @@
 					}
 					self.working = false;
 				}, function (err) {
-					console.log(err);
+					if ((self._generation || 0) !== generation) return;
+                    self.working = false; displayCallback(null,0,0,0,err);
 				});
 			}, function (err) {
-				console.log(err);
+				if ((self._generation || 0) !== generation) return;
+                self.working = false; displayCallback(null,0,0,0,err);
 			});
 		}
 		
@@ -616,6 +622,7 @@
 				// todo: warn user if poly could not be processed and is excluded from the nest
 				if(poly && poly.length > 2 && Math.abs(GeometryUtil.polygonArea(poly)) > config.curveTolerance*config.curveTolerance){
 					poly.source = i;
+                    poly.instance_id = paths[i].getAttribute && paths[i].getAttribute('data-instance-id');
 					var rotStr = null;
 					if (paths[i].getAttribute) rotStr = paths[i].getAttribute('data-rotations');
 					if (!rotStr && paths[i].querySelector) {
@@ -643,9 +650,9 @@
 					var p = list[i];
 					
 					var ischild = false;
-					if(config.useHoles){
+					if(config.useHoles || p.instance_id){
 						for(j=0; j<list.length; j++){
-							if(j==i){
+							if(j==i || (p.instance_id && p.instance_id !== list[j].instance_id)){
 								continue;
 							}
 							if(Math.abs(GeometryUtil.polygonArea(p)) < Math.abs(GeometryUtil.polygonArea(list[j])) && GeometryUtil.pointInPolygon(p[0], list[j]) === true){
@@ -832,6 +839,7 @@
 		}
 		
 		this.stop = function(){
+            this._generation = (this._generation || 0) + 1;
 			this.working = false;
 			if(workerTimer){
 				clearInterval(workerTimer);

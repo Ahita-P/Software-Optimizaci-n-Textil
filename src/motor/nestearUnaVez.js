@@ -88,6 +88,7 @@ NestingTextil.crearMotorNesting = function(opciones) {
    */
   function nestear(piezas, canvas, opcionesNesteo) {
     opcionesNesteo = opcionesNesteo || {};
+    if (opciones.signal && opciones.signal.aborted) { var e = new Error('Optimización cancelada.'); e.name = 'AbortError'; return Promise.reject(e); }
     var claveCache = opcionesNesteo.claveCache || null;
     if (claveCache && cache) {
       var cacheado = cache.obtener(claveCache);
@@ -108,8 +109,10 @@ NestingTextil.crearMotorNesting = function(opciones) {
         iteracionesMax: iterMax,
         spacing: opcionesNesteo.spacing !== undefined ? opcionesNesteo.spacing : configBase.spacing,
         rotations: rotCount,
-        useHoles: false,
-        exploreConcave: false,
+        signal: opciones.signal,
+        timeBudgetMs: opciones.timeBudgetMs,
+        useHoles: opcionesNesteo.useHoles ?? configBase.useHoles,
+        exploreConcave: opcionesNesteo.exploreConcave ?? configBase.exploreConcave,
         onProgreso: opcionesNesteo.onProgreso
       };
 

@@ -40,7 +40,7 @@ NestingTextil.expandirOrden = function(definicionesProductos, orden) {
   for (var i = 0; i < orden.length; i++) {
     var item = orden[i];
 
-    if (!item.producto || typeof item.cantidad !== 'number' || item.cantidad <= 0) {
+    if (!item.producto || !Number.isSafeInteger(item.cantidad) || item.cantidad <= 0) {
       throw new Error('Cada item de la orden debe tener {producto: string, cantidad: number > 0}');
     }
 
@@ -55,6 +55,8 @@ NestingTextil.expandirOrden = function(definicionesProductos, orden) {
 
     for (var j = 0; j < definicion.moldes.length; j++) {
       var molde = definicion.moldes[j];
+      if (!Number.isSafeInteger(molde.qty_per_unit) || molde.qty_per_unit < 1) throw new Error('Cantidad por prenda inválida: ' + molde.id);
+      if (!molde.svgPath && !(molde.poligono && molde.poligono.length >= 3)) throw new Error('Falta geometría de corte: ' + molde.id);
 
       resultado.push({
         molde_id: molde.id,

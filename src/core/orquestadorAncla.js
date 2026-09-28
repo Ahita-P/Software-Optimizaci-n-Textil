@@ -204,6 +204,7 @@ NestingTextil.calcularPlantillasAncla = function(params) {
         }
 
         function registrarPlantillaEstandar(layoutResult) {
+          if (!layoutResult || !layoutResult.fitsCompletely) throw new Error('La plantilla estándar no contiene todos los moldes requeridos.');
           plantillas.push({
             template_id: 'Plantilla_Estandar_' + productoId + '_' + capacidadC + 'sets',
             tipo: 'estándar',
@@ -257,6 +258,7 @@ NestingTextil.calcularPlantillasAncla = function(params) {
 
           motor.nestear(piezasResidualFinal, canvas, { claveCache: claveResidual, iteracionesMax: iteracionesMotor })
             .then(function(resResidual) {
+              if (!resResidual.fitsCompletely) throw new Error('La plantilla residual no contiene todas las prendas pendientes. Amplía el lienzo o las iteraciones.');
               // R15: Desempaquetar Super-Moldes y calcular métricas
               resResidual = aplicarDesempaquetadoR15(resResidual, r15Residual.superMoldesMap);
               if (r15Residual.metricas) resResidual.metricas_r15_pre = r15Residual.metricas;
@@ -370,12 +372,10 @@ NestingTextil.calcularPlantillasAncla = function(params) {
           onLog('📦 El pedido de ' + cantidadTotal + ' prendas no cupo en 1 solo lienzo. Buscando capacidad óptima por lienzo...');
           ejecutarBusquedaMultiLienzo();
         })
-        .catch(function() {
-          ejecutarBusquedaMultiLienzo();
-        });
+        .catch(reject);
     } else {
       // El pedido es masivo (ej: 100 polos = 400 piezas): Se salta el Paso 0 en 0 ms
-      onLog('📐 El pedido de ' + cantidadTotal + ' prendas excede la capacidad de 1 lienzo (Área pedido: ' + Math.round(areaTotalPedido) + ' px² vs Lienzo: ' + areaLienzo + ' px²).');
+      onLog('📐 El pedido de ' + cantidadTotal + ' prendas excede la capacidad de 1 lienzo (Área pedido: ' + Math.round(areaTotalPedido) + ' mm² vs Lienzo: ' + areaLienzo + ' mm²).');
       onLog('🔍 Paso 1: Buscando capacidad máxima por lienzo...');
       ejecutarBusquedaMultiLienzo();
     }

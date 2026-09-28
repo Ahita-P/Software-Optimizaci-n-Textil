@@ -15,8 +15,8 @@
 
   function normalizarMolde(m) {
     if (!m) return null;
-    var ancho_cm = Number(m.ancho_cm || m.width_cm || 40);
-    var alto_cm = Number(m.alto_cm || m.height_cm || 50);
+    var ancho_cm = Number(m.ancho_cm ?? m.width_cm ?? (m.ancho_mm / 10));
+    var alto_cm = Number(m.alto_cm ?? m.height_cm ?? (m.alto_mm / 10));
     var ancho_mm = Number(m.ancho_mm) || Math.round(ancho_cm * 10 * 100) / 100;
     var alto_mm = Number(m.alto_mm) || Math.round(alto_cm * 10 * 100) / 100;
 
@@ -38,7 +38,7 @@
       id: m.id,
       nombre: m.nombre || m.name || 'Molde',
       archivo_origen: m.archivo_origen || m.file || (m.id + '.svg'),
-      qty_per_unit: Number(m.qty_per_unit || m.qty || 1),
+      qty_per_unit: Number(m.qty_per_unit ?? m.qty ?? 1),
       fabric_id: m.fabric_id || 'principal',
       rotaciones_permitidas: Array.isArray(m.rotaciones_permitidas) ? m.rotaciones_permitidas : (Array.isArray(m.rotaciones) ? m.rotaciones : [0, 180]),
       permitir_espejo: Boolean(m.permitir_espejo),

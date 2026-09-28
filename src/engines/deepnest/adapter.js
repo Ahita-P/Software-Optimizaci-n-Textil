@@ -77,18 +77,23 @@
         spacing: options.spacing !== undefined ? options.spacing : 2,
         useHoles: options.useHoles !== undefined ? !!options.useHoles : false,
         exploreConcave: options.exploreConcave !== undefined ? !!options.exploreConcave : false,
+        signal: options.signal,
+        timeBudgetMs: options.timeBudgetMs,
         onProgreso: options.onProgreso
       });
 
       return {
         placements: res.placements || [],
         fitsCompletely: !!res.fitsCompletely,
+        desperdicio_pct: res.waste_percent,
+        area_piezas_mm2: res.area_piezas_mm2,
+        spacing_mm: res.spacing_mm,
         waste_percent: typeof res.waste_percent === 'number' ? res.waste_percent : 50,
         unplaced: res.unplaced || [],
         porcentaje_uso: res.porcentaje_uso || 0,
         piezas_colocadas: res.piezas_colocadas || 0,
         total_piezas: res.total_piezas || 0,
-        lienzos_usados: res.lienzos_usados || 1,
+        lienzos_usados: res.lienzos_usados ?? 0,
         no_colocadas: res.no_colocadas || 0,
         colocaciones: res.colocaciones || [],
         svg_element: res.svg_element || null
@@ -100,13 +105,13 @@
 
   var DeepnestAdapter = {
     engineId: 'deepnest',
-    name: 'Deepnest (Minkowski / C++ Engine)',
+    name: 'Deepnest (adaptador SVGnest en navegador)',
     metadata: {
       relative_speed: 'slow',
       supports_holes: true,
       supports_concave: true,
       ideal_for: 'Moldes complejos con curvas cerradas, escotes y optimización de alta densidad aprovechando aberturas internas.',
-      warnings: 'Mayor tiempo de cálculo por lienzo (Minkowski C++).'
+      warnings: 'En este entorno utiliza el motor JavaScript SVGnest; no ejecuta C++ ni WASM.'
     },
     nestOnce: nestOnce
   };

@@ -1196,18 +1196,30 @@
 
     .molde-cad-preview {
       width: 100%;
-      height: 130px;
-      background: var(--bg-input);
+      height: 200px;
+      background: radial-gradient(circle at center, rgba(56, 189, 248, 0.04) 0%, rgba(10, 17, 32, 0.6) 100%), var(--bg-input);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      padding: 12px;
       position: relative;
       overflow: hidden;
     }
-    .molde-cad-preview svg { max-width: 100%; max-height: 100%; }
+    .molde-cad-preview .molde-svg-element,
+    .molde-cad-preview svg {
+      width: 100%;
+      height: 100%;
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+      transition: transform 0.22s var(--ease);
+    }
+    .molde-cad-preview:hover .molde-svg-element,
+    .molde-cad-preview:hover svg {
+      transform: scale(1.05);
+    }
 
     .molde-qty-badge {
       position: absolute;
@@ -1381,25 +1393,27 @@
 
     .file-preview-mini {
       width: 100%;
+      height: 140px;
       max-height: 140px;
-      background: #ffffff;
-      border-radius: var(--radius-sm);
+      background: radial-gradient(circle at center, rgba(56, 189, 248, 0.04) 0%, rgba(10, 17, 32, 0.6) 100%), var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 10px;
       overflow: hidden;
     }
-    .file-preview-mini svg { max-width: 100%; max-height: 120px; }
+    .file-preview-mini svg { width: 100%; height: 100%; max-width: 100%; max-height: 120px; object-fit: contain; }
 
     @media (max-width: 1180px) {
       .topbar { padding: 12px 18px; gap: 10px; }
-      .btn-primary-gradient span,
-      .btn-action-outline span {
+      .topbar .btn-primary-gradient span,
+      .topbar .btn-action-outline span {
         display: none;
       }
-      .btn-primary-gradient,
-      .btn-action-outline {
+      .topbar .btn-primary-gradient,
+      .topbar .btn-action-outline {
         padding: 8px 10px;
       }
       .topbar-brand-badge {
@@ -1598,7 +1612,13 @@
         <main class="main-viewport products-viewport" id="productsMain">
           <header class="products-heading">
             <div><span class="products-eyebrow">BIBLIOTECA DE PRENDAS</span><h1>Tu colección, pieza a pieza.</h1><p>Organiza tus modelos, sus tallas y los moldes que les dan forma.</p></div>
-            <button class="btn-primary-gradient" type="button" id="btnCrearNuevoProductoTop"><span aria-hidden="true">＋</span> Nueva prenda</button>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+              <button class="btn-action-outline" type="button" id="btnSincronizarMoldesFolder" title="Escanear e importar moldes desde la carpeta física Moldes/" style="display: inline-flex !important; align-items: center; gap: 6px; border-color: rgba(56, 189, 248, 0.45); color: var(--text-main);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span style="display: inline !important;">Sincronizar carpeta Moldes</span>
+              </button>
+              <button class="btn-primary-gradient" type="button" id="btnCrearNuevoProductoTop"><span aria-hidden="true">＋</span> Nueva prenda</button>
+            </div>
           </header>
           <section class="catalog-kpi-bar" aria-label="Resumen del catálogo">
             <div class="kpi-mini-card"><span class="kpi-val" id="statTotalProducts">—</span><span class="kpi-label">Prendas en tu colección</span></div>
@@ -1900,6 +1920,11 @@
   <!-- ═══════════════════════════════════════════════════════════════
        CAPA DE DATOS DESACOPLADA Y CONTROLADOR DE INTERFAZ
        ═══════════════════════════════════════════════════════════════ -->
+  <script src="src/datos/catalogoMoldes.js"></script>
+  <script src="src/datos/gestor/conversorUnidadesSvg.js"></script>
+  <script src="src/datos/gestor/almacenMoldesEditados.js"></script>
+  <script src="src/datos/gestorProductos.js"></script>
+  <script src="src/utils/svgGeometryNormalizer.js"></script>
   <script src="src/services/db.js" type="module"></script>
   <script src="src/scripts/product-catalog.js"></script>
   <script>
@@ -2021,9 +2046,35 @@
           card.dataset.productId = product.id;
           const moldesCount = patternCount(product);
           const sizes = product.sizes || [];
+
+          // Find first mold for the card preview like in nesting
+          let firstMolde = null;
+          if (product.moldesPorTalla) {
+            for (const t of Object.keys(product.moldesPorTalla)) {
+              if (product.moldesPorTalla[t] && product.moldesPorTalla[t].length > 0) {
+                firstMolde = product.moldesPorTalla[t][0];
+                if (t === 'T-M' || t === 'M') break; // Prefer talla M if available
+              }
+            }
+          }
+
+          let svgPreviewHtml = '';
+          if (firstMolde && firstMolde.svgPath) {
+            const vb = firstMolde.svgViewBox || '0 0 500 500';
+            svgPreviewHtml = `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;">
+              <path d="${firstMolde.svgPath}" fill="rgba(56, 189, 248, 0.12)" stroke="var(--accent-cyan)" stroke-width="2.2"/>
+            </svg>`;
+          } else {
+            svgPreviewHtml = safeSvg(product.garmentSvg);
+          }
+
           card.innerHTML = `
             <button class="product-open-details" type="button" aria-label="Abrir ficha de ${escapeHtml(product.name)}">
-              <span class="product-vector-box"><span class="product-category-tag">${escapeHtml(product.category)}</span>${safeSvg(product.garmentSvg)}<span class="product-art-arrow" aria-hidden="true">↗</span></span>
+              <span class="product-vector-box" style="padding: 10px; display: flex; align-items: center; justify-content: center;">
+                <span class="product-category-tag" style="position: absolute; top: 12px; left: 12px; z-index: 2;">${escapeHtml(product.category)}</span>
+                ${svgPreviewHtml}
+                <span class="product-art-arrow" aria-hidden="true" style="position: absolute; bottom: 12px; right: 12px; z-index: 2;">↗</span>
+              </span>
               <span class="product-info-sku">${escapeHtml(product.sku)}</span>
               <span class="product-info-title">${escapeHtml(product.name)}</span>
               <span class="product-card-meta">${sizes.length} ${sizes.length === 1 ? 'talla' : 'tallas'}<span aria-hidden="true">·</span>${moldesCount} ${moldesCount === 1 ? 'molde' : 'moldes'}</span>
@@ -2035,15 +2086,58 @@
           card.querySelector('.product-edit-button').addEventListener('click', () => openProductFormModal(product.id));
           gridContainer.append(card);
         });
+
+        // Centrado geométrico óptimo de los SVGs del catálogo
+        requestAnimationFrame(function() {
+          var svgCards = gridContainer.querySelectorAll('.product-vector-box');
+          svgCards.forEach(function(cardBox) {
+            var svgElem = cardBox.querySelector('svg');
+            var pathElem = svgElem ? svgElem.querySelector('path') : null;
+            if (pathElem) {
+              try {
+                var bbox = pathElem.getBBox();
+                if (bbox && bbox.width > 0 && bbox.height > 0) {
+                  var padX = Math.max(bbox.width * 0.12, 12);
+                  var padY = Math.max(bbox.height * 0.12, 12);
+                  svgElem.setAttribute('viewBox',
+                    (bbox.x - padX).toFixed(2) + ' ' +
+                    (bbox.y - padY).toFixed(2) + ' ' +
+                    (bbox.width + padX * 2).toFixed(2) + ' ' +
+                    (bbox.height + padY * 2).toFixed(2)
+                  );
+                }
+              } catch(e) {}
+            }
+          });
+        });
+
         if (!filteredProducts.length) {
           const empty = document.createElement('div');
           empty.className = 'catalog-empty';
-          empty.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="6"/><path d="M16 20h16m-16 8h10"/></svg><h3>' + (allProducts.length ? 'No encontramos prendas aquí' : 'Tu primera prenda empieza aquí') + '</h3><p>' + (allProducts.length ? 'Prueba otra búsqueda o cambia los filtros de la colección.' : 'Crea un modelo y añade las tallas y piezas con las que vas a trabajar.') + '</p>';
+          empty.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="6"/><path d="M16 20h16m-16 8h10"/></svg><h3>' + (allProducts.length ? 'No encontramos prendas aquí' : 'Tu primera prenda empieza aquí') + '</h3><p>' + (allProducts.length ? 'Prueba otra búsqueda o cambia los filtros de la colección.' : 'Crea un modelo manualmente o sincroniza automáticamente tus prendas y moldes desde la carpeta física Moldes/.') + '</p>';
+          const btnGroup = document.createElement('div');
+          btnGroup.style.cssText = 'display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 14px;';
           const action = document.createElement('button');
           action.className = 'btn-action-outline';
-          action.textContent = allProducts.length ? 'Limpiar filtros' : 'Crear mi primera prenda';
+          action.textContent = allProducts.length ? 'Limpiar filtros' : '＋ Crear mi primera prenda';
           action.addEventListener('click', () => allProducts.length ? clearFilters() : openProductFormModal(null));
-          empty.append(action);
+          btnGroup.append(action);
+
+          if (!allProducts.length) {
+            const syncBtn = document.createElement('button');
+            syncBtn.className = 'btn-primary-gradient';
+            syncBtn.style.cssText = 'display: inline-flex; align-items: center; gap: 6px; cursor: pointer;';
+            syncBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Sincronizar carpeta Moldes</span>';
+            syncBtn.addEventListener('click', () => {
+              if (typeof sincronizarMoldesFolder === 'function') {
+                sincronizarMoldesFolder();
+              } else if (document.getElementById('btnSincronizarMoldesFolder')) {
+                document.getElementById('btnSincronizarMoldesFolder').click();
+              }
+            });
+            btnGroup.append(syncBtn);
+          }
+          empty.append(btnGroup);
           gridContainer.append(empty);
         } else if (!currentFilter.search && statusFilter.value === 'all' && currentFilter.category === 'all') {
           const addCard = document.createElement('button');
@@ -2120,9 +2214,8 @@
         modalTechPrioText.style.color = product.priority === 2 ? 'var(--accent-amber)' : 'var(--accent-emerald)';
 
         renderSizePills(product.sizes);
-        await renderMoldesGrid();
-
         modalDetail.classList.add('open');
+        await renderMoldesGrid();
       }
 
       function renderSizePills(sizes) {
@@ -2145,9 +2238,99 @@
         });
       }
 
+      function calcViewBoxFromPath(pathD) {
+        if (!pathD) return '0 0 500 500';
+        var nums = pathD.match(/[-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?/g);
+        if (!nums || nums.length < 4) return '0 0 500 500';
+        var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (var i = 0; i < nums.length - 1; i += 2) {
+          var x = parseFloat(nums[i]);
+          var y = parseFloat(nums[i + 1]);
+          if (!isNaN(x) && !isNaN(y)) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+        var w = maxX - minX;
+        var h = maxY - minY;
+        return (minX - 10) + ' ' + (minY - 10) + ' ' + (w + 20) + ' ' + (h + 20);
+      }
+
+      function autoCentrarSvgEnContenedor(contenedor) {
+        // Enfoque unificado con Nesting: no se altera el viewBox con getBBox() local,
+        // ya que calcViewBoxFromPath() y preserveAspectRatio="xMidYMid meet" garantizan
+        // el encuadre matemático exacto sin desescalado ni distorsión.
+      }
+
       async function renderMoldesGrid() {
         if (!currentActiveProductId || !currentActiveSizeKey) return;
+        var prod = await DoliOpDB.getProductById(currentActiveProductId);
         var moldes = await DoliOpDB.getPatternsBySize(currentActiveProductId, currentActiveSizeKey);
+
+        // Fallback al catálogo textil pre-indexado idéntico al motor de Nesting si la talla no tiene moldes en DoliOpDB
+        if (moldes.length === 0 && typeof NestingTextil !== 'undefined' && NestingTextil.catalogoCarpetas && prod) {
+          var cProd = NestingTextil.catalogoCarpetas[prod.name] || NestingTextil.catalogoCarpetas[prod.id];
+          if (!cProd) {
+            var pUpper = (prod.name || '').trim().toUpperCase();
+            for (var k in NestingTextil.catalogoCarpetas) {
+              if (k.toUpperCase() === pUpper) {
+                cProd = NestingTextil.catalogoCarpetas[k];
+                break;
+              }
+            }
+          }
+          if (cProd && cProd.tallas && cProd.tallas[currentActiveSizeKey] && cProd.tallas[currentActiveSizeKey].moldes) {
+            moldes = cProd.tallas[currentActiveSizeKey].moldes.map(function(m) {
+              return {
+                id: m.id,
+                name: m.nombre || m.name,
+                nombre: m.nombre || m.name,
+                file: m.archivo_origen || m.file,
+                archivo_origen: m.archivo_origen || m.file,
+                qty: m.qty_per_unit || m.qty || 1,
+                qty_per_unit: m.qty_per_unit || m.qty || 1,
+                width_cm: m.ancho_cm,
+                height_cm: m.alto_cm,
+                ancho_cm: m.ancho_cm,
+                alto_cm: m.alto_cm,
+                color: m.color || '#38bdf8',
+                rotaciones: m.rotaciones_permitidas || [0, 180],
+                rotaciones_permitidas: m.rotaciones_permitidas || [0, 180],
+                svgPath: m.svgPath,
+                svgViewBox: m.svgViewBox,
+                svgShape: `<svg viewBox="${m.svgViewBox || '0 0 500 500'}" preserveAspectRatio="xMidYMid meet" fill="none"><path d="${m.svgPath}" fill="rgba(56,189,248,0.12)" stroke="${m.color || '#38bdf8'}" stroke-width="2.4"/></svg>`
+              };
+            });
+          }
+        } else if (typeof NestingTextil !== 'undefined' && NestingTextil.catalogoCarpetas && prod) {
+          // Enriquecer moldes existentes con datos vectoriales calibrados si están disponibles
+          var cProdEnr = NestingTextil.catalogoCarpetas[prod.name] || NestingTextil.catalogoCarpetas[prod.id];
+          if (!cProdEnr) {
+            var pUpperEnr = (prod.name || '').trim().toUpperCase();
+            for (var kEnr in NestingTextil.catalogoCarpetas) {
+              if (kEnr.toUpperCase() === pUpperEnr) { cProdEnr = NestingTextil.catalogoCarpetas[kEnr]; break; }
+            }
+          }
+          if (cProdEnr && cProdEnr.tallas && cProdEnr.tallas[currentActiveSizeKey] && cProdEnr.tallas[currentActiveSizeKey].moldes) {
+            var catMoldes = cProdEnr.tallas[currentActiveSizeKey].moldes;
+            moldes.forEach(function(m) {
+              var mPre = catMoldes.find(function(cm) {
+                return (cm.nombre && m.name && cm.nombre.toLowerCase() === m.name.toLowerCase()) ||
+                       (cm.archivo_origen && m.file && (cm.archivo_origen.indexOf(m.file) !== -1 || m.file.indexOf(cm.archivo_origen) !== -1));
+              });
+              if (mPre) {
+                if (!m.svgPath || m.svgPath.length < 10) m.svgPath = mPre.svgPath;
+                if (!m.svgViewBox) m.svgViewBox = mPre.svgViewBox;
+                if (!m.width_cm || m.width_cm === 40) m.width_cm = mPre.ancho_cm;
+                if (!m.height_cm || m.height_cm === 50) m.height_cm = mPre.alto_cm;
+                m.ancho_cm = m.width_cm;
+                m.alto_cm = m.height_cm;
+              }
+            });
+          }
+        }
         
         modalMoldesHeaderTitle.textContent = 'Moldes · ' + currentActiveSizeKey + ' · ' + moldes.length + (moldes.length === 1 ? ' pieza' : ' piezas');
         modalMoldesGrid.innerHTML = '';
@@ -2165,25 +2348,60 @@
           var card = document.createElement('div');
           card.className = 'molde-pattern-card';
 
+          var pathD = molde.svgPath || '';
+          var vb = molde.svgViewBox || '';
+
+          if (!pathD && molde.svgShape) {
+            var mD = molde.svgShape.match(/\bd\s*=\s*["']([^"']+)["']/i);
+            if (mD) pathD = mD[1];
+          }
+          if (!vb && molde.svgShape) {
+            var mVb = molde.svgShape.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
+            if (mVb) vb = mVb[1];
+          }
+          if ((!vb || vb.indexOf('NaN') !== -1) && pathD) {
+            vb = calcViewBoxFromPath(pathD);
+          }
+          if (!vb || vb.indexOf('NaN') !== -1) {
+            vb = '0 0 500 500';
+          }
+
+          var previewHtml = '';
+          if (pathD) {
+            previewHtml = `
+              <svg class="molde-svg-element" viewBox="${vb}" preserveAspectRatio="xMidYMid meet">
+                <path d="${pathD}" fill="rgba(56, 189, 248, 0.12)" stroke="${molde.color || '#38bdf8'}" stroke-width="2.4"/>
+              </svg>
+            `;
+          } else if (molde.svgShape) {
+            previewHtml = safeSvg(molde.svgShape);
+          } else {
+            previewHtml = `<div style="color:var(--text-dim);font-size:11px;">Sin vista previa</div>`;
+          }
+
+          var wCm = molde.width_cm || molde.ancho_cm || 40;
+          var hCm = molde.height_cm || molde.alto_cm || 50;
+          var rots = molde.rotaciones || molde.rotaciones_permitidas || [0, 180];
+
           card.innerHTML = `
             <div class="molde-cad-preview">
-              <span class="molde-qty-badge">×${molde.qty || 1} pz</span>
-              ${safeSvg(molde.svgShape)}
+              <span class="molde-qty-badge">×${molde.qty || molde.qty_per_unit || 1} pz</span>
+              ${previewHtml}
             </div>
 
             <div>
-              <div class="molde-name">${escapeHtml(molde.name)}</div>
-              <div class="molde-filename">${escapeHtml(molde.file)}</div>
+              <div class="molde-name">${escapeHtml(molde.name || molde.nombre || 'Molde')}</div>
+              <div class="molde-filename">${escapeHtml(molde.file || molde.archivo_origen || '')}</div>
             </div>
 
             <div class="molde-specs-grid">
               <div>
                 <div class="molde-spec-lbl">Dimensiones</div>
-                <div class="molde-spec-data">${escapeHtml(molde.width_cm)} × ${escapeHtml(molde.height_cm)} cm</div>
+                <div class="molde-spec-data">${escapeHtml(wCm)} × ${escapeHtml(hCm)} cm</div>
               </div>
               <div>
                 <div class="molde-spec-lbl">Rotaciones</div>
-                <div class="molde-spec-data">[${(molde.rotaciones || [0, 180]).join('°, ')}°]</div>
+                <div class="molde-spec-data">[${rots.join('°, ')}°]</div>
               </div>
             </div>
 
@@ -2215,6 +2433,31 @@
 
           modalMoldesGrid.appendChild(card);
         });
+
+        // Centrado geométrico óptimo de los SVGs
+        requestAnimationFrame(function() {
+          var svgCards = modalMoldesGrid.querySelectorAll('.molde-cad-preview');
+          svgCards.forEach(function(cardBox) {
+            var svgElem = cardBox.querySelector('svg');
+            var pathElem = svgElem ? svgElem.querySelector('path') : null;
+            if (pathElem) {
+              try {
+                var bbox = pathElem.getBBox();
+                if (bbox && bbox.width > 0 && bbox.height > 0) {
+                  var padX = Math.max(bbox.width * 0.12, 12);
+                  var padY = Math.max(bbox.height * 0.12, 12);
+                  svgElem.setAttribute('viewBox',
+                    (bbox.x - padX).toFixed(2) + ' ' +
+                    (bbox.y - padY).toFixed(2) + ' ' +
+                    (bbox.width + padX * 2).toFixed(2) + ' ' +
+                    (bbox.height + padY * 2).toFixed(2)
+                  );
+                }
+              } catch(e) {}
+            }
+          });
+        });
+
       }
 
       function closeProductDetailModal() {
@@ -2424,7 +2667,32 @@
           var rotStr = (moldeData.rotaciones || [0, 180]).join(',');
           editorMoldeRotaciones.value = rotStr;
           currentParsedSvgShape = moldeData.svgShape;
-          editorSvgPreviewBox.innerHTML = safeSvg(moldeData.svgShape);
+
+          var edPath = moldeData.svgPath || '';
+          var edVb = moldeData.svgViewBox || '';
+          if (!edPath && moldeData.svgShape) {
+            var mD = moldeData.svgShape.match(/\bd\s*=\s*["']([^"']+)["']/i);
+            if (mD) edPath = mD[1];
+          }
+          if (!edVb && moldeData.svgShape) {
+            var mVb = moldeData.svgShape.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
+            if (mVb) edVb = mVb[1];
+          }
+          if ((!edVb || edVb.indexOf('NaN') !== -1) && edPath) {
+            edVb = calcViewBoxFromPath(edPath);
+          }
+          if (!edVb || edVb.indexOf('NaN') !== -1) {
+            edVb = '0 0 500 500';
+          }
+          if (edPath) {
+            editorSvgPreviewBox.innerHTML = `
+              <svg class="molde-svg-element" viewBox="${edVb}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;max-width:90%;max-height:90%;">
+                <path d="${edPath}" fill="rgba(56, 189, 248, 0.12)" stroke="${moldeData.color || '#38bdf8'}" stroke-width="2.4"/>
+              </svg>
+            `;
+          } else {
+            editorSvgPreviewBox.innerHTML = safeSvg(moldeData.svgShape);
+          }
           activeRatioOriginal = (parseFloat(moldeData.height_cm) || 50) / (parseFloat(moldeData.width_cm) || 40);
         } else {
           formMoldeTitle.textContent = 'Agregar Molde SVG a ' + currentActiveSizeKey;
@@ -2448,9 +2716,59 @@
         }
 
         modalMoldeEditor.classList.add('open');
+
+        // Centrado geométrico óptimo del SVG en el editor
+        requestAnimationFrame(function() {
+          var svgElem = editorSvgPreviewBox.querySelector('svg');
+          var pathElem = svgElem ? svgElem.querySelector('path') : null;
+          if (pathElem) {
+            try {
+              var bbox = pathElem.getBBox();
+              if (bbox && bbox.width > 0 && bbox.height > 0) {
+                var padX = Math.max(bbox.width * 0.12, 12);
+                var padY = Math.max(bbox.height * 0.12, 12);
+                svgElem.setAttribute('viewBox',
+                  (bbox.x - padX).toFixed(2) + ' ' +
+                  (bbox.y - padY).toFixed(2) + ' ' +
+                  (bbox.width + padX * 2).toFixed(2) + ' ' +
+                  (bbox.height + padY * 2).toFixed(2)
+                );
+              }
+            } catch(e) {}
+          }
+        });
       }
 
       function parseSvgIntoEditor(svgString) {
+        if (!svgString) return;
+
+        var norm = (window.DoliOpSvgNormalizer && window.DoliOpSvgNormalizer.normalizarSvgTextil)
+          ? window.DoliOpSvgNormalizer.normalizarSvgTextil(svgString, { color: editorMoldeColor ? editorMoldeColor.value : '#38bdf8' })
+          : null;
+
+        var edPath = (norm && norm.svgPath) ? norm.svgPath : '';
+        if (!edPath) {
+          var mD = svgString.match(/\bd\s*=\s*["']([^"']+)["']/i);
+          if (mD) edPath = mD[1];
+        }
+        var edVb = (norm && norm.svgViewBox) ? norm.svgViewBox : '';
+        if (!edVb && edPath) {
+          edVb = calcViewBoxFromPath(edPath);
+        }
+
+        if (norm && norm.svgShape) {
+          editorMoldeAncho.value = norm.widthCm;
+          editorMoldeAlto.value = norm.heightCm;
+          activeRatioOriginal = norm.heightCm / (norm.widthCm || 1);
+          currentParsedSvgShape = norm.svgShape;
+          editorSvgPreviewBox.innerHTML = edPath ? `
+            <svg class="molde-svg-element" viewBox="${edVb || '0 0 500 500'}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;max-width:90%;max-height:90%;">
+              <path d="${edPath}" fill="rgba(56, 189, 248, 0.12)" stroke="${editorMoldeColor ? editorMoldeColor.value : '#38bdf8'}" stroke-width="2.4"/>
+            </svg>
+          ` : safeSvg(currentParsedSvgShape);
+          return;
+        }
+
         var parser = new DOMParser();
         var doc = parser.parseFromString(safeSvg(svgString), 'image/svg+xml');
         var svgEl = doc.querySelector('svg');
@@ -2566,6 +2884,17 @@
             return;
           }
           var rotaciones = editorMoldeRotaciones.value.split(',').map(n => parseInt(n));
+          var edSavePath = '';
+          var edSaveVb = '';
+          if (currentParsedSvgShape) {
+            var mD = currentParsedSvgShape.match(/\bd\s*=\s*["']([^"']+)["']/i);
+            if (mD) edSavePath = mD[1];
+            var mVb = currentParsedSvgShape.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
+            if (mVb) edSaveVb = mVb[1];
+          }
+          if (!edSaveVb && edSavePath) {
+            edSaveVb = calcViewBoxFromPath(edSavePath);
+          }
           var payload = {
             name: nombre,
             qty: parseInt(editorMoldeQty.value) || 1,
@@ -2573,8 +2902,64 @@
             height_cm: parseFloat(editorMoldeAlto.value) || 50.0,
             rotaciones: rotaciones,
             color: editorMoldeColor.value,
-            svgShape: currentParsedSvgShape
+            svgShape: currentParsedSvgShape,
+            svgPath: edSavePath,
+            svgViewBox: edSaveVb
           };
+
+          // --- FIX: Escalar físicamente el path a Milímetros usando getBBox() ---
+          var svgElPreview = editorSvgPreviewBox.querySelector('svg');
+          var pathElPreview = svgElPreview ? svgElPreview.querySelector('path') : null;
+          
+          if (pathElPreview && edSavePath && window.NestingTextil && window.NestingTextil.aplicarEscalaPath) {
+             var bboxNative = null;
+             try { bboxNative = pathElPreview.getBBox(); } catch(e) {}
+             
+             if (bboxNative && bboxNative.width > 0 && bboxNative.height > 0) {
+                 var reqAnchoMm = payload.width_cm * 10;
+                 var escalaFix = reqAnchoMm / bboxNative.width;
+                 
+                 // Solo si la diferencia de escala es significativa
+                 if (Math.abs(escalaFix - 1) > 0.001) {
+                     var nuevoPathStr = window.NestingTextil.aplicarEscalaPath(edSavePath, escalaFix, escalaFix);
+                     var nuevoVb = '0 0 ' + (bboxNative.width * escalaFix).toFixed(2) + ' ' + (bboxNative.height * escalaFix).toFixed(2);
+                     
+                     payload.svgPath = nuevoPathStr;
+                     payload.svgViewBox = nuevoVb;
+                     
+                     // Actualizar svgShape para el DOM
+                     var svgRe = /<svg[^>]*>/i;
+                     var matchSvg = currentParsedSvgShape.match(svgRe);
+                     if (matchSvg) {
+                         var openTag = matchSvg[0].replace(/viewBox=["'][^"']+["']/i, 'viewBox="' + nuevoVb + '"');
+                         if (openTag.indexOf('viewBox') === -1) {
+                             openTag = openTag.replace('<svg', '<svg viewBox="' + nuevoVb + '"');
+                         }
+                         payload.svgShape = openTag + '\n  <path d="' + nuevoPathStr + '" fill="rgba(56, 189, 248, 0.12)" stroke="' + payload.color + '" stroke-width="2"/>\n</svg>';
+                     }
+                 }
+             }
+          }
+          // ----------------------------------------------------------------------
+
+          // Guardar archivo SVG físico en disco si corre en Tauri Desktop
+          if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function') {
+            try {
+              var prodObj = await DoliOpDB.getProductById(currentActiveProductId);
+              var prendaNom = prodObj ? prodObj.name : 'Prenda';
+              var fileName = nombre.replace(/[^a-zA-Z0-9_-]/g, '_') + '.svg';
+              var rutaRel = await window.__TAURI__.core.invoke('cmd_guardar_molde_svg', {
+                prenda: prendaNom,
+                talla: currentActiveSizeKey,
+                filename: fileName,
+                svgContent: currentParsedSvgShape
+              });
+              payload.rutaSvg = rutaRel;
+              payload.file = rutaRel;
+            } catch (err) {
+              console.warn('Advertencia guardando en disco:', err);
+            }
+          }
 
           if (editingMoldeId) {
             await DoliOpDB.updatePattern(currentActiveProductId, currentActiveSizeKey, editingMoldeId, payload);
@@ -2586,6 +2971,233 @@
           await renderMoldesGrid();
           renderCatalog();
         });
+      }
+
+      // Sincronizar masivamente desde la carpeta Moldes/
+      async function sincronizarMoldesFolder() {
+        var btn = document.getElementById('btnSincronizarMoldesFolder');
+        var originalHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Sincronizando…';
+        }
+
+        try {
+          var productosEscaneados = [];
+          var tauriInvoke = null;
+          if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function') {
+            tauriInvoke = window.__TAURI__.core.invoke;
+          } else if (window.__TAURI__ && typeof window.__TAURI__.invoke === 'function') {
+            tauriInvoke = window.__TAURI__.invoke;
+          }
+
+          if (tauriInvoke) {
+            try {
+              productosEscaneados = await tauriInvoke('cmd_escanear_carpeta_moldes', { rutaOrigen: null });
+            } catch (invErr) {
+              try {
+                productosEscaneados = await tauriInvoke('cmd_escanear_carpeta_moldes');
+              } catch (invErr2) {
+                console.error('Error invoking cmd_escanear_carpeta_moldes:', invErr2);
+                throw invErr2;
+              }
+            }
+          } else if (typeof NestingTextil !== 'undefined' && NestingTextil.catalogoCarpetas) {
+            var cc = NestingTextil.catalogoCarpetas;
+            for (var pKey in cc) {
+              var cProd = cc[pKey];
+              var tArr = [];
+              for (var tKey in cProd.tallas) {
+                var mList = cProd.tallas[tKey].moldes || [];
+                tArr.push({
+                  talla: tKey,
+                  piezas: mList.map(m => ({
+                    nombre: m.nombre,
+                    filename: m.archivo_origen ? m.archivo_origen.split('/').pop() : (m.nombre + '.svg'),
+                    ruta_relativa: m.archivo_origen || '',
+                    svg_content: `<svg viewBox="${m.svgViewBox || '0 0 100 100'}" fill="none"><path d="${m.svgPath}" fill="rgba(56,189,248,0.12)" stroke="${m.color || '#38bdf8'}" stroke-width="2"/></svg>`
+                  }))
+                });
+              }
+              productosEscaneados.push({ nombre: cProd.nombre || pKey, tallas: tArr });
+            }
+          }
+
+          if (!productosEscaneados || productosEscaneados.length === 0) {
+            var dirInfo = '';
+            if (tauriInvoke) {
+              try { dirInfo = ' (' + await tauriInvoke('cmd_get_moldes_base_dir') + ')'; } catch(e) {}
+            }
+            alert('No se encontraron colecciones en la carpeta de moldes' + dirInfo + '.');
+            return;
+          }
+
+          function detectCategoryFromName(name) {
+            var n = (name || '').toUpperCase();
+            if (n.includes('POLO')) return 'Polos';
+            if (n.includes('SHORT')) return 'Shorts';
+            if (n.includes('ENTERIZO')) return 'Enterizos';
+            if (n.includes('CASACA') || n.includes('PARKA')) return 'Casacas';
+            if (n.includes('BAÑO') || n.includes('AGUA') || n.includes('JAMMER') || n.includes('AQUA')) return 'Acuático';
+            if (n.includes('NECESER') || n.includes('ACCESORIO')) return 'Accesorios';
+            return 'Deportivo';
+          }
+
+          var catalogActual = await DoliOpDB.getProducts();
+          var totalPrendas = 0;
+          var totalPiezas = 0;
+
+          for (var i = 0; i < productosEscaneados.length; i++) {
+            var pItem = productosEscaneados[i];
+            if (btn) {
+              btn.textContent = 'Procesando (' + (i + 1) + '/' + productosEscaneados.length + ') ' + pItem.nombre + '…';
+            }
+            await new Promise(function(resolve) { setTimeout(resolve, 15); });
+
+            var pExistente = catalogActual.find(function(p) {
+              return p.name.trim().toLowerCase() === pItem.nombre.trim().toLowerCase();
+            });
+            var tallasNombres = pItem.tallas.map(function(t) { return t.talla; });
+
+            if (!pExistente) {
+              var idNuevo = 'prd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+              var mptInit = {};
+              tallasNombres.forEach(function(s) { mptInit[s] = []; });
+              pExistente = {
+                id: idNuevo,
+                name: pItem.nombre,
+                sku: 'PRD-' + (catalogActual.length + 1).toString().padStart(2, '0'),
+                category: detectCategoryFromName(pItem.nombre),
+                description: 'Colección ' + pItem.nombre + ' sincronizada desde la carpeta física Moldes/.',
+                priority: 1,
+                sizes: tallasNombres,
+                fabric: 'Tela estándar 150 cm',
+                moldesPorTalla: mptInit
+              };
+              catalogActual.push(pExistente);
+              totalPrendas++;
+            }
+
+            if (!pExistente.moldesPorTalla) pExistente.moldesPorTalla = {};
+
+            var cProdRef = (typeof NestingTextil !== 'undefined' && NestingTextil.catalogoCarpetas) ? NestingTextil.catalogoCarpetas[pItem.nombre] : null;
+            if (!cProdRef && typeof NestingTextil !== 'undefined' && NestingTextil.catalogoCarpetas) {
+              var pUpperRef = (pItem.nombre || '').trim().toUpperCase();
+              for (var kr in NestingTextil.catalogoCarpetas) {
+                if (kr.toUpperCase() === pUpperRef) { cProdRef = NestingTextil.catalogoCarpetas[kr]; break; }
+              }
+            }
+
+            for (var j = 0; j < pItem.tallas.length; j++) {
+              var tItem = pItem.tallas[j];
+              if (!pExistente.moldesPorTalla[tItem.talla]) {
+                pExistente.moldesPorTalla[tItem.talla] = [];
+              }
+              var moldesTalla = pExistente.moldesPorTalla[tItem.talla];
+              var cTallaRef = (cProdRef && cProdRef.tallas) ? cProdRef.tallas[tItem.talla] : null;
+
+              for (var k = 0; k < tItem.piezas.length; k++) {
+                var pieza = tItem.piezas[k];
+                var yaExiste = moldesTalla.find(function(m) {
+                  return (m.name && m.name.toLowerCase() === pieza.nombre.toLowerCase()) || 
+                         (m.file && m.file === pieza.ruta_relativa) ||
+                         (m.rutaSvg && m.rutaSvg === pieza.ruta_relativa);
+                });
+
+                var mPre = null;
+                if (cTallaRef && cTallaRef.moldes) {
+                  mPre = cTallaRef.moldes.find(function(cm) {
+                    return (cm.nombre && pieza.nombre && cm.nombre.toLowerCase() === pieza.nombre.toLowerCase()) ||
+                           (cm.archivo_origen && (cm.archivo_origen.indexOf(pieza.filename) !== -1 || (pieza.ruta_relativa && pieza.ruta_relativa.indexOf(cm.archivo_origen) !== -1)));
+                  });
+                }
+
+                if (yaExiste) {
+                  if (mPre) {
+                    yaExiste.width_cm = mPre.ancho_cm;
+                    yaExiste.height_cm = mPre.alto_cm;
+                    yaExiste.ancho_cm = mPre.ancho_cm;
+                    yaExiste.alto_cm = mPre.alto_cm;
+                    yaExiste.svgPath = mPre.svgPath;
+                    yaExiste.svgViewBox = mPre.svgViewBox;
+                    yaExiste.svgShape = `<svg viewBox="${mPre.svgViewBox}" preserveAspectRatio="xMidYMid meet" fill="none"><path d="${mPre.svgPath}" fill="rgba(56,189,248,0.12)" stroke="${mPre.color || '#38bdf8'}" stroke-width="2.4"/></svg>`;
+                  }
+                  continue;
+                }
+
+                var norm = (window.DoliOpSvgNormalizer && window.DoliOpSvgNormalizer.normalizarSvgTextil)
+                  ? window.DoliOpSvgNormalizer.normalizarSvgTextil(pieza.svg_content, { color: '#38bdf8' })
+                  : null;
+                var dims = (typeof NestingTextil !== 'undefined' && NestingTextil.gestorProductos && NestingTextil.gestorProductos.extraerDimensionesSVG)
+                  ? NestingTextil.gestorProductos.extraerDimensionesSVG(pieza.svg_content)
+                  : null;
+
+                var w = mPre ? mPre.ancho_cm : ((dims && dims.ancho_cm) ? dims.ancho_cm : (norm ? norm.widthCm : 40.0));
+                var h = mPre ? mPre.alto_cm : ((dims && dims.alto_cm) ? dims.alto_cm : (norm ? norm.heightCm : 50.0));
+                var svgPath = mPre ? mPre.svgPath : ((dims && dims.paths && dims.paths[0]) ? dims.paths[0] : (norm ? norm.svgPath : ''));
+                var svgViewBox = mPre ? mPre.svgViewBox : (norm ? norm.svgViewBox : (dims ? dims.viewBox : ''));
+                var anchoMm = Math.round(w * 10 * 100) / 100;
+                var altoMm = Math.round(h * 10 * 100) / 100;
+                if (!svgViewBox && svgPath) {
+                  svgViewBox = calcViewBoxFromPath(svgPath);
+                }
+
+                var mid = 'molde-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+                var svgShapeClean = mPre ? `<svg viewBox="${mPre.svgViewBox}" preserveAspectRatio="xMidYMid meet" fill="none"><path d="${mPre.svgPath}" fill="rgba(56,189,248,0.12)" stroke="${mPre.color || '#38bdf8'}" stroke-width="2.4"/></svg>`
+                  : (svgPath ? `<svg viewBox="${svgViewBox}" preserveAspectRatio="xMidYMid meet" fill="none"><path d="${svgPath}" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2.4"/></svg>` : (norm ? norm.svgShape : pieza.svg_content));
+
+                moldesTalla.push({
+                  id: mid,
+                  name: pieza.nombre,
+                  nombre: pieza.nombre,
+                  file: pieza.ruta_relativa,
+                  archivo_origen: pieza.ruta_relativa,
+                  rutaSvg: pieza.ruta_relativa,
+                  qty: mPre ? (mPre.qty_per_unit || 1) : 1,
+                  qty_per_unit: mPre ? (mPre.qty_per_unit || 1) : 1,
+                  width_cm: Math.round(w * 10) / 10,
+                  height_cm: Math.round(h * 10) / 10,
+                  ancho_cm: Math.round(w * 10) / 10,
+                  alto_cm: Math.round(h * 10) / 10,
+                  ancho_mm: anchoMm,
+                  alto_mm: altoMm,
+                  color: mPre ? (mPre.color || '#38bdf8') : '#38bdf8',
+                  rotaciones: mPre ? (mPre.rotaciones_permitidas || [0, 180]) : [0, 180],
+                  rotaciones_permitidas: mPre ? (mPre.rotaciones_permitidas || [0, 180]) : [0, 180],
+                  permitir_espejo: false,
+                  fabric_id: 'principal',
+                  svgShape: svgShapeClean,
+                  svgPath: svgPath,
+                  svgViewBox: svgViewBox
+                });
+                totalPiezas++;
+              }
+            }
+          }
+
+          // Guardar todo el catálogo de una sola vez en el almacenamiento persistente
+          if (DoliOpDB.saveAllProducts) {
+            await DoliOpDB.saveAllProducts(catalogActual);
+          } else if (DoliOpDB._saveToStorage) {
+            DoliOpDB._saveToStorage(catalogActual);
+          }
+
+          alert('¡Sincronización completada con éxito!\nSe cargaron ' + productosEscaneados.length + ' prendas (' + totalPiezas + ' nuevas piezas de molde) en tu catálogo.');
+          await renderCatalog();
+        } catch(err) {
+          console.error('Error en sincronización:', err);
+          alert('Error durante la sincronización: ' + err.message);
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+          }
+        }
+      }
+
+      var btnSincronizarMoldesFolder = document.getElementById('btnSincronizarMoldesFolder');
+      if (btnSincronizarMoldesFolder) {
+        btnSincronizarMoldesFolder.addEventListener('click', sincronizarMoldesFolder);
       }
 
       if (btnAbrirAgregarMolde) {

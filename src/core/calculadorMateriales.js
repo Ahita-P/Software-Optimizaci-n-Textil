@@ -127,8 +127,8 @@
 
       var anchoRolloMm = mat.ancho_rollo || (telaConf.alto || 1500);
       var anchoRolloM = anchoRolloMm / 1000;
-      var densidad = mat.densidad_kg_m2 || 0.18;
-      var precioM2 = mat.precio_por_m2 || 12.0;
+      var densidad = mat.densidad_kg_m2 ?? 0;
+      var precioM2 = mat.precio_por_m2 ?? 0;
       var maxRolloMm = mat.longitud_maxima_rollo || 15000;
       var maxRolloM = maxRolloMm / 1000;
 
@@ -162,7 +162,7 @@
         var areaConsumidaUnitM2 = areaLienzoUnitM2 - areaDevueltaUnitM2;
         var areaConsumidaLoteM2 = areaConsumidaUnitM2 * reps;
 
-        var largoCortadoMm = evalFranja.corte_30 ? evalFranja.punto_corte_mm : canvasWidth;
+        var largoCortadoMm = evalFranja.corte_30 ? evalFranja.punto_corte_mm : canvasHeight;
         var largoCortadoLoteMm = largoCortadoMm * reps;
 
         longitudBrutaMm += largoCortadoLoteMm;
@@ -170,7 +170,7 @@
 
         var pctUso = (sh.resultado && typeof sh.resultado.porcentaje_uso === 'number') 
           ? sh.resultado.porcentaje_uso 
-          : (1 - (sh.waste_percent || 30) / 100);
+          : (1 - (sh.waste_percent ?? 100) / 100);
         var areaPiezasUnitM2 = areaLienzoUnitM2 * pctUso;
         var areaPiezasLoteM2 = areaPiezasUnitM2 * reps;
         areaPiezasColocadasM2 += areaPiezasLoteM2;
@@ -187,7 +187,10 @@
           unidadesRellenoLote = resRelleno.total_unidades_producidas || (unidadesRellenoLienzo * reps);
           productoRellenoId = resRelleno.producto_id || productoRellenoId;
 
-          if (resRelleno.area_total_lote_m2 > 0) {
+          if (resRelleno.resultado_combinado && Number.isFinite(resRelleno.resultado_combinado.area_piezas_mm2)) {
+            areaRellenoUnitM2 = Math.max(0, resRelleno.resultado_combinado.area_piezas_mm2 / 1e6 - areaPiezasUnitM2);
+            areaRellenoLoteM2 = areaRellenoUnitM2 * reps;
+          } else if (resRelleno.area_total_lote_m2 > 0) {
             areaRellenoLoteM2 = resRelleno.area_total_lote_m2;
             areaRellenoUnitM2 = resRelleno.area_por_lienzo_m2 || (areaRellenoLoteM2 / reps);
           } else if (resRelleno.area_unitaria_m2 > 0) {

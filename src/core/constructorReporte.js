@@ -43,16 +43,21 @@ NestingTextil.calcularCompletitud = function(definicionesProductos, orden, todos
 
     for (var j = 0; j < definicion.moldes.length; j++) {
       var molde = definicion.moldes[j];
-      var totalRequerido = item.cantidad * molde.qty_per_unit;
-      var totalUbicado = totalRequerido; // asumimos todo ubicado por defecto
-
-      // Restar las piezas no colocadas de este molde
-      for (var k = 0; k < piezasNoColocadas.length; k++) {
-        if (piezasNoColocadas[k].molde_id === molde.id &&
-            piezasNoColocadas[k].producto_id === item.producto) {
-          totalUbicado -= piezasNoColocadas[k].cantidad;
+      var totalUbicado = 0;
+      todosLosSheets.forEach(function(sheet) {
+        if (sheet.fabric_id !== (molde.fabric_id || 'principal') || !sheet.resultado) return;
+        var counts = 0, svg = sheet.resultado.svg_element;
+        if (svg && typeof svg.querySelectorAll === 'function') {
+          Array.from(svg.querySelectorAll('[data-piece-id], [data-molde]')).forEach(function(piece) {
+            if ((piece.style && piece.style.display === 'none') || piece.classList.contains('hole')) return;
+            var id = piece.getAttribute('data-molde') || piece.getAttribute('data-piece-id');
+            if (id === molde.id) counts++;
+          });
+        } else {
+          counts = (sheet.resultado.placements || []).filter(function(p) { return p.piece_id === molde.id; }).length;
         }
-      }
+        totalUbicado += counts * sheet.repeticiones;
+      });
 
       var completable = Math.floor(totalUbicado / molde.qty_per_unit);
       if (completable < minCompletable) {

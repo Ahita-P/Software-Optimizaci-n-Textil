@@ -84,7 +84,7 @@
       var piezas = [];
       for (var i = 0; i < moldesRelleno.length; i++) {
         var m = moldesRelleno[i];
-        var rots = (config && config.rotacionesRelleno === 2)
+        var rots = m.rotaciones_permitidas ? m.rotaciones_permitidas : (config && config.rotacionesRelleno === 2)
           ? (m.rotaciones_permitidas || [0, 180])
           : (NestingTextil.calcularArrayRotaciones ? NestingTextil.calcularArrayRotaciones(config && config.rotacionesRelleno, [0, 90, 180, 270]) : [0, 90, 180, 270]);
         piezas.push({
@@ -102,7 +102,7 @@
       return piezas;
     }
 
-    return new Promise(function(resolve) {
+    return new Promise(function(resolve, reject) {
       var pIdx = 0;
       var totalGlobalRelleno = 0;
       var detallePorPlantilla = [];
@@ -131,8 +131,8 @@
         };
 
         if (evalFranja.corte_30 && evalFranja.punto_corte_mm > 0) {
-          canvasEfectivo.ancho = evalFranja.punto_corte_mm;
-          onLog('  • [' + pl.template_id + ']: Espacio de relleno delimitado hasta X = ' + evalFranja.punto_corte_mm + ' mm (corte vertical 30%).');
+          canvasEfectivo[evalFranja.eje_corte === 'y' ? 'alto' : 'ancho'] = evalFranja.punto_corte_mm;
+          onLog('  • [' + pl.template_id + ']: Espacio de relleno delimitado hasta Y = ' + evalFranja.punto_corte_mm + ' mm (corte transversal 30%).');
         } else {
           onLog('  • [' + pl.template_id + ']: Espacio completo disponible para relleno (' + setsAncla + ' ' + productoAnclaId + 's de ancla).');
         }
@@ -221,9 +221,7 @@
                 }
               }
             })
-            .catch(function() {
-              finalizarPlantilla(mejorK, mejorLayoutCombinado);
-            });
+            .catch(reject);
         }
 
         function finalizarPlantilla(kFinal, layoutFinal) {

@@ -18,6 +18,12 @@
    */
   function calcularBBoxPath(d) {
     if (!d) return null;
+    if (typeof document !== 'undefined' && document.body) {
+      var svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      var path = document.createElementNS(svg.namespaceURI,'path'); path.setAttribute('d',d);svg.appendChild(path);
+      svg.style.cssText='position:fixed;left:-100000px;visibility:hidden';document.body.appendChild(svg);
+      try { var b=path.getBBox();return {x:b.x,y:b.y,w:b.width,h:b.height}; } finally {svg.remove();}
+    }
     var tokens = d.match(/[a-zA-Z]|[-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?/g);
     if (!tokens || tokens.length === 0) return null;
 

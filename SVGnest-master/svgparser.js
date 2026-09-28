@@ -301,10 +301,17 @@
 							seglist.replaceItem(element.createSVGPathSegLinetoAbs(prevx,s.y),i);
 							s = seglist.getItem(i);
 						}
-						// currently only works for uniform scale, no skew
-						// todo: fully support arbitrary affine transforms...
 						else if(command == 'A'){
-							seglist.replaceItem(element.createSVGPathSegArcAbs(s.x,s.y,s.r1*scale,s.r2*scale,s.angle+rotate,s.largeArcFlag,s.sweepFlag),i);
+							// Transform the ellipse axes, including nonuniform user sizing
+							// and CAD reflections; eigenvectors recover its new radii/angle.
+							var phi=s.angle*Math.PI/180, cp=Math.cos(phi), sp=Math.sin(phi);
+							var ux=s.r1*(tarray[0]*cp+tarray[2]*sp), uy=s.r1*(tarray[1]*cp+tarray[3]*sp);
+							var vx=s.r2*(-tarray[0]*sp+tarray[2]*cp), vy=s.r2*(-tarray[1]*sp+tarray[3]*cp);
+							var xx=ux*ux+vx*vx, yy=uy*uy+vy*vy, xy=ux*uy+vx*vy;
+							var delta=Math.hypot(xx-yy,2*xy), r1=Math.sqrt(Math.max(0,(xx+yy+delta)/2)), r2=Math.sqrt(Math.max(0,(xx+yy-delta)/2));
+							var angle=Math.atan2(2*xy,xx-yy)*90/Math.PI;
+							var sweep=tarray[0]*tarray[3]-tarray[1]*tarray[2]<0?!s.sweepFlag:s.sweepFlag;
+							seglist.replaceItem(element.createSVGPathSegArcAbs(s.x,s.y,r1,r2,angle,s.largeArcFlag,sweep),i);
 							s = seglist.getItem(i);
 						}
 
@@ -783,6 +790,14 @@
 	var parser = new SvgParser();
 	
 	root.SvgParser = {
+		applyTransform: function(element) {
+			// Keep imported CAD normalization separate from the active nesting document.
+			var normalizer = new SvgParser();
+			normalizer.svg = element.ownerDocument;
+			normalizer.svgRoot = element;
+			normalizer.applyTransform(element);
+			return element;
+		},
 		config: parser.config.bind(parser),
 		load: parser.load.bind(parser),
 		getStyle: parser.getStyle.bind(parser),

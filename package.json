@@ -7,11 +7,13 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/dashboard-data.test.cjs tests/nesting-canvases.test.cjs tests/rollos-data.test.cjs",
+    "test": "node --test tests/dashboard-data.test.cjs tests/nesting-canvases.test.cjs tests/rollos-data.test.cjs tests/svg-normalizer.test.cjs tests/nesting-results.test.cjs tests/nesting-plan-storage.test.cjs",
     "dev": "vite",
-    "build": "vite build && powershell -Command \"Copy-Item -Path src, SVGnest-master -Destination dist -Recurse -Force\"",
+    "prepare:demo": "node scripts/prepare-demo-resources.mjs",
+    "build": "npm run prepare:demo && vite build && powershell -Command \"Copy-Item -Path src, SVGnest-master -Destination dist -Recurse -Force\"",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:desktop": "tauri dev --no-dev-server --no-watch"
   },
   "repository": {
     "type": "git",

@@ -175,10 +175,7 @@
             }
             ejecutarBinaria(rangoLo, rangoHi);
           })
-          .catch(function() {
-            rangoHi = mid;
-            ejecutarBinaria(rangoLo, rangoHi);
-          });
+          .catch(reject);
       }
 
       function crecerHaciaArriba(candidatoActual) {
@@ -221,10 +218,7 @@
               ejecutarBinaria(lo, siguienteCandidato);
             }
           })
-          .catch(function() {
-            onLog('    ✗ ' + siguienteCandidato + ' sets no caben. Rango acotado: [' + lo + ', ' + siguienteCandidato + ']');
-            ejecutarBinaria(lo, siguienteCandidato);
-          });
+          .catch(reject);
       }
 
       function reducirHaciaAbajo(candidatoAlto) {
@@ -261,9 +255,7 @@
               reducirHaciaAbajo(siguienteBajo);
             }
           })
-          .catch(function() {
-            reducirHaciaAbajo(siguienteBajo);
-          });
+          .catch(reject);
       }
 
       // EVALUACIÓN DEL PRIMER CANDIDATO
@@ -291,10 +283,7 @@
             reducirHaciaAbajo(estimacionInicial);
           }
         })
-        .catch(function() {
-          onLog('    ✗ La estimación de ' + estimacionInicial + ' no cupo.');
-          reducirHaciaAbajo(estimacionInicial);
-        });
+        .catch(reject);
     });
   }
 

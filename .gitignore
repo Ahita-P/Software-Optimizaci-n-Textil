@@ -36,6 +36,8 @@ docs/
 # SCRIPTS TEMPORALES Y PRUEBAS LOCALES
 # ═══════════════════════════════════════════════
 scratch/
+demo-resources/
+demo-portable/
 
 # ═══════════════════════════════════════════════
 # LOGS Y DEPURACIÓN

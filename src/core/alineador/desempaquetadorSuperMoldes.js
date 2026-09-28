@@ -220,7 +220,7 @@
               var compTy = comp.offset_y || 0;
               var compRot = comp.rotacion_deg || 0;
               var compTrans = '';
-              if (compTx || compTy) compTrans += 'translate(' + compTx.toFixed(1) + ' ' + compTy.toFixed(1) + ') ';
+              if (compTx || compTy) compTrans += 'translate(' + compTx + ' ' + compTy + ') ';
               if (compRot) compTrans += 'rotate(' + compRot + ')';
               if (compTrans) pathComp.setAttribute('transform', compTrans.trim());
               pathComp.setAttribute('fill', 'none');

@@ -29,8 +29,8 @@
       var fabric = fabrics.find(function(item) { return item.id === config.telaId; });
       if (!fabric) throw new Error('Selecciona una tela disponible para cada lienzo.');
       var useful = geometry(config);
-      var widthMm = Math.round(useful.ancho * 10);
-      var heightMm = Math.round(useful.largo * 10);
+      var widthMm = Number((useful.ancho * 10).toFixed(6));
+      var heightMm = Number((useful.largo * 10).toFixed(6));
       result.telas[key] = { material_id: fabric.material_id, ancho: widthMm, alto: heightMm, largo_lienzo: heightMm };
       var previous = result.materialCatalog[fabric.material_id] || {};
       result.materialCatalog[fabric.material_id] = Object.assign({}, previous, {

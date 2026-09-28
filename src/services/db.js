@@ -8,6 +8,7 @@
  */
 
 let _dbInstance = null;
+let _dbOpening = null;
 const DB_PATH = 'sqlite:doliop.db';
 
 // Detección segura del entorno de ejecución
@@ -18,16 +19,18 @@ function isTauri() {
 
 export async function getDb() {
   if (_dbInstance) return _dbInstance;
+  if (_dbOpening) return _dbOpening;
 
   if (isTauri()) {
-    try {
+    _dbOpening = (async () => { try {
       const Database = (await import('@tauri-apps/plugin-sql')).default;
       _dbInstance = await Database.load(DB_PATH);
       console.log('✅ SQLite conectado vía Tauri:', DB_PATH);
       return _dbInstance;
     } catch (err) {
-      console.warn('⚠️ No se pudo cargar el plugin nativo de SQLite, usando modo adaptado:', err);
-    }
+      throw new Error('No se pudo conectar SQLite: ' + (err.message || err));
+    } finally { _dbOpening = null; } })();
+    return _dbOpening;
   }
 
   // Fallback transparente si se navega directamente vía HTTP en navegador
@@ -169,16 +172,33 @@ export const ProductoService = {
       ORDER BY p.idProducto DESC;
     `);
 
-    return rows.map(r => ({
-      id: String(r.idProducto),
-      name: r.nomProd,
-      sku: r.sku || `PRD-${r.idProducto}`,
-      category: r.categoria || 'General',
-      description: r.descripcion || '',
-      priority: r.prioridad_defecto || 1,
-      sizes: r.tallas_csv ? r.tallas_csv.split(',') : ['T-M'],
-      moldCount: r.total_moldes || 0
-    }));
+    const prods = [];
+    for (const r of rows) {
+      const moldes = await this.getMoldesPorProducto(r.idProducto);
+      const sizes = r.tallas_csv ? r.tallas_csv.split(',') : ['T-M'];
+      const moldesPorTalla = {};
+      sizes.forEach(s => { moldesPorTalla[s] = []; });
+      moldes.forEach(m => {
+        const t = m.numTalla || 'T-M';
+        if (!moldesPorTalla[t]) moldesPorTalla[t] = [];
+        moldesPorTalla[t].push(m);
+      });
+
+      prods.push({
+        id: String(r.idProducto),
+        name: r.nomProd,
+        sku: r.sku || `PRD-${r.idProducto}`,
+        category: r.categoria || 'General',
+        description: r.descripcion || '',
+        priority: r.prioridad_defecto || 1,
+        sizes: sizes,
+        moldCount: r.total_moldes || moldes.length,
+        moldesPorTalla: moldesPorTalla,
+        folderRef: `Moldes/${r.nomProd.toUpperCase().replace(/\s+/g, '_')}`
+      });
+    }
+
+    return prods;
   },
 
   async create({ nomProd, sku, categoria = 'General', descripcion = '', prioridad = 1, tallas = ['T-M'] }) {
@@ -206,16 +226,144 @@ export const ProductoService = {
     return idProducto;
   },
 
-  async getMoldesPorProducto(idProducto, numTalla = 'T-M') {
+  async getMoldesPorProducto(idProducto, numTalla = null) {
     const db = await getDb();
-    return await db.select(
-      `SELECT m.*, t.numTalla 
-       FROM Molde m
-       JOIN ProductoTalla pt ON m.idProductoTalla = pt.idProdTalla AND pt.activo = 1
-       JOIN Talla t ON pt.idTalla = t.idTalla AND t.activo = 1
-       WHERE pt.idProducto = $1 AND t.numTalla = $2 AND m.activo = 1;`,
-      [idProducto, numTalla]
+    let query = `
+      SELECT m.*, t.numTalla 
+      FROM Molde m
+      JOIN ProductoTalla pt ON m.idProductoTalla = pt.idProdTalla AND pt.activo = 1
+      JOIN Talla t ON pt.idTalla = t.idTalla AND t.activo = 1
+      WHERE pt.idProducto = $1 AND m.activo = 1
+    `;
+    const params = [idProducto];
+    if (numTalla) {
+      query += ` AND t.numTalla = $2;`;
+      params.push(numTalla);
+    } else {
+      query += ` ORDER BY m.idMolde ASC;`;
+    }
+
+    const rows = await db.select(query, params);
+    return rows.map(m => {
+      const rot = typeof m.Rotaciones === 'number'
+        ? (m.Rotaciones === 4 ? [0, 90, 180, 270] : [0, 180])
+        : [0, 180];
+      const w = m.Ancho || 40.0;
+      const h = m.Alto || 50.0;
+      return {
+        id: String(m.idMolde),
+        idMolde: m.idMolde,
+        name: m.Nom_Mol,
+        nombre: m.Nom_Mol,
+        numTalla: m.numTalla,
+        qty: m.Cantidad || 1,
+        qty_per_unit: m.Cantidad || 1,
+        width_cm: w,
+        height_cm: h,
+        ancho_cm: w,
+        alto_cm: h,
+        ancho_mm: Math.round(w * 10 * 100) / 100,
+        alto_mm: Math.round(h * 10 * 100) / 100,
+        color: m.Color || '#38bdf8',
+        rotaciones: rot,
+        rotaciones_permitidas: rot,
+        fabric_id: m.fabric_id || 'principal',
+        file: m.rutaSvg || '',
+        rutaSvg: m.rutaSvg || '',
+        svgPath: m.svgPath || '',
+        svgShape: `<svg viewBox="0 0 ${Math.round(w * 10)} ${Math.round(h * 10)}" fill="none"><path d="${m.svgPath}" fill="rgba(56,189,248,0.12)" stroke="${m.Color || '#38bdf8'}" stroke-width="2"/></svg>`
+      };
+    });
+  },
+
+  async addMolde(idProducto, numTalla, moldeData) {
+    const db = await getDb();
+
+    // 1. Obtener o crear Talla
+    const tRows = await db.select('SELECT idTalla FROM Talla WHERE numTalla = $1;', [numTalla.trim()]);
+    let idTalla = tRows[0]?.idTalla;
+    if (!idTalla) {
+      const insT = await db.execute('INSERT INTO Talla (numTalla) VALUES ($1);', [numTalla.trim()]);
+      idTalla = insT.lastInsertId;
+    }
+
+    // 2. Obtener o crear ProductoTalla
+    let ptRows = await db.select(
+      'SELECT idProdTalla FROM ProductoTalla WHERE idProducto = $1 AND idTalla = $2 AND activo = 1;',
+      [idProducto, idTalla]
     );
+    let idProdTalla = ptRows[0]?.idProdTalla;
+    if (!idProdTalla) {
+      const insPt = await db.execute(
+        'INSERT INTO ProductoTalla (idProducto, idTalla, activo) VALUES ($1, $2, 1);',
+        [idProducto, idTalla]
+      );
+      idProdTalla = insPt.lastInsertId;
+    }
+
+    // 3. Insertar en Molde
+    const rotCount = Array.isArray(moldeData.rotaciones) ? moldeData.rotaciones.length : (Number(moldeData.rotaciones) || 2);
+    const res = await db.execute(
+      `INSERT INTO Molde (idProductoTalla, Nom_Mol, Cantidad, Ancho, Alto, Rotaciones, Color, fabric_id, rutaSvg, svgPath, activo)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1);`,
+      [
+        idProdTalla,
+        moldeData.name || moldeData.nombre || 'Pieza',
+        Number(moldeData.qty || moldeData.qty_per_unit || 1),
+        Number(moldeData.width_cm || moldeData.ancho_cm || 40.0),
+        Number(moldeData.height_cm || moldeData.alto_cm || 50.0),
+        rotCount,
+        moldeData.color || '#38bdf8',
+        moldeData.fabric_id || 'principal',
+        moldeData.rutaSvg || moldeData.file || '',
+        moldeData.svgPath || ''
+      ]
+    );
+
+    return res.lastInsertId;
+  },
+
+  async updateMolde(idMolde, moldeData) {
+    const db = await getDb();
+    const rotCount = Array.isArray(moldeData.rotaciones) ? moldeData.rotaciones.length : (Number(moldeData.rotaciones) || 2);
+
+    await db.execute(
+      `UPDATE Molde
+       SET Nom_Mol = COALESCE($1, Nom_Mol),
+           Cantidad = COALESCE($2, Cantidad),
+           Ancho = COALESCE($3, Ancho),
+           Alto = COALESCE($4, Alto),
+           Rotaciones = COALESCE($5, Rotaciones),
+           Color = COALESCE($6, Color),
+           fabric_id = COALESCE($7, fabric_id),
+           rutaSvg = COALESCE($8, rutaSvg),
+           svgPath = COALESCE($9, svgPath)
+       WHERE idMolde = $10 AND activo = 1;`,
+      [
+        moldeData.name || moldeData.nombre || null,
+        moldeData.qty !== undefined ? Number(moldeData.qty) : null,
+        moldeData.width_cm !== undefined ? Number(moldeData.width_cm) : null,
+        moldeData.height_cm !== undefined ? Number(moldeData.height_cm) : null,
+        rotCount,
+        moldeData.color || null,
+        moldeData.fabric_id || null,
+        moldeData.rutaSvg || moldeData.file || null,
+        moldeData.svgPath || null,
+        idMolde
+      ]
+    );
+    return true;
+  },
+
+  async deleteMolde(idMolde) {
+    const db = await getDb();
+    await db.execute(
+      `UPDATE Molde 
+       SET activo = 0, eliminado_en = CURRENT_TIMESTAMP 
+       WHERE idMolde = $1;`,
+      [idMolde]
+    );
+    return true;
   },
 
   async delete(id) {
@@ -234,6 +382,11 @@ export const ProductoService = {
 // 4. SERVICIO DE HISTORIAL Y RESULTADOS DE NESTING
 // ============================================================
 export const NestingResultService = {
+  async getPlanesGuardados() {
+    if (!isTauri()) throw new Error('Los planes de SQLite se consultan desde Tauri.');
+    const db = await getDb();
+    return db.select("SELECT e.idEjecucion, e.fecha_hora, json_extract(e.plan_json,'$.snapshot.product') AS producto, json_extract(e.plan_json,'$.produced') AS prendas FROM Ejecucion e WHERE e.activo=1 AND e.plan_json IS NOT NULL ORDER BY e.idEjecucion DESC LIMIT 50");
+  },
   async getHistorial() {
     const db = await getDb();
     return await db.select('SELECT * FROM v_historial_ejecuciones ORDER BY idEjecucion DESC LIMIT 50;');
@@ -246,7 +399,7 @@ export const NestingResultService = {
              r.porcentaje_util, r.prendas_producidas, r.fabric_id
       FROM Ejecucion e
       JOIN Lienzo l ON e.idEjecucion = l.idEjecucion AND l.activo = 1
-      JOIN Registro r ON e.idEjecucion = r.idEjecucion AND r.activo = 1
+      JOIN Registro r ON l.idLienzo = r.idLienzo AND r.activo = 1
       WHERE e.activo = 1 AND l.plano_svg_resultado IS NOT NULL
       ORDER BY r.porcentaje_util DESC
       LIMIT 1;
@@ -254,68 +407,27 @@ export const NestingResultService = {
     return rows[0] || null;
   },
 
-  async guardarEjecucionCompleta({
-    motor = 'deepnest',
-    iteraciones = 3,
-    separacion_mm = 2.0,
-    r15_activo = 1,
-    tiempo_calculo_ms = 0,
-    lienzos = [],
-    solicitudes = [],
-    registros = []
-  }) {
+  async getRollosParaPlan() {
+    if (!isTauri()) throw new Error('SQLite está disponible en la aplicación de escritorio.');
     const db = await getDb();
-    
-    // 1. Cabecera Ejecucion
-    const insE = await db.execute(
-      `INSERT INTO Ejecucion (motor, iteraciones, separacion_mm, r15_activo, tiempo_calculo_ms, estado, activo)
-       VALUES ($1, $2, $3, $4, $5, 'COMPLETADO', 1);`,
-      [motor, Number(iteraciones), Number(separacion_mm), Number(r15_activo ? 1 : 0), Number(tiempo_calculo_ms)]
+    return db.select(
+      "SELECT r.*, m.nombre AS material_nombre, m.clave_local AS material_local, m.gramaje, m.costo_m2 FROM Rollo r JOIN Material m ON r.idMaterial=m.idMaterial WHERE r.activo=1 AND m.activo=1 AND r.estado!='agotado' ORDER BY r.idRollo DESC"
     );
-    const idEjecucion = insE.lastInsertId;
+  },
 
-    // 2. Guardar Lienzos y descontar rollos si aplica
-    for (const l of lienzos) {
-      const insL = await db.execute(
-        `INSERT INTO Lienzo (idEjecucion, idRollo, fabric_id, ancho_cm, alto_cm, unidades_por_lienzo, desperdicio_pct, plano_svg_resultado, activo)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 1);`,
-        [
-          idEjecucion,
-          l.idRollo || 1,
-          l.fabric_id || 'principal',
-          Number(l.ancho_cm || 150),
-          Number(l.alto_cm || 250),
-          Number(l.unidades || 1),
-          Number(l.desperdicio_pct || 15),
-          l.plano_svg_resultado || null
-        ]
-      );
-      const idLienzo = insL.lastInsertId;
+  async guardarEjecucionCompleta(plan) {
+    if (!isTauri()) throw new Error('Abre DoliOp en Tauri para guardar en SQLite.');
+    await getDb();
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke('guardar_plan_corte', { plan });
+  },
 
-      if (l.idRollo && l.largo_usado_m) {
-        await RolloService.descontarMetraje(l.idRollo, l.largo_usado_m);
-      }
-
-      // 3. Registro de balance
-      for (const reg of registros) {
-        await db.execute(
-          `INSERT INTO Registro (idEjecucion, idLienzo, fabric_id, prendas_producidas, area_util_m2, porcentaje_util, porcentaje_merma, activo)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, 1);`,
-          [
-            idEjecucion,
-            idLienzo,
-            reg.fabric_id || 'principal',
-            Number(reg.prendas_producidas || 1),
-            Number(reg.area_util_m2 || 0),
-            Number(reg.porcentaje_util || 0),
-            Number(reg.porcentaje_merma || 0)
-          ]
-        );
-      }
-    }
-
-    return idEjecucion;
+  async getPlan(id) {
+    const db = await getDb();
+    const rows = await db.select('SELECT plan_json FROM Ejecucion WHERE idEjecucion=$1 AND activo=1', [id]);
+    return rows[0]?.plan_json ? JSON.parse(rows[0].plan_json) : null;
   }
+
 };
 
 // ============================================================

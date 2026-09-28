@@ -22,7 +22,13 @@
   <link rel="stylesheet" href="src/styles/nesting-sidebar.css">
   <link rel="stylesheet" href="src/styles/nesting-appearance.css">
   <link rel="stylesheet" href="src/styles/nesting-refinements.css">
+  <link rel="stylesheet" href="src/styles/nesting-results.css">
+  <script src="src/scripts/nesting-results.js"></script>
+  <script src="src/scripts/nesting-plan-storage.js"></script>
+  <script src="src/scripts/nesting-results-view.js"></script>
+  <script src="src/scripts/nesting-preflight.js"></script>
   <script src="src/scripts/nesting-canvases.js"></script>
+  <script src="src/scripts/rollos-data.js"></script>
   <script src="src/scripts/dashboard-results.js"></script>
   <script src="src/services/db.js" type="module"></script>
   <script src="src/scripts/nesting-sidebar.js" type="module"></script>
@@ -1052,7 +1058,7 @@
                       <span>Motor de optimización</span>
                     </div>
                     <div style="display:flex; gap:6px; align-items:center;">
-                      <span id="badgeVelocidad" style="padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700; background:#065f46; color:#6ee7b7;">WASM / C++ Adaptativo</span>
+                      <span id="badgeVelocidad" style="padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700; background:#065f46; color:#6ee7b7;">Motor JavaScript</span>
                       <span id="badgeHoles" style="padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700; background:#1e40af; color:#93c5fd;">Soporte de Huecos: Sí</span>
                     </div>
                   </div>
@@ -1108,123 +1114,31 @@
                  FASE 5: MOTOR, NESTING Y 3 ESCENARIOS NATIVOS
                  ═════════════════════════════════════════════════════════ -->
             <div class="nesting-phase-panel" id="panelFase5">
-
-              <!-- Resumen de Configuración del Motor en Fase 5 (Bento Bar) -->
-              <div class="panel-card-box" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; padding:12px 18px;">
-                <div style="display:flex; align-items:center; gap:12px;">
-                  <div style="width:36px; height:36px; border-radius:50%; background:var(--studio-accent-soft); display:flex; align-items:center; justify-content:center; color:var(--accent-amber); flex-shrink:0;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                  </div>
-                  <div>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <span style="font-size:13.5px; font-weight:800; color:var(--text-main);" id="lblMotorActivoFase5">Motor: Deepnest (WASM / C++)</span>
-                      <span id="badgeFase5Holes" style="padding:2px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:#1e40af; color:#93c5fd;">Soporte de Huecos Activo</span>
-                    </div>
-                    <div style="font-size:11.5px; color:var(--text-dim); margin-top:2px;" id="lblMotorDescFase5">Cálculo NFP geométrico de alta densidad para curvas complejas y rescate de merma.</div>
-                  </div>
-                </div>
-                <button type="button" class="btn-quick-qty" onclick="irAFase(4)" style="font-size:11px; padding:6px 12px; display:inline-flex; align-items:center; gap:6px;">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                  <span>Ajustar Reglas</span>
-                </button>
+              <div class="cut-run-bar"><span id="cutRunStatus" role="status" aria-live="polite">Configura tu pedido y genera un plan de corte.</span><button type="button" id="cutStop" hidden onclick="detenerNestingDesdeUI()">Cancelar cálculo</button><button type="button" id="cutSavedPlans">Planes guardados</button><button type="button" onclick="irAFase(4)">Ajustar reglas</button></div>
+              <details id="cutSizingWarnings" class="cut-sizing-warnings" hidden><summary>Medidas ajustadas para este corte</summary><p>Se usan las medidas que definiste en el sistema. Revisa los ajustes del contorno antes de cortar.</p><ul></ul></details>
+              <div id="cutEmpty" class="cut-empty">
+                <svg viewBox="0 0 160 120" width="160" height="120" aria-hidden="true"><rect x="20" y="12" width="120" height="96" rx="3" fill="none" stroke="currentColor" stroke-dasharray="3 4"/><path d="M30 22h46v58H30z M84 22h46v34H84z M84 64h46v34H84z M30 88h46v10H30z" fill="currentColor" opacity=".15"/></svg>
+                <h2>Un plano para cada parte del pedido</h2><p>El motor distribuirá los moldes y calculará cuántas capas necesitas. Aquí podrás revisar cada plantilla, sus medidas y el rescate obtenido.</p><button type="button" class="btn-next-phase-cta" onclick="lanzarNestingDesdeUI()">Generar plan de corte</button>
               </div>
-
-              <!-- KPIs de Producción -->
-              <div class="results-kpi-grid">
-                <div class="kpi-stat-card">
-                  <span class="kpi-stat-label">Costo Total Cortado</span>
-                  <span class="kpi-stat-val" id="kpiCostoTotal" style="color:var(--accent-emerald);">$0.00</span>
+              <div id="cutResults" hidden>
+                <div class="cut-job-header"><div><p class="cut-eyebrow">PLAN DE PRODUCCIÓN</p><h2 id="cutJobName"></h2><p id="cutJobMeta"></p></div><div class="cut-job-actions"><button type="button" id="cutDownloadPlan">Descargar plan completo</button><button type="button" id="cutSavePlan">Guardar plan</button></div></div>
+                <p id="cutSaveStatus" class="cut-save-status" role="status"></p>
+                <div class="cut-kpis">
+                  <div><span>Prendas completas</span><strong id="cutKpiUnits">—</strong><small id="cutExtra"></small></div>
+                  <div><span>Capas de tela</span><strong id="cutKpiLayers">—</strong><small>Repeticiones de todas las plantillas</small></div>
+                  <div><span>Aprovechamiento neto</span><strong id="cutKpiUse">—</strong><small>Ponderado por área y repeticiones</small></div>
+                  <div><span>Prendas de rescate</span><strong id="cutKpiRescue">—</strong><small>Adicionales a la prenda principal</small></div>
                 </div>
-                <div class="kpi-stat-card">
-                  <span class="kpi-stat-label">Peso de Tela</span>
-                  <span class="kpi-stat-val" id="kpiPesoTotal">0.0 kg</span>
+                <div class="cut-workbench">
+                  <aside class="cut-library"><div class="cut-library-title">Planos de corte <span id="cutTemplateCount"></span></div><label class="cut-fabric-label" for="cutFabric">Tela del plano</label><select id="cutFabric"></select><p>Un plano estándar con sus repeticiones y, si hace falta, uno residual.</p><div id="cutTemplateList"></div><dl id="cutSelectionStats"></dl></aside>
+                  <section class="cut-viewer" aria-label="Visor del plano de corte">
+                    <div class="cut-viewer-heading"><div><h3 id="cutTemplateTitle"></h3><p id="cutTemplateSubtitle"></p></div><button type="button" id="cutDownload">Descargar SVG · mm</button></div>
+                    <div class="cut-toolbar"><div id="cutScenarioTabs" aria-label="Vista del plano"><button type="button" data-scenario="1">Principal</button><button type="button" data-scenario="2">Espacio libre</button><button type="button" data-scenario="3">Plan final</button></div><div class="cut-zoom"><button type="button" id="cutZoomOut" aria-label="Alejar plano">−</button><span id="cutZoomValue">100%</span><button type="button" id="cutZoomIn" aria-label="Acercar plano">+</button><button type="button" id="cutFit">Ajustar</button></div></div>
+                    <div id="cutViewport" tabindex="0" aria-label="Plano a escala proporcional; desplázate para ver el detalle"><div class="cut-paper-space"><div class="cut-paper"><span id="cutWidth" class="cut-width"></span><span id="cutHeight" class="cut-height"></span><div id="cutSheet"></div></div></div></div>
+                    <div class="cut-legend"><span><i></i>Principal</span><span><i class="rescue"></i>Rescate</span><span class="cut-scale-note">Medidas del área útil · geometría en mm · vista proporcional</span></div><p id="cutDescription" class="cut-description"></p>
+                  </section>
                 </div>
-                <div class="kpi-stat-card">
-                  <span class="kpi-stat-label">Aprovechamiento</span>
-                  <span class="kpi-stat-val" id="kpiEficiencia" style="color:var(--accent-cyan);">0%</span>
-                </div>
-                <div class="kpi-stat-card">
-                  <span class="kpi-stat-label">Tela Rescatada</span>
-                  <span class="kpi-stat-val" id="kpiTelaRescatada" style="color:var(--accent-amber);">0.0 m²</span>
-                </div>
-                <div class="kpi-stat-card">
-                  <span class="kpi-stat-label">Prendas Relleno</span>
-                  <span class="kpi-stat-val" id="kpiPrendasRelleno" style="color:#a78bfa;">+0</span>
-                </div>
-                <div class="kpi-stat-card" id="kpiCardMoldesJuntados" style="display:none;">
-                  <span class="kpi-stat-label">Moldes R15 Juntados</span>
-                  <span class="kpi-stat-val" id="kpiMoldesJuntados" style="color:var(--accent-emerald);">0</span>
-                </div>
-                <div class="kpi-stat-card" id="kpiCardDemasia" style="display:none;">
-                  <span class="kpi-stat-label">Demasía Redondeo MCM</span>
-                  <span class="kpi-stat-val" id="kpiDemasia" style="color:#a5b4fc;">+0</span>
-                </div>
-              </div>
-
-              <!-- Tarjeta MCM Sincronizada (Oculta por defecto) -->
-              <div id="cardMcmResults" style="display:none; background:#1e1b4b; border:1px solid #4338ca; border-radius:var(--radius-md); padding:12px 16px; margin-bottom:12px;">
-                <div style="font-size:12px; font-weight:800; color:#c7d2fe; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                  <span>Sincronización Multi-Tela MCM Activa</span>
-                </div>
-                <div id="descMcmResults" style="font-size:11px; color:#a5b4fc;"></div>
-              </div>
-
-              <!-- Tarjeta Control de Rollo (Metraje) -->
-              <div id="cardRolloResults" style="display:none; background:var(--bg-card); border:1px solid var(--border-default); border-radius:var(--radius-md); padding:10px 14px; margin-bottom:14px; font-size:12px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
-                <span id="descRolloResults" style="display:flex; align-items:center; gap:6px;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                  <span>Control de Rollo: Calculando...</span>
-                </span>
-                <span id="badgeRolloStock" style="color:#34d399; font-weight:700;">Stock suficiente</span>
-              </div>
-
-              <!-- Pestañas de Lienzos por Tela -->
-              <div id="tabsLienzosTela" style="display:flex; gap:8px; margin-bottom:12px;"></div>
-
-              <!-- Visor de 3 Escenarios Nativos -->
-              <div class="scenario-viewer-wrapper">
-                <div class="scenario-tabs-nav">
-                  <button type="button" class="scenario-tab-item active" data-escenario="1" onclick="cambiarEscenarioNativo(this)">
-                    <span>1. Prenda principal</span>
-                  </button>
-                  <button type="button" class="scenario-tab-item" data-escenario="2" onclick="cambiarEscenarioNativo(this)">
-                    <span>2. Espacio disponible</span>
-                  </button>
-                  <button type="button" class="scenario-tab-item" data-escenario="3" onclick="cambiarEscenarioNativo(this)">
-                    <span>3. Resultado con rescate</span>
-                  </button>
-                </div>
-
-                <!-- Escenario 1 Panel -->
-                <div class="scenario-canvas-stage" id="stageEscenario1">
-                  <div style="color:var(--text-dim); font-size:13px;" id="emptyStageMessage">Lanza la optimización de nesting para generar los planos visuales de corte.</div>
-                </div>
-
-                <!-- Escenario 2 Panel -->
-                <div class="scenario-canvas-stage" id="stageEscenario2" style="display:none;"></div>
-
-                <!-- Escenario 3 Panel -->
-                <div class="scenario-canvas-stage" id="stageEscenario3" style="display:none;"></div>
-
-                <div class="scenario-legend-bar">
-                  <div id="scenarioDescriptionText" style="font-size:11px; color:var(--text-muted);">
-                    Selecciona un escenario para inspeccionar la colocación de piezas y análisis de corte.
-                  </div>
-                  <div style="display:flex; gap:8px;">
-                    <button type="button" class="btn-quick-qty" onclick="descargarSvgActivo()">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                      <span>Guardar Plano SVG</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Contenedor del Balance Integral de Material y Comparativa de Eficiencia -->
-              <div class="balance-integral-section" id="contenedorReporteDetallado" style="display:none;"></div>
-
-              <div style="display:flex; justify-content:flex-start; margin-top:14px;">
-                <button type="button" class="btn-quick-qty" style="padding:8px 16px;" onclick="irAFase(1)">← Volver al Catálogo</button>
+                <details class="cut-materials"><summary>Consumo y balance por tela</summary><p>Balance del área útil. Los márgenes exteriores y orillos se configuran en Telas.</p><div id="cutBalances"></div></details>
               </div>
             </div>
           </section>
@@ -1542,6 +1456,7 @@
   <script src="src/datos/datosSemilla.js"></script>
   <script src="src/datos/catalogoMoldes.js"></script>
   <script src="src/datos/almacenamiento.js"></script>
+  <script src="src/utils/svgGeometryNormalizer.js"></script>
   <script src="src/datos/gestor/conversorUnidadesSvg.js"></script>
   <script src="src/datos/gestor/almacenMoldesEditados.js"></script>
   <script src="src/datos/gestorProductos.js"></script>
@@ -1565,6 +1480,7 @@
   <script src="src/core/ancla/buscadorCapacidad.js"></script>
   <script src="src/core/ancla/orquestadorRelleno.js"></script>
   <script src="src/core/orquestadorAncla.js"></script>
+  <script src="src/core/validarPlano.js"></script>
   <script src="src/core/orquestador.js"></script>
 
   <!-- ═══════════════════════════════════════════════════════════════
@@ -1576,6 +1492,8 @@
     // ═══ ESTADO GLOBAL DEL MÓDULO ═══
     var _faseActual = 1;
     var _resultadoNestingActual = null;
+    var _contextoResultadoActual = {};
+    var _nestingController = null;
     var _telaActivaVisor = 'principal';
     var _escenarioActivoVisor = '1';
     var _moldeEnEdicion = null;
@@ -1945,9 +1863,11 @@
         if (elBadge) elBadge.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>FASE 3. TELAS Y LIENZOS</span>';
         if (elTitle) elTitle.textContent = 'Dale espacio a tus moldes';
         if (elDesc) elDesc.textContent = 'Selecciona tu tela y define las dimensiones del lienzo de corte.';
-        renderizarTelasDisponibles();
-        actualizarSimuladorRollo();
-        actualizarResumenSidebarFase3();
+        cargarTelasDesdeInventario().then(function() {
+          renderizarTelasDisponibles();
+          actualizarSimuladorRollo();
+          actualizarResumenSidebarFase3();
+        });
       } else if (paso === 4) {
         if (elBadge) elBadge.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>FASE 4 · REGLAS TEXTILES</span>';
         if (elTitle) elTitle.textContent = 'Afina tu optimización';
@@ -3049,77 +2969,130 @@
     var _filtroTextoMolde = '';
     var _filtroCanvasMoldes = 'todos'; // 'todos' | 'principal' | 'secundaria'
 
-    var _telasDisponibles = [
-      {
-        id: 'algodon_24_1',
-        material_id: 'algodon_24_1',
-        nombre: 'Algodón 24/1 Jersey',
-        categoria: 'algodon',
-        ancho_m: 1.60,
-        ancho_cm: 160,
-        largo_cm: 250,
-        gramaje_g: 180,
-        precio_m: 3.50,
-        claseSwatch: 'swatch-jersey',
-        colorPredeterminado: '#1e3a8a',
-        colores: ['#1e3a8a', '#1e293b', '#64748b', '#ffffff'],
-        descripcion: 'Tejido de punto 100% algodón peinado, alta suavidad y transpirabilidad.',
-        rol: 'principal'
-      },
-      {
-        id: 'poliester_dryfit',
-        material_id: 'poliester_dryfit',
-        nombre: 'Poliéster Dry Fit',
-        categoria: 'sintetico',
-        ancho_m: 1.50,
-        ancho_cm: 150,
-        largo_cm: 220,
-        gramaje_g: 140,
-        precio_m: 2.80,
-        claseSwatch: 'swatch-dryfit',
-        colorPredeterminado: '#10b981',
-        colores: ['#10b981', '#064e3b', '#3b82f6', '#1e293b'],
-        descripcion: 'Microfibra deportiva de secado ultrarrápido con microperforaciones de ventilación.',
-        rol: 'secundaria'
-      },
-      {
-        id: 'algodon_pique',
-        material_id: 'algodon_pique',
-        nombre: 'Algodón Piqué',
-        categoria: 'pique',
-        ancho_m: 1.55,
-        ancho_cm: 155,
-        largo_cm: 240,
-        gramaje_g: 220,
-        precio_m: 4.20,
-        claseSwatch: 'swatch-pique',
-        colorPredeterminado: '#64748b',
-        colores: ['#64748b', '#0284c7', '#dc2626', '#ffffff'],
-        descripcion: 'Estructura nido de abeja con textura firme, ideal para cuellos y polos camiseros.',
-        rol: ''
-      },
-      {
-        id: 'tela_forro',
-        material_id: 'tela_forro',
-        nombre: 'Tela Forro',
-        categoria: 'forro',
-        ancho_m: 1.45,
-        ancho_cm: 145,
-        largo_cm: 200,
-        gramaje_g: 90,
-        precio_m: 2.10,
-        claseSwatch: 'swatch-forro',
-        colorPredeterminado: '#7c3aed',
-        colores: ['#7c3aed', '#000000', '#ffffff'],
-        descripcion: 'Malla mesh ultraligera para interiores de prendas de baño y ventilación.',
-        rol: ''
-      }
-    ];
-    var _telaSeleccionadaId = 'algodon_24_1';
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, function(c) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+      });
+    }
+
+    var _telasDisponibles = [];
+    var _telaSeleccionadaId = '';
     var _tipoLienzoFase3 = 'rollo';
     var _lienzosFase3 = DoliopCanvases.createState();
     var _filtroTextoTela = '';
     var _filtroCatTela = 'todas';
+
+    // ═══ CARGA REACTIVA DE TELAS DESDE INVENTARIO / BASE DE DATOS ═══
+    async function cargarTelasDesdeInventario() {
+      var rawMaterials = [];
+      var rawRolls = [];
+
+      // 1. Cargar desde DoliOpRollosDB
+      if (window.DoliOpRollosDB && typeof window.DoliOpRollosDB.getMaterials === 'function') {
+        try {
+          rawMaterials = await window.DoliOpRollosDB.getMaterials();
+          rawRolls = await window.DoliOpRollosDB.getRolls();
+        } catch(e) {
+          console.warn('Error leyendo DoliOpRollosDB:', e);
+        }
+      }
+
+      // 2. Si SQLite de Tauri está disponible y tiene datos
+      if ((!rawMaterials || rawMaterials.length === 0) && window.DoliOpDBService && window.DoliOpDBService.MaterialService) {
+        try {
+          var sqlMats = await window.DoliOpDBService.MaterialService.getAll();
+          if (Array.isArray(sqlMats) && sqlMats.length > 0) {
+            rawMaterials = sqlMats;
+          }
+        } catch(e) {}
+      }
+
+      // 3. Fallback a localStorage directo
+      if (!rawMaterials || rawMaterials.length === 0) {
+        try {
+          var stRaw = localStorage.getItem('doliop_materials_catalog');
+          if (stRaw) {
+            var parsed = JSON.parse(stRaw);
+            if (Array.isArray(parsed)) rawMaterials = parsed;
+          }
+        } catch(e) {}
+      }
+
+      // Filtrar cualquier residuo de demo
+      if (window.DoliOpRollosDB && typeof window.DoliOpRollosDB._isDemoItem === 'function') {
+        rawMaterials = rawMaterials.filter(function(m) { return !window.DoliOpRollosDB._isDemoItem(m); });
+        rawRolls = rawRolls.filter(function(r) { return !window.DoliOpRollosDB._isDemoItem(r); });
+      }
+
+      // 4. Mapear a formato unificado para Nesting
+      _telasDisponibles = rawMaterials.map(function(m) {
+        var mId = String(m.id || m.idMaterial || ('mat_' + Math.random().toString(36).slice(2, 7)));
+        var rollsForMat = rawRolls.filter(function(r) { return String(r.material_id || r.idMaterial) === mId; });
+
+        var anchoCm = 150;
+        if (rollsForMat.length > 0 && rollsForMat[0].anchoRollo) {
+          anchoCm = parseFloat(rollsForMat[0].anchoRollo) || 150;
+        } else if (m.ancho_cm) {
+          anchoCm = parseFloat(m.ancho_cm) || 150;
+        } else if (m.ancho_rollo) {
+          anchoCm = (parseFloat(m.ancho_rollo) > 400 ? parseFloat(m.ancho_rollo) / 10 : parseFloat(m.ancho_rollo)) || 150;
+        }
+
+        var largoCm = 250;
+        if (rollsForMat.length > 0 && rollsForMat[0].longDisponible) {
+          largoCm = Math.round(parseFloat(rollsForMat[0].longDisponible) * 100);
+        }
+
+        var gramajeG = m.gramaje || (m.densidad_kg_m2 ? Math.round(parseFloat(m.densidad_kg_m2) * 1000) : 180);
+        var precioM = parseFloat(m.precio_por_m2 || m.costo_m2 || 3.50) || 3.50;
+        var color = m.color || '#38bdf8';
+
+        return {
+          id: mId,
+          sql_id: m.idMaterial || null,
+          costo_m2: Number(m.precio_por_m2 ?? m.costo_m2 ?? 0),
+          material_id: mId,
+          nombre: m.nombre || 'Tela sin nombre',
+          categoria: (m.tipo || 'algodon').toLowerCase(),
+          ancho_m: Math.round((anchoCm / 100) * 100) / 100,
+          ancho_cm: anchoCm,
+          largo_cm: largoCm,
+          gramaje_g: gramajeG,
+          precio_m: precioM,
+          claseSwatch: 'swatch-custom',
+          colorPredeterminado: color,
+          colores: [color, '#1e293b', '#64748b', '#ffffff'],
+          descripcion: m.descripcion || ('Tejido ' + (m.tipo || 'textil') + ' del inventario.'),
+          rol: ''
+        };
+      });
+
+      // 5. Ajustar selección activa de tela y lienzos
+      if (_telasDisponibles.length > 0) {
+        var stillExists = _telasDisponibles.some(function(t) { return t.id === _telaSeleccionadaId; });
+        if (!stillExists) {
+          _telaSeleccionadaId = _telasDisponibles[0].id;
+        }
+        if (_lienzosFase3) {
+          if (!_telasDisponibles.some(function(t) { return t.id === _lienzosFase3.principal.telaId; })) {
+            _lienzosFase3.principal.telaId = _telasDisponibles[0].id;
+            _lienzosFase3.principal.ancho = _telasDisponibles[0].ancho_cm;
+          }
+          if (_lienzosFase3.secundaria && !_telasDisponibles.some(function(t) { return t.id === _lienzosFase3.secundaria.telaId; })) {
+            _lienzosFase3.secundaria.telaId = _telasDisponibles[1] ? _telasDisponibles[1].id : _telasDisponibles[0].id;
+            _lienzosFase3.secundaria.ancho = _telasDisponibles[1] ? _telasDisponibles[1].ancho_cm : _telasDisponibles[0].ancho_cm;
+          }
+        }
+      } else {
+        _telaSeleccionadaId = '';
+      }
+
+      renderizarTelasDisponibles();
+      if (_telasDisponibles.length > 0) {
+        cargarEditorLienzo();
+      }
+    }
+    window.cargarTelasDesdeInventario = cargarTelasDesdeInventario;
 
     // ═══ FASE 2: GESTIÓN DE MOLDES BENTO MODERNO ═══
     function onFiltrarMoldes(query) {
@@ -3592,6 +3565,20 @@
 
       if (badgeTotal) badgeTotal.textContent = filtradas.length + (filtradas.length === 1 ? ' tela' : ' telas');
 
+      if (filtradas.length === 0) {
+        container.innerHTML = `
+          <div style="padding: 24px 16px; text-align: center; color: var(--text-dim); background: var(--bg-input); border-radius: var(--radius-md); border: 1px dashed var(--border-subtle); margin: 8px 0;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin: 0 auto 8px auto; display: block; opacity: 0.6;"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">No hay telas registradas</div>
+            <div style="font-size: 11px; margin-bottom: 12px;">Agrega telas en el módulo de Inventario de Rollos o crea una para este corte.</div>
+            <button type="button" class="btn-action-outline" onclick="abrirModalNuevaTela()" style="font-size: 11px; padding: 6px 12px; margin: 0 auto; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+              <span>＋ Registrar tela para este corte</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
       filtradas.forEach(function(t) {
         var isSelected = t.id === _telaSeleccionadaId;
         var item = document.createElement('button');
@@ -3602,19 +3589,19 @@
 
         var roleTagHtml = '';
         var assignedTo = [];
-        if (t.id === _lienzosFase3.principal.telaId) assignedTo.push('Lienzo 1');
-        if (_lienzosFase3.secondaryEnabled && t.id === _lienzosFase3.secundaria.telaId) assignedTo.push('Lienzo 2');
+        if (_lienzosFase3 && _lienzosFase3.principal && t.id === _lienzosFase3.principal.telaId) assignedTo.push('Lienzo 1');
+        if (_lienzosFase3 && _lienzosFase3.secondaryEnabled && _lienzosFase3.secundaria && t.id === _lienzosFase3.secundaria.telaId) assignedTo.push('Lienzo 2');
         if (assignedTo.length) roleTagHtml = '<span class="fabric-card-role-tag">' + assignedTo.join(' · ') + '</span>';
 
         item.innerHTML =
-          '<div class="fabric-card-thumb ' + t.claseSwatch + '"></div>' +
+          '<div class="fabric-card-thumb ' + (t.claseSwatch || '') + '" style="background-color: ' + (t.colorPredeterminado || t.color || 'var(--accent-cyan)') + ';"></div>' +
           '<div class="fabric-card-info">' +
-            '<div class="fabric-card-title" title="' + t.nombre + '">' + t.nombre + '</div>' +
+            '<div class="fabric-card-title" title="' + escapeHtml(t.nombre) + '">' + escapeHtml(t.nombre) + '</div>' +
             roleTagHtml +
             '<div class="fabric-card-meta">' +
-              '<span>$ ' + t.precio_m.toFixed(2) + ' / m</span>' +
+              '<span>$ ' + Number(t.precio_m || 0).toFixed(2) + ' / m</span>' +
               '<span>·</span>' +
-              '<span>Ancho: ' + t.ancho_m.toFixed(2) + ' m</span>' +
+              '<span>Ancho: ' + Number(t.ancho_m || 0).toFixed(2) + ' m</span>' +
             '</div>' +
           '</div>' +
           '<div class="fabric-card-check">' +
@@ -3710,7 +3697,20 @@
 
     function seleccionarTela(telaId, restaurar) {
       var tela = _telasDisponibles.find(function(t) { return t.id === telaId; });
-      if (!tela) return;
+      if (!tela) {
+        var lblNombre = document.getElementById('lblDetalleTelaNombre');
+        if (lblNombre) lblNombre.textContent = 'Ninguna tela seleccionada';
+        var lblSpecs = document.getElementById('lblDetalleTelaSpecs');
+        if (lblSpecs) lblSpecs.innerHTML = '<span>Sin medidas de tela</span>';
+        var palette = document.getElementById('paletteDetalleTela');
+        if (palette) palette.innerHTML = '';
+        var swatchGrande = document.getElementById('swatchTelaDetalleGrande');
+        if (swatchGrande) {
+          swatchGrande.className = 'fabric-detail-thumb-box';
+          swatchGrande.style.backgroundColor = 'transparent';
+        }
+        return;
+      }
       if (!restaurar && !guardarEditorLienzo()) return;
       var config = _lienzosFase3[_lienzosFase3.active];
       if (!restaurar && config.telaId !== telaId) {
@@ -3724,7 +3724,8 @@
       // 2. Actualizar Tarjeta Superior de Detalle
       var swatchGrande = document.getElementById('swatchTelaDetalleGrande');
       if (swatchGrande) {
-        swatchGrande.className = 'fabric-detail-thumb-box ' + tela.claseSwatch;
+        swatchGrande.className = 'fabric-detail-thumb-box ' + (tela.claseSwatch || '');
+        swatchGrande.style.backgroundColor = tela.colorPredeterminado || tela.color || 'var(--accent-cyan)';
       }
 
       var lblNombre = document.getElementById('lblDetalleTelaNombre');
@@ -3740,11 +3741,11 @@
       var lblSpecs = document.getElementById('lblDetalleTelaSpecs');
       if (lblSpecs) {
         lblSpecs.innerHTML =
-          '<span>$ ' + tela.precio_m.toFixed(2) + ' / m</span>' +
+          '<span>$ ' + Number(tela.precio_m || 0).toFixed(2) + ' / m</span>' +
           '<span class="fabric-spec-sep">|</span>' +
-          '<span>Ancho: ' + tela.ancho_m.toFixed(2) + ' m</span>' +
+          '<span>Ancho: ' + Number(tela.ancho_m || 0).toFixed(2) + ' m</span>' +
           '<span class="fabric-spec-sep">|</span>' +
-          '<span>Gramaje: ' + tela.gramaje_g + ' g/m²</span>';
+          '<span>Gramaje: ' + (tela.gramaje_g || 180) + ' g/m²</span>';
       }
 
       // Renderizar paleta de puntos de color
@@ -3906,9 +3907,23 @@
         var tela = _telasDisponibles.find(function(t) { return t.id === config.telaId; });
         var usable = DoliopCanvases.geometry(config);
         var fmt = function(value) { return value.toLocaleString('es-PE', { maximumFractionDigits: 2 }); };
-        document.getElementById('summaryP' + number + 'Name').textContent = tela.nombre;
-        document.getElementById('summaryP' + number + 'Sub').textContent = '$ ' + tela.precio_m.toFixed(2) + ' / m | Ancho: ' + tela.ancho_m.toFixed(2) + ' m';
-        document.getElementById('summaryP' + number + 'Swatch').className = 'summary-swatch-box ' + tela.claseSwatch;
+        if (tela) {
+          document.getElementById('summaryP' + number + 'Name').textContent = tela.nombre;
+          document.getElementById('summaryP' + number + 'Sub').textContent = '$ ' + Number(tela.precio_m || 0).toFixed(2) + ' / m | Ancho: ' + Number(tela.ancho_m || 0).toFixed(2) + ' m';
+          var swatchBox = document.getElementById('summaryP' + number + 'Swatch');
+          if (swatchBox) {
+            swatchBox.className = 'summary-swatch-box ' + (tela.claseSwatch || '');
+            swatchBox.style.backgroundColor = tela.colorPredeterminado || tela.color || 'var(--accent-cyan)';
+          }
+        } else {
+          document.getElementById('summaryP' + number + 'Name').textContent = 'Sin tela asignada';
+          document.getElementById('summaryP' + number + 'Sub').textContent = 'Configura una tela en el Lienzo ' + number;
+          var swatchBox = document.getElementById('summaryP' + number + 'Swatch');
+          if (swatchBox) {
+            swatchBox.className = 'summary-swatch-box';
+            swatchBox.style.backgroundColor = 'transparent';
+          }
+        }
         document.getElementById('summaryLienzo' + number + 'Title').textContent = 'Lienzo ' + number + ' (' + (config.tipo === 'fijo' ? 'Lienzo fijo' : 'Rollo de tela') + ')';
         document.getElementById('sumL' + number + 'Ancho').textContent = fmt(config.ancho) + ' cm';
         document.getElementById('sumL' + number + 'Largo').textContent = fmt(config.largo) + ' cm';
@@ -3944,7 +3959,7 @@
     }
     window.cerrarModalNuevaTela = cerrarModalNuevaTela;
 
-    function confirmarAgregarNuevaTela() {
+    async function confirmarAgregarNuevaTela() {
       var inpNom = document.getElementById('inpNuevaTelaNombre');
       var nom = inpNom ? inpNom.value.trim() : '';
       if (!nom) {
@@ -3958,29 +3973,46 @@
       var gramaje = parseInt(document.getElementById('inpNuevaTelaGramaje') ? document.getElementById('inpNuevaTelaGramaje').value : 180) || 180;
       var colorHex = document.getElementById('inpNuevaTelaColor') ? document.getElementById('inpNuevaTelaColor').value : '#2563eb';
 
-      var swatchClass = (cat === 'algodon') ? 'swatch-jersey' : (cat === 'sintetico' ? 'swatch-dryfit' : (cat === 'pique' ? 'swatch-pique' : 'swatch-forro'));
-      var nuevaId = 'tela_' + Date.now();
-      var nuevaTela = {
-        id: nuevaId,
-        material_id: nuevaId,
-        nombre: nom,
-        categoria: cat,
-        ancho_m: Math.round((ancho / 100) * 100) / 100,
-        ancho_cm: ancho,
-        largo_cm: 250,
-        gramaje_g: gramaje,
-        precio_m: precio,
-        claseSwatch: swatchClass,
-        colorPredeterminado: colorHex,
-        colores: [colorHex, '#1e293b', '#64748b', '#ffffff'],
-        descripcion: 'Nuevo tejido añadido al catálogo de producción.',
-        rol: rol
-      };
+      // 1. Guardar en Base de Datos / Catálogo Persistente (DoliOpRollosDB)
+      var nuevoMaterial = null;
+      try {
+        if (window.DoliOpRollosDB && typeof window.DoliOpRollosDB.createMaterial === 'function') {
+          nuevoMaterial = await window.DoliOpRollosDB.createMaterial({
+            nombre: nom,
+            densidad_kg_m2: gramaje / 1000,
+            precio_por_m2: precio,
+            tipo: cat,
+            color: colorHex
+          });
+        }
+      } catch(e) {
+        console.warn('Error al guardar material en DoliOpRollosDB:', e);
+      }
 
-      _telasDisponibles.push(nuevaTela);
+      // Si también está disponible DoliOpDBService en Tauri SQLite
+      try {
+        if (window.DoliOpDBService && window.DoliOpDBService.MaterialService) {
+          await window.DoliOpDBService.MaterialService.create({
+            nombre: nom,
+            tipo: cat,
+            color: colorHex,
+            gramaje: gramaje,
+            costo_m2: precio
+          });
+        }
+      } catch(e) {
+        console.warn('Error al guardar material en SQLite:', e);
+      }
+
+      // Recargar catálogo desde inventario
+      await cargarTelasDesdeInventario();
+
+      var nuevaId = nuevoMaterial ? nuevoMaterial.id : (_telasDisponibles.length ? _telasDisponibles[0].id : null);
       cerrarModalNuevaTela();
-      seleccionarTela(nuevaId);
-      dockLog('Nuevo tejido agregado: ' + nuevaTela.nombre + ' (' + nuevaTela.ancho_cm + ' cm).', 'success');
+      if (nuevaId) {
+        seleccionarTela(nuevaId);
+      }
+      dockLog('Nuevo tejido agregado: ' + nom + ' (' + ancho + ' cm).', 'success');
     }
     window.confirmarAgregarNuevaTela = confirmarAgregarNuevaTela;
 
@@ -4196,7 +4228,7 @@
       var desc = document.getElementById('motorIdealFor');
       if (motorVal === 'deepnest') {
         if (bVel) {
-          bVel.textContent = 'WASM / C++ Adaptativo';
+          bVel.textContent = 'Motor JavaScript';
           bVel.style.background = '#065f46';
           bVel.style.color = '#6ee7b7';
         }
@@ -4237,7 +4269,10 @@
     window.calcularArrayRotaciones = calcularArrayRotaciones;
 
     // ═══ EJECUCIÓN DEL MOTOR DE NESTING DESDE EL STUDIO ═══
-    function lanzarNestingDesdeUI() {
+    var _preparandoNesting = false;
+    async function lanzarNestingDesdeUI() {
+      if (_nestingController || _preparandoNesting) return;
+      try {
       if (!guardarEditorLienzo()) {
         irAFase(3);
         document.querySelector('.canvas-controls-col [aria-invalid="true"]')?.focus();
@@ -4248,19 +4283,22 @@
       var selMotorEl = document.getElementById('selMotor');
       var motorSel = selMotorEl ? selMotorEl.value : 'deepnest';
       var matSel = document.getElementById('selMaterial').value || 'algodon_24_1';
-      var cantidad = parseInt(document.getElementById('inputCantidad').value) || 100;
+      var cantidad = Number(document.getElementById('inputCantidad').value);
+      if (!Number.isSafeInteger(cantidad) || cantidad < 1) throw new Error('La cantidad debe ser un número entero mayor que cero.');
       var anchoCm = parseFloat(document.getElementById('inputAncho').value) || 150;
       var altoCm = parseFloat(document.getElementById('inputAlto').value) || 250;
       var pad1 = _lienzosFase3.principal.padding;
 
       // The editor, preview and motor receive the same usable dimensions.
       var areaPrincipal = DoliopCanvases.geometry(_lienzosFase3.principal);
-      var anchoNetoMm = Math.round(areaPrincipal.ancho * 10);
-      var altoNetoMm = Math.round(areaPrincipal.largo * 10);
+      var anchoNetoMm = Number((areaPrincipal.ancho * 10).toFixed(6));
+      var altoNetoMm = Number((areaPrincipal.largo * 10).toFixed(6));
 
-      var spacing = parseInt(document.getElementById('inputSpacing').value) || 2;
+      var spacing = Number(document.getElementById('inputSpacing').value);
+      if (!Number.isFinite(spacing) || spacing < 0 || document.getElementById('inputSpacing').value.trim() === '') throw new Error('Introduce una separación válida en milímetros.');
       var rotaciones = parseInt(document.getElementById('selRotaciones').value) || 2;
-      var iteracionesNesteo = parseInt(document.getElementById('inputIteraciones').value) || 3;
+      var iteracionesNesteo = Number(document.getElementById('inputIteraciones').value);
+      if (!Number.isSafeInteger(iteracionesNesteo) || iteracionesNesteo < 1 || iteracionesNesteo > 100) throw new Error('Las iteraciones deben ser un entero entre 1 y 100.');
 
       var todosProductos = NestingTextil.gestorProductos.obtenerTodosLosProductos();
       var defsUsadas = JSON.parse(JSON.stringify(todosProductos));
@@ -4268,6 +4306,8 @@
         if (defsUsadas.hasOwnProperty(dk)) delete defsUsadas[dk]._esSemilla;
       }
 
+      if (!defsUsadas[pKey]) throw new Error('Selecciona una prenda con moldes antes de ejecutar.');
+      defsUsadas[pKey].prioridad = 1;
       // Asignar fabric_id y rotaciones permitidas al producto principal
       var rotArrayPrincipal = calcularArrayRotaciones(rotaciones);
       if (defsUsadas[pKey] && defsUsadas[pKey].moldes) {
@@ -4278,15 +4318,22 @@
           } else {
             mItem.fabric_id = 'principal';
           }
-          mItem.rotaciones_permitidas = rotArrayPrincipal;
+          mItem.rotaciones_permitidas = DoliopPreflight.rotations(rotArrayPrincipal, _lienzosFase3[mItem.fabric_id]);
         }
+      }
+
+      if (!_telasDisponibles || _telasDisponibles.length === 0) {
+        alert('No hay telas registradas para el corte. Por favor registra una tela en la Fase 3 antes de continuar.');
+        irAFase(3);
+        return;
       }
 
       var datosTelas = DoliopCanvases.buildInput(_lienzosFase3, _telasDisponibles, NestingTextil.datosSemilla.materialCatalog, _moldesSecundariosIds.length > 0);
       var telasUsadas = datosTelas.telas;
 
       var r15Activo = document.getElementById('chkR15').checked;
-      var r15MinEdge = parseInt(document.getElementById('inputR15MinEdge').value) || 50;
+      var r15MinEdge = Number(document.getElementById('inputR15MinEdge').value);
+      if (r15Activo && (!Number.isFinite(r15MinEdge) || r15MinEdge <= 0)) throw new Error('El borde mínimo para R15 debe ser mayor que cero.');
       var r15Cascada = document.getElementById('selR15Cascada').value === '1';
       var r15RellenoActivo = document.getElementById('chkR15Relleno').checked;
 
@@ -4299,7 +4346,7 @@
       if (rellenoSel && defsUsadas[rellenoSel] && defsUsadas[rellenoSel].moldes) {
         var rotArrayRell = calcularArrayRotaciones(rotRellVal);
         for (var rmi = 0; rmi < defsUsadas[rellenoSel].moldes.length; rmi++) {
-          defsUsadas[rellenoSel].moldes[rmi].rotaciones_permitidas = rotArrayRell;
+          defsUsadas[rellenoSel].moldes[rmi].rotaciones_permitidas = DoliopPreflight.rotations(rotArrayRell, _lienzosFase3[defsUsadas[rellenoSel].moldes[rmi].fabric_id || 'principal']);
         }
       }
 
@@ -4311,6 +4358,22 @@
         productoRelleno = { producto: rellenoSel, talla: tRell };
       }
 
+      _preparandoNesting = true;
+      try {
+        var invokeSource = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+        var loadSource = invokeSource ? function(ruta) { return invokeSource('cmd_leer_molde_svg', {ruta:ruta}); } : null;
+        var sizingWarnings = await DoliopPreflight.prepare(defsUsadas[pKey], loadSource);
+        if (productoRelleno) sizingWarnings.push(...await DoliopPreflight.prepare(defsUsadas[rellenoSel], loadSource));
+        DoliopNestingView.showSizingWarnings(sizingWarnings);
+        sizingWarnings.forEach(function(message) { dockLog(message, 'warn'); });
+      } finally { _preparandoNesting = false; }
+      if (productoRelleno && !buscarMaximoRelleno && (!Number.isSafeInteger(cantFijaRelleno) || cantFijaRelleno < 1)) throw new Error('La cantidad de rescate debe ser un entero mayor que cero.');
+      _nestingController = new AbortController();
+      var runController = _nestingController;
+      var startedAt = performance.now();
+      document.getElementById('btnStripNext').disabled = true;
+      document.getElementById('cutStop').hidden = false;
+      document.getElementById('cutRunStatus').textContent = 'Calculando plantillas y capas…';
       // UI en estado ejecutando
       document.getElementById('btnLanzarNesting').disabled = true;
       document.getElementById('btnDetenerNesting').style.display = 'block';
@@ -4326,6 +4389,7 @@
 
       var motor = NestingTextil.crearMotorNesting({
         engine: motorSel,
+        signal: runController.signal,
         cache: NestingTextil.crearCacheLayouts(),
         iteracionesMax: iteracionesNesteo,
         configSvgNest: {
@@ -4365,13 +4429,40 @@
         }
       };
 
+      // Freeze source data: later UI edits must not change the order being saved.
+      var persistenceContext = {
+        uid: crypto.randomUUID(), iterations:iteracionesNesteo, spacing_mm:spacing,
+        rounded:entrada.config.redondeo_lienzo, r15:r15Activo,
+        canvases:JSON.parse(JSON.stringify(_lienzosFase3)), materials:{}, requests:[]
+      };
+      Object.keys(telasUsadas).forEach(function(fabric) {
+        var material = _telasDisponibles.find(function(t) { return t.id === _lienzosFase3[fabric].telaId; });
+        persistenceContext.materials[fabric] = {sql_id:material.sql_id, key:String(material.id), name:material.nombre,
+          kind:material.categoria, color:material.colorPredeterminado, density:material.gramaje_g/1000, cost:material.costo_m2};
+      });
+      [pKey, productoRelleno ? rellenoSel : null].filter(Boolean).forEach(function(key, idx) {
+        var def=defsUsadas[key];
+        persistenceContext.requests.push({key:key,name:def.nombre,size:idx===0?tallaInicio:productoRelleno.talla,
+          priority:idx===0?1:2,quantity:idx===0?cantidad:(buscarMaximoRelleno?0:cantFijaRelleno),
+          molds:def.moldes.map(function(m) {return {key:String(m.id),name:m.nombre,fabric:m.fabric_id||'principal',
+            quantity:m.qty_per_unit,width_cm:m.ancho_mm/10,height_cm:m.alto_mm/10,path:m.svgPath};})});
+      });
+
       NestingTextil.ejecutarPipeline(entrada, motor, {
         onLog: function(msg) {
           dockLog(msg);
         }
       })
       .then(function(resultadoFinal) {
+        if (runController.signal.aborted) throw Object.assign(new Error('Optimización cancelada.'), { name:'AbortError' });
+        resultadoFinal.tiempo_total_ms = Math.round(performance.now()-startedAt);
+        _contextoResultadoActual = {product:defsUsadas[pKey].nombre || pKey, size:tallaInicio, engine:motorSel, fabrics:{}, warnings:sizingWarnings, persistence:persistenceContext};
+        Object.keys(datosTelas.telas).forEach(function(key) { _contextoResultadoActual.fabrics[key] = datosTelas.materialCatalog[datosTelas.telas[key].material_id].nombre; });
+        var verifiedPlan = DoliopNestingResults.build(resultadoFinal, _contextoResultadoActual);
         _resultadoNestingActual = resultadoFinal;
+        try { localStorage.setItem('doliop_last_cut_plan', JSON.stringify(DoliopNestingResults.snapshot(verifiedPlan))); }
+        catch(saveError) { dockLog('No se pudo guardar el plan completo: '+saveError.message, 'warn'); }
+        document.getElementById('cutRunStatus').textContent = 'Plan calculado · '+(resultadoFinal.tiempo_total_ms/1000).toFixed(1)+' s · '+(motorSel==='deepnest'?'Deepnest / SVGnest JavaScript':'SVGnest');
         // Share the actual completed SVG with Inicio without changing the engine result.
         try {
           var nombresTelasInicio = {};
@@ -4385,39 +4476,7 @@
             fabrics: nombresTelasInicio
           }, localStorage);
 
-          // Persistencia inmutable en SQLite
-          if (window.DoliOpDBService && window.DoliOpDBService.NestingResultService) {
-            window.DoliOpDBService.NestingResultService.guardarEjecucionCompleta({
-              motor: motorSel,
-              iteraciones: iteracionesNesteo,
-              separacion_mm: spacing,
-              r15_activo: r15Activo ? 1 : 0,
-              tiempo_calculo_ms: resultadoFinal?.tiempo_total_ms || 0,
-              lienzos: (resultadoFinal?.gruposPorTela || []).map(function(g) {
-                var p = g.plantillas?.[0];
-                return {
-                  fabric_id: g.fabric_id,
-                  ancho_cm: (g.canvas?.ancho || 1500) / 10,
-                  alto_cm: (g.canvas?.alto || 2500) / 10,
-                  unidades: cantidad,
-                  desperdicio_pct: p?.resultado?.desperdicio_pct || 15,
-                  largo_usado_m: (p?.resultado?.largo_usado_mm || 0) / 1000,
-                  plano_svg_resultado: p?.escenario_1_svg ? new XMLSerializer().serializeToString(p.escenario_1_svg) : null
-                };
-              }),
-              registros: (resultadoFinal?.balance || []).map(function(b) {
-                return {
-                  fabric_id: b.fabric_id || 'principal',
-                  prendas_producidas: b.prendas_producidas || cantidad,
-                  area_util_m2: b.area_util_m2 || 0,
-                  porcentaje_util: b.porcentaje_util || 85,
-                  porcentaje_merma: b.porcentaje_merma || 15
-                };
-              })
-            }).catch(function(errDb) {
-              console.warn('Persistencia SQLite en segundo plano:', errDb);
-            });
-          }
+          // Inventory rolls are explicitly linked by Guardar plan in the results view.
         } catch (errorInicio) {
           dockLog('El corte terminó, pero no se pudo guardar la vista de Inicio: ' + errorInicio.message, 'warn');
         }
@@ -4445,7 +4504,8 @@
         irAFase(5);
       })
       .catch(function(err) {
-        dockLog('ERROR: ' + err.message, 'err');
+        document.getElementById('cutRunStatus').textContent = err.message;
+        dockLog((err.name === 'AbortError' ? '' : 'ERROR: ') + err.message, err.name === 'AbortError' ? 'warn' : 'err');
         var elDockSt = document.getElementById('dockStatusTexto');
         if (elDockSt) elDockSt.textContent = 'Error: ' + err.message;
         var elDot = document.getElementById('statusDot');
@@ -4454,12 +4514,26 @@
         if (elBtnL) elBtnL.disabled = false;
         var elBtnD = document.getElementById('btnDetenerNesting');
         if (elBtnD) elBtnD.style.display = 'none';
+      }).finally(function() {
+        _nestingController = null;
+        document.getElementById('btnStripNext').disabled = false;
+        document.getElementById('cutStop').hidden = true;
       });
+      } catch (validationError) {
+        if (_nestingController) { _nestingController.abort(); _nestingController=null; }
+        document.getElementById('btnLanzarNesting').disabled=false;
+        document.getElementById('btnStripNext').disabled=false;
+        document.getElementById('cutStop').hidden=true;
+        document.getElementById('btnDetenerNesting').style.display='none';
+        dockLog(validationError.message, 'err');
+        document.getElementById('cutRunStatus').textContent = validationError.message;
+        alert(validationError.message);
+      }
     }
     window.lanzarNestingDesdeUI = lanzarNestingDesdeUI;
 
     function detenerNestingDesdeUI() {
-      if (window.SvgNest) window.SvgNest.stop();
+      if (_nestingController) _nestingController.abort();
       dockLog('Detención solicitada por el usuario.', 'warn');
       document.getElementById('dockStatusTexto').textContent = 'Detenido';
       document.getElementById('btnLanzarNesting').disabled = false;
@@ -4468,394 +4542,8 @@
     window.detenerNestingDesdeUI = detenerNestingDesdeUI;
 
     // ═══ RENDERIZADO DE RESULTADOS Y VISOR DE 3 ESCENARIOS NATIVOS ═══
-    function renderizarResultadosEnStudio(res) {
-      if (!res) return;
+    function renderizarResultadosEnStudio(res) { return DoliopNestingView.render(res, _contextoResultadoActual); }
 
-      // KPIs Principales
-      var costo = 0;
-      var peso = 0;
-      var rep = res.material_report || [];
-      for (var r = 0; r < rep.length; r++) {
-        if (rep[r].total_cortado && rep[r].total_cortado.costo_usd) costo += rep[r].total_cortado.costo_usd;
-        if (rep[r].material_util && rep[r].material_util.prendas_efectivas && rep[r].material_util.prendas_efectivas.peso_kg) peso += rep[r].material_util.prendas_efectivas.peso_kg;
-      }
-
-      document.getElementById('kpiCostoTotal').textContent = '$' + costo.toFixed(2);
-      document.getElementById('kpiPesoTotal').textContent = peso.toFixed(2) + ' kg';
-
-      // Eficiencia y tela rescatada
-      var rep0 = rep[0] || {};
-      var comp = rep0.comparativa || rep0.comparativa_eficiencia || {};
-      var rec = comp.recuperacion || {};
-
-      var usoPct = (comp.residuo_final && comp.residuo_final.area_m2 !== undefined)
-        ? (100 - parseFloat(comp.residuo_final.porcentaje || 0)).toFixed(1)
-        : (rep0.material_util && rep0.material_util.porcentaje_uso_promedio ? rep0.material_util.porcentaje_uso_promedio.toFixed(1) : '85.0');
-
-      document.getElementById('kpiEficiencia').textContent = usoPct + '%';
-      document.getElementById('kpiTelaRescatada').textContent = (rec.area_recuperada_m2 || 0) + ' m²';
-      document.getElementById('kpiPrendasRelleno').textContent = '+' + (rec.unidades_relleno_producidas || 0);
-
-      // KPI Moldes R15 Juntados
-      var moldesJuntadosTotal = 0;
-      if (res.gruposPorTela) {
-        res.gruposPorTela.forEach(function(g) {
-          if (g.plantillas) {
-            g.plantillas.forEach(function(pl) {
-              if (pl.metricas_r15_pre && pl.metricas_r15_pre.moldes_juntados) {
-                moldesJuntadosTotal += pl.metricas_r15_pre.moldes_juntados;
-              } else if (pl.layout && pl.layout.metricas_r15_pre && pl.layout.metricas_r15_pre.moldes_juntados) {
-                moldesJuntadosTotal += pl.layout.metricas_r15_pre.moldes_juntados;
-              }
-            });
-          }
-        });
-      }
-      var cardR15 = document.getElementById('kpiCardMoldesJuntados');
-      var valR15 = document.getElementById('kpiMoldesJuntados');
-      if (cardR15 && valR15) {
-        if (moldesJuntadosTotal > 0) {
-          cardR15.style.display = 'flex';
-          valR15.textContent = moldesJuntadosTotal;
-        } else {
-          cardR15.style.display = 'none';
-        }
-      }
-
-      // KPI Demasía MCM
-      var cardDem = document.getElementById('kpiCardDemasia');
-      var valDem = document.getElementById('kpiDemasia');
-      if (cardDem && valDem) {
-        if (res.sincronizacion_mcm && res.sincronizacion_mcm.activo && res.sincronizacion_mcm.demasia_unidades > 0) {
-          cardDem.style.display = 'flex';
-          valDem.textContent = '+' + res.sincronizacion_mcm.demasia_unidades + ' u.';
-        } else {
-          cardDem.style.display = 'none';
-        }
-      }
-
-      // Tarjeta MCM Sincronizada
-      var mcmCard = document.getElementById('cardMcmResults');
-      var mcmDesc = document.getElementById('descMcmResults');
-      if (res.sincronizacion_mcm && res.sincronizacion_mcm.activo) {
-        mcmCard.style.display = 'block';
-        var sm = res.sincronizacion_mcm;
-        mcmDesc.textContent = sm.unidades_solicitadas + ' prendas solicitadas → ' + sm.unidades_sincronizadas + ' sincronizadas en capas perfectas (' + sm.mcm + ' sets). Cero piezas huérfanas.';
-      } else {
-        mcmCard.style.display = 'none';
-      }
-
-      // Control de Rollo Strip
-      var cardRollo = document.getElementById('cardRolloResults');
-      var descRollo = document.getElementById('descRolloResults');
-      var rolloInfo = (rep0.estado_rollo || rep0.control_rollo) || {};
-      if (rolloInfo.longitud_consumida_m !== undefined) {
-        cardRollo.style.display = 'flex';
-        descRollo.textContent = 'Control de Rollo: ' + rolloInfo.longitud_consumida_m + ' m consumidos de ' + rolloInfo.longitud_total_rollo_m + ' m (' + rolloInfo.porcentaje_consumo + '%) — Restante: ' + rolloInfo.longitud_remanente_rollo_m + ' m';
-      }
-
-      // TABLA DE BALANCE INTEGRAL DE MATERIAL Y COMPARATIVA DE RESIDUOS (CERO EMOJIS)
-      var repContainer = document.getElementById('contenedorReporteDetallado');
-      if (repContainer) {
-        if (rep && rep.length > 0) {
-          repContainer.style.display = 'block';
-          repContainer.innerHTML = '';
-
-          for (var rIdx = 0; rIdx < rep.length; rIdx++) {
-            var rItem = rep[rIdx];
-            var rTot = rItem.total_cortado || {};
-            var rUtil = rItem.material_util || {};
-            var rAncla = rUtil.prendas_efectivas || {};
-            var rRelleno = rUtil.remanente_recuperado || { area_m2: 0, longitud_m: 0, peso_kg: 0, costo_usd: 0, porcentaje: 0, unidades_producidas: 0 };
-            var rSubtot = rUtil.subtotal_aprovechable || rAncla;
-            var rRes = rItem.residuos_merma || {};
-            var rDev = rItem.devuelto_al_rollo || { area_m2: 0, longitud_m: 0, peso_kg: 0, valor_no_cobrado_usd: 0 };
-            var rRollo = rItem.estado_rollo || rItem.control_rollo || {};
-            var rComp = rItem.comparativa_eficiencia || rItem.comparativa || {};
-            var huboRelleno = (rRelleno.area_m2 > 0) || (rRelleno.unidades_producidas > 0);
-
-            var cardHtml = '<div class="balance-integral-card" id="balanceCardTela_' + rItem.fabric_id + '">' +
-              '<div class="balance-integral-header">' +
-                '<div class="balance-integral-title">' +
-                  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2.2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>' +
-                  '<span>Balance Integral de Material — Tela: "' + rItem.fabric_id + '" (' + (rItem.material_nombre || 'Material') + ')</span>' +
-                '</div>' +
-                '<span style="font-size:11px; font-weight:700; color:var(--text-muted);">' + (rItem.ancho_rollo_mm ? (rItem.ancho_rollo_mm / 10).toFixed(0) + ' cm ancho' : '') + '</span>' +
-              '</div>' +
-
-              '<div class="balance-table-wrapper">' +
-                '<table class="balance-table">' +
-                  '<thead>' +
-                    '<tr>' +
-                      '<th>Clasificación de Material</th>' +
-                      '<th style="text-align:right;">Proporción</th>' +
-                      '<th style="text-align:right;">Largo (m)</th>' +
-                      '<th style="text-align:right;">Área (m²)</th>' +
-                      '<th style="text-align:right;">Masa (kg)</th>' +
-                      '<th style="text-align:right;">Costo (USD)</th>' +
-                    '</tr>' +
-                  '</thead>' +
-                  '<tbody>' +
-                    '<tr class="balance-row-ancla">' +
-                      '<td>' +
-                        '<span class="balance-badge balance-badge-ancla">' +
-                          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="8"/></svg>' +
-                          '<span>Prendas Principales (Resultado Bruto)</span>' +
-                        '</span>' +
-                      '</td>' +
-                      '<td style="text-align:right;"><strong>' + (rAncla.porcentaje !== undefined ? rAncla.porcentaje + '%' : '—') + '</strong></td>' +
-                      '<td style="text-align:right;">' + (rAncla.longitud_m !== undefined ? rAncla.longitud_m + ' m' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rAncla.area_m2 !== undefined ? rAncla.area_m2 + ' m²' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rAncla.peso_kg !== undefined ? rAncla.peso_kg + ' kg' : '—') + '</td>' +
-                      '<td style="text-align:right; font-weight:700;">$' + (rAncla.costo_usd !== undefined ? rAncla.costo_usd : '—') + '</td>' +
-                    '</tr>' +
-
-                    (huboRelleno ? (
-                    '<tr class="balance-row-relleno">' +
-                      '<td>' +
-                        '<span class="balance-badge balance-badge-relleno">' +
-                          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>' +
-                          '<span>Relleno en Retazos (+' + (rRelleno.unidades_producidas || 0) + ' ' + (rRelleno.producto_id || 'piezas') + ')</span>' +
-                        '</span>' +
-                      '</td>' +
-                      '<td style="text-align:right; color:var(--accent-cyan);"><strong>+' + (rRelleno.porcentaje !== undefined ? rRelleno.porcentaje + '%' : '—') + '</strong></td>' +
-                      '<td style="text-align:right;">' + (rRelleno.longitud_m !== undefined ? rRelleno.longitud_m + ' m' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rRelleno.area_m2 !== undefined ? rRelleno.area_m2 + ' m²' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rRelleno.peso_kg !== undefined ? rRelleno.peso_kg + ' kg' : '—') + '</td>' +
-                      '<td style="text-align:right; font-weight:700; color:var(--accent-cyan);">+$' + (rRelleno.costo_usd !== undefined ? rRelleno.costo_usd : '0.00') + '</td>' +
-                    '</tr>' +
-                    '<tr class="balance-row-subtotal">' +
-                      '<td>' +
-                        '<span class="balance-badge balance-badge-subtotal">' +
-                          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>' +
-                          '<span>SUBTOTAL MATERIAL APROVECHADO</span>' +
-                        '</span>' +
-                      '</td>' +
-                      '<td style="text-align:right; color:var(--accent-emerald);"><strong>' + (rSubtot.porcentaje !== undefined ? rSubtot.porcentaje + '%' : '—') + '</strong></td>' +
-                      '<td style="text-align:right;">' + (rSubtot.longitud_m !== undefined ? rSubtot.longitud_m + ' m' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rSubtot.area_m2 !== undefined ? rSubtot.area_m2 + ' m²' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rSubtot.peso_kg !== undefined ? rSubtot.peso_kg + ' kg' : '—') + '</td>' +
-                      '<td style="text-align:right; font-weight:800; color:var(--accent-emerald);">$' + (rSubtot.costo_usd !== undefined ? rSubtot.costo_usd : '—') + '</td>' +
-                    '</tr>'
-                    ) : '') +
-
-                    '<tr class="balance-row-merma">' +
-                      '<td>' +
-                        '<span class="balance-badge balance-badge-merma">' +
-                          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' +
-                          '<span>' + (huboRelleno ? 'Residuo Final Real (Área Sobrante)' : 'Residuos y Merma Real (No recuperable)') + '</span>' +
-                        '</span>' +
-                      '</td>' +
-                      '<td style="text-align:right; color:var(--accent-coral);"><strong>' + (rRes.porcentaje !== undefined ? rRes.porcentaje + '%' : '—') + '</strong></td>' +
-                      '<td style="text-align:right;">' + (rRes.longitud_m !== undefined ? rRes.longitud_m + ' m' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rRes.area_m2 !== undefined ? rRes.area_m2 + ' m²' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rRes.peso_kg !== undefined ? rRes.peso_kg + ' kg' : '—') + '</td>' +
-                      '<td style="text-align:right; font-weight:700; color:var(--accent-coral);">$' + (rRes.costo_usd !== undefined ? rRes.costo_usd : '—') + '</td>' +
-                    '</tr>' +
-
-                    '<tr class="balance-row-total">' +
-                      '<td>' +
-                        '<span class="balance-badge balance-badge-total">' +
-                          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>' +
-                          '<span>TOTAL CORTADO NETO</span>' +
-                        '</span>' +
-                      '</td>' +
-                      '<td style="text-align:right;"><strong>100.0%</strong></td>' +
-                      '<td style="text-align:right;">' + (rTot.longitud_m !== undefined ? rTot.longitud_m + ' m' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rTot.area_m2 !== undefined ? rTot.area_m2 + ' m²' : '—') + '</td>' +
-                      '<td style="text-align:right;">' + (rTot.peso_kg !== undefined ? rTot.peso_kg + ' kg' : '—') + '</td>' +
-                      '<td style="text-align:right; font-weight:800;">$' + (rTot.costo_usd !== undefined ? rTot.costo_usd : '—') + ' USD</td>' +
-                    '</tr>' +
-
-                    (rDev.area_m2 > 0 ? (
-                    '<tr class="balance-row-devuelto">' +
-                      '<td>' +
-                        '<span class="balance-badge balance-badge-devuelto">' +
-                          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><polyline points="21 3 21 8 16 8"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><polyline points="8 16 3 16 3 21"/></svg>' +
-                          '<span>Devuelto al Rollo (Regla 30%)</span>' +
-                        '</span>' +
-                      '</td>' +
-                      '<td style="text-align:right;">—</td>' +
-                      '<td style="text-align:right;">' + rDev.longitud_m + ' m</td>' +
-                      '<td style="text-align:right;">' + rDev.area_m2 + ' m²</td>' +
-                      '<td style="text-align:right;">' + rDev.peso_kg + ' kg</td>' +
-                      '<td style="text-align:right; font-weight:700; color:var(--accent-emerald);">$' + rDev.valor_no_cobrado_usd + ' (no cobrado)</td>' +
-                    '</tr>'
-                    ) : '') +
-                  '</tbody>' +
-                '</table>' +
-              '</div>';
-
-            // Panel Comparativo de Eficiencia de Rescate
-            if (rComp && rComp.recuperacion && (huboRelleno || rComp.residuo_bruto)) {
-              var rb = rComp.residuo_bruto || {};
-              var rf = rComp.residuo_final || {};
-              var recRes = rComp.recuperacion || {};
-
-              cardHtml += '<div class="comparativa-box">' +
-                '<div class="comparativa-header">' +
-                  '<div class="comparativa-header-title">' +
-                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
-                    '<span>Eficiencia del Software: Comparativa de Residuos (Bruto vs Final) — Tela: "' + rItem.fabric_id + '"</span>' +
-                  '</div>' +
-                  (huboRelleno ? '<span class="comparativa-badge-gain">+' + (recRes.incremento_aprovechamiento_pct || 0) + '% Eficiencia Ganada</span>' : '<span style="font-size:11px; color:var(--text-dim);">Solo prendas ancla</span>') +
-                '</div>' +
-                '<div class="comparativa-cards-grid">' +
-                  '<div class="comparativa-kpi-card bruto">' +
-                    '<span class="comparativa-kpi-title">' +
-                      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-coral)" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' +
-                      '<span>1. Residuo Bruto (Sin Relleno)</span>' +
-                    '</span>' +
-                    '<span class="comparativa-kpi-val" style="color:var(--accent-coral);">' + (rb.area_m2 !== undefined ? rb.area_m2 : '—') + ' m² <small style="font-size:11px; font-weight:400; color:var(--text-muted);">(' + (rb.porcentaje !== undefined ? rb.porcentaje : '—') + '%)</small></span>' +
-                    '<span class="comparativa-kpi-sub">Espacio blanco sin relleno (' + (rb.peso_kg !== undefined ? rb.peso_kg : '—') + ' kg)</span>' +
-                  '</div>' +
-                  '<div class="comparativa-kpi-card recuperado">' +
-                    '<span class="comparativa-kpi-title">' +
-                      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
-                      '<span>2. Recuperado con Rescate</span>' +
-                    '</span>' +
-                    '<span class="comparativa-kpi-val" style="color:var(--accent-cyan);">+' + (recRes.area_recuperada_m2 || 0) + ' m² <small style="font-size:11px; font-weight:400; color:var(--text-muted);">(+' + (recRes.incremento_aprovechamiento_pct || 0) + '%)</small></span>' +
-                    '<span class="comparativa-kpi-sub">+' + (recRes.unidades_relleno_producidas || 0) + ' ' + (recRes.producto_relleno_id || 'piezas') + ' producidas ($' + (recRes.valor_recuperado_usd || 0) + ')</span>' +
-                  '</div>' +
-                  '<div class="comparativa-kpi-card final">' +
-                    '<span class="comparativa-kpi-title">' +
-                      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-amber)" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' +
-                      '<span>3. Residuo Final Real</span>' +
-                    '</span>' +
-                    '<span class="comparativa-kpi-val" style="color:var(--accent-amber);">' + (rf.area_m2 !== undefined ? rf.area_m2 : '—') + ' m² <small style="font-size:11px; font-weight:400; color:var(--text-muted);">(' + (rf.porcentaje !== undefined ? rf.porcentaje : '—') + '%)</small></span>' +
-                    '<span class="comparativa-kpi-sub">Desperdicio neto real sobrante (' + (rf.peso_kg !== undefined ? rf.peso_kg : '—') + ' kg)</span>' +
-                  '</div>' +
-                  '<div class="comparativa-kpi-card tasa">' +
-                    '<span class="comparativa-kpi-title">' +
-                      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-emerald)" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
-                      '<span>4. Tasa de Rescate Merma</span>' +
-                    '</span>' +
-                    '<span class="comparativa-kpi-val" style="color:var(--accent-emerald);">' + (recRes.tasa_rescate_desperdicio_pct || 0) + '%</span>' +
-                    '<span class="comparativa-kpi-sub">Del residuo inicial reconvertido en producto vendible</span>' +
-                  '</div>' +
-                '</div>' +
-              '</div>';
-            }
-
-            cardHtml += '</div>';
-            repContainer.innerHTML += cardHtml;
-          }
-        } else {
-          repContainer.style.display = 'none';
-        }
-      }
-
-      // Pestañas por tela
-      var tabsContainer = document.getElementById('tabsLienzosTela');
-      tabsContainer.innerHTML = '';
-      var grupos = res.gruposPorTela || [];
-
-      for (var g = 0; g < grupos.length; g++) {
-        (function(grp, gIdx) {
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'talla-pill-chip ' + (gIdx === 0 ? 'active' : '');
-          btn.textContent = 'Tela "' + grp.fabric_id + '" (' + (grp.plantillas ? grp.plantillas.length : 0) + ' Plantilla/s)';
-          btn.addEventListener('click', function() {
-            var all = tabsContainer.querySelectorAll('.talla-pill-chip');
-            for (var b = 0; b < all.length; b++) all[b].classList.remove('active');
-            this.classList.add('active');
-            _telaActivaVisor = grp.fabric_id;
-            cargarEscenariosDeTela(grp);
-
-            // Resaltar tarjeta de balance correspondiente si existe
-            var allCards = document.querySelectorAll('.balance-integral-card');
-            allCards.forEach(function(c) { c.style.borderColor = 'var(--border-subtle)'; });
-            var targetCard = document.getElementById('balanceCardTela_' + grp.fabric_id);
-            if (targetCard) targetCard.style.borderColor = 'var(--accent-cyan)';
-          });
-          tabsContainer.appendChild(btn);
-        })(grupos[g], g);
-      }
-
-      if (grupos.length > 0) {
-        cargarEscenariosDeTela(grupos[0]);
-      }
-    }
-
-    function cargarEscenariosDeTela(grupo) {
-      if (!grupo || !grupo.plantillas || grupo.plantillas.length === 0) return;
-      var pl = grupo.plantillas[0]; // Primera plantilla principal
-
-      var s1 = document.getElementById('stageEscenario1');
-      var s2 = document.getElementById('stageEscenario2');
-      var s3 = document.getElementById('stageEscenario3');
-
-      s1.innerHTML = '';
-      s2.innerHTML = '';
-      s3.innerHTML = '';
-
-      if (pl.escenario_1_svg) s1.appendChild(pl.escenario_1_svg);
-      if (pl.escenario_2_svg) s2.appendChild(pl.escenario_2_svg);
-      if (pl.escenario_3_svg) s3.appendChild(pl.escenario_3_svg);
-
-      actualizarTextoExplicativoEscenario(pl);
-    }
-
-    function cambiarEscenarioNativo(tabEl) {
-      var escNum = tabEl.getAttribute('data-escenario');
-      _escenarioActivoVisor = escNum;
-
-      var tabs = tabEl.parentNode.querySelectorAll('.scenario-tab-item');
-      for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
-      tabEl.classList.add('active');
-
-      document.getElementById('stageEscenario1').style.display = (escNum === '1') ? 'flex' : 'none';
-      document.getElementById('stageEscenario2').style.display = (escNum === '2') ? 'flex' : 'none';
-      document.getElementById('stageEscenario3').style.display = (escNum === '3') ? 'flex' : 'none';
-
-      if (_resultadoNestingActual && _resultadoNestingActual.gruposPorTela) {
-        var g = _resultadoNestingActual.gruposPorTela.find(function(item) { return item.fabric_id === _telaActivaVisor; }) || _resultadoNestingActual.gruposPorTela[0];
-        if (g && g.plantillas && g.plantillas[0]) {
-          actualizarTextoExplicativoEscenario(g.plantillas[0]);
-        }
-      }
-    }
-    window.cambiarEscenarioNativo = cambiarEscenarioNativo;
-
-    function actualizarTextoExplicativoEscenario(pl) {
-      var infoText = document.getElementById('scenarioDescriptionText');
-      if (!infoText) return;
-
-      if (_escenarioActivoVisor === '1') {
-        infoText.innerHTML = '<strong>Escenario 1 (Resultado Bruto):</strong> Muestra exclusivamente las piezas del producto ancla sin relleno. Área blanca representa residuo bruto de corte.';
-      } else if (_escenarioActivoVisor === '2') {
-        var franja = pl.evaluacion_franja || {};
-        var huboCorte = franja.corte_30 === true;
-        infoText.innerHTML = '<strong>Escenario 2 (Análisis de Espacio):</strong> ' +
-          (huboCorte ? 'Línea roja discontinua indica corte recto al 30% (devuelto al rollo). ' : '') +
-          'Zonas amarillas muestran huecos internos disponibles para inserción de piezas secundarias.';
-      } else {
-        var resRel = pl.resultado_relleno || {};
-        infoText.innerHTML = '<strong>Escenario 3 (Resultado Final con Rescate):</strong> +' + (resRel.unidades_colocadas_por_lienzo || 0) + ' piezas de relleno ubicadas en los huecos. Reducción directa de la merma textil.';
-      }
-    }
-
-    function descargarSvgActivo() {
-      var stage = document.getElementById('stageEscenario' + _escenarioActivoVisor);
-      var svg = stage ? stage.querySelector('svg') : null;
-      if (!svg) {
-        alert('No hay plano SVG disponible para descargar.');
-        return;
-      }
-      var serializer = new XMLSerializer();
-      var svgStr = serializer.serializeToString(svg);
-      var blob = new Blob([svgStr], { type: 'image/svg+xml' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'DoliOp_Plano_Lienzo_' + _telaActivaVisor + '_Escenario_' + _escenarioActivoVisor + '.svg';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-    window.descargarSvgActivo = descargarSvgActivo;
 
     // ═══ MODAL EDITOR DE MOLDES ═══
     function abrirEditorMoldeUI(productoId, talla, moldeId) {
@@ -4999,16 +4687,17 @@
         actualizarDetalleSegunPrioridad();
       }
 
-      seleccionarTela('algodon_24_1');
-      actualizarPrevisualizadoresCanvas();
-      actualizarSimuladorRollo();
-      actualizarResumenSidebarFase3();
-      actualizarStickyOrderStrip();
-      actualizarDockResumen();
+      cargarTelasDesdeInventario().then(function() {
+        actualizarPrevisualizadoresCanvas();
+        actualizarSimuladorRollo();
+        actualizarResumenSidebarFase3();
+        actualizarStickyOrderStrip();
+        actualizarDockResumen();
+      });
       dockLog('Sistema DoliOp Studio listo.');
     });
 
-    // ═══ SINCRONIZACIÓN EN TIEMPO REAL CON EL CATÁLOGO DE PRODUCTOS ═══
+    // ═══ SINCRONIZACIÓN EN TIEMPO REAL CON EL CATÁLOGO DE PRODUCTOS Y TELAS ═══
     window.addEventListener('storage', function(e) {
       if (e.key === 'doliop_products_catalog' || e.key === 'nestingTextil_moldes_editados') {
         poblarSelects();
@@ -5029,7 +4718,28 @@
           renderizarGaleriaMoldes();
         }
       }
+
+      if (e.key === 'doliop_materials_catalog' || e.key === 'doliop_rolls_inventory') {
+        cargarTelasDesdeInventario().then(function() {
+          actualizarSimuladorRollo();
+          actualizarResumenSidebarFase3();
+        });
+      }
     });
   </script>
+  <dialog id="cutSaveDialog" class="cut-save-dialog" aria-labelledby="cutSaveTitle" aria-describedby="cutSaveIntro">
+    <form id="cutSaveForm">
+      <p class="cut-eyebrow">PLAN DE PRODUCCIÓN</p><h2 id="cutSaveTitle">Vincula tu plan a los rollos</h2>
+      <p id="cutSaveIntro">Elige el rollo de cada tela. Guardaremos las plantillas, sus repeticiones, las medidas y las prendas en SQLite. El metraje no se descuenta al guardar.</p>
+      <div id="cutSaveOptions"></div><p id="cutSaveError" role="status" aria-live="polite"></p>
+      <div class="cut-save-actions"><button id="cutSaveClose" type="button">Volver al plano</button><button id="cutConfirmSave" type="submit">Guardar en SQLite</button></div>
+    </form>
+  </dialog>
+  <dialog id="cutHistoryDialog" class="cut-save-dialog" aria-labelledby="cutHistoryTitle">
+    <p class="cut-eyebrow">ARCHIVO DE CORTE</p><h2 id="cutHistoryTitle">Tus planes guardados</h2>
+    <p>Recupera las plantillas y sus medidas sin volver a ejecutar el motor.</p>
+    <div id="cutHistoryList" role="status"></div>
+    <form method="dialog" class="cut-save-actions"><button type="submit">Cerrar</button></form>
+  </dialog>
 </body>
 </html>

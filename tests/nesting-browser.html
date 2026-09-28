@@ -1,0 +1,58 @@
+<!doctype html><html lang="es" data-theme="light"><meta charset="utf-8"><title>Verificación geométrica de nesting</title><link rel="stylesheet" href="../src/styles/doliop-core.css"><link rel="stylesheet" href="../src/styles/nesting.css"><link rel="stylesheet" href="../src/styles/nesting-sidebar.css"><link rel="stylesheet" href="../src/styles/nesting-appearance.css"><link rel="stylesheet" href="../src/styles/nesting-refinements.css"><link rel="stylesheet" href="../src/styles/nesting-results.css"><style>body{display:block;overflow:auto;height:auto;padding:24px;background:var(--bg-body)}#status{max-height:160px;overflow:auto;font-size:11px;white-space:pre-wrap;margin:10px 0}.qa-toolbar{display:flex;gap:10px;padding:12px}#panelFase5{display:block}</style><body><div class="qa-toolbar"><button id="run">Ejecutar verificaciones</button><label>Tema <select id="qaTheme"><option value="light">Claro</option><option value="dark">Oscuro</option><option value="warm">Cálido</option><option value="cold">Frío</option></select></label></div><details><summary>Verificaciones del motor · datos aislados</summary><pre id="status">Pendiente. Datos aislados: no se guardan ejecuciones ni se modifica el catálogo.</pre></details><div class="nesting-phase-panel active" id="panelFase5">
+              <div class="cut-run-bar"><span id="cutRunStatus" role="status" aria-live="polite">Configura tu pedido y genera un plan de corte.</span><button type="button" id="cutStop" hidden onclick="detenerNestingDesdeUI()">Cancelar cálculo</button><button type="button" onclick="location.href='../doliop-nesting.html'">Abrir Nesting</button></div>
+              <div id="cutEmpty" class="cut-empty">
+                <svg viewBox="0 0 160 120" width="160" height="120" aria-hidden="true"><rect x="20" y="12" width="120" height="96" rx="3" fill="none" stroke="currentColor" stroke-dasharray="3 4"/><path d="M30 22h46v58H30z M84 22h46v34H84z M84 64h46v34H84z M30 88h46v10H30z" fill="currentColor" opacity=".15"/></svg>
+                <h2>Un plano para cada parte del pedido</h2><p>El motor distribuirá los moldes y calculará cuántas capas necesitas. Aquí podrás revisar cada plantilla, sus medidas y el rescate obtenido.</p><button type="button" class="btn-next-phase-cta" onclick="document.getElementById('run').click()">Generar plan de corte</button>
+              </div>
+              <div id="cutResults" hidden>
+                <div class="cut-job-header"><div><p class="cut-eyebrow">PLAN DE PRODUCCIÓN</p><h2 id="cutJobName"></h2><p id="cutJobMeta"></p></div><button type="button" id="cutDownloadPlan">Descargar plan completo</button></div>
+                <div class="cut-kpis">
+                  <div><span>Prendas completas</span><strong id="cutKpiUnits">—</strong><small id="cutExtra"></small></div>
+                  <div><span>Capas de tela</span><strong id="cutKpiLayers">—</strong><small>Repeticiones de todas las plantillas</small></div>
+                  <div><span>Aprovechamiento neto</span><strong id="cutKpiUse">—</strong><small>Ponderado por área y repeticiones</small></div>
+                  <div><span>Prendas de rescate</span><strong id="cutKpiRescue">—</strong><small>Adicionales a la prenda principal</small></div>
+                </div>
+                <div class="cut-workbench">
+                  <aside class="cut-library"><div class="cut-library-title">Planos de corte <span id="cutTemplateCount"></span></div><label class="cut-fabric-label" for="cutFabric">Tela del plano</label><select id="cutFabric"></select><p>Un plano estándar con sus repeticiones y, si hace falta, uno residual.</p><div id="cutTemplateList"></div><dl id="cutSelectionStats"></dl></aside>
+                  <section class="cut-viewer" aria-label="Visor del plano de corte">
+                    <div class="cut-viewer-heading"><div><h3 id="cutTemplateTitle"></h3><p id="cutTemplateSubtitle"></p></div><button type="button" id="cutDownload">Descargar SVG · mm</button></div>
+                    <div class="cut-toolbar"><div id="cutScenarioTabs" aria-label="Vista del plano"><button type="button" data-scenario="1">Principal</button><button type="button" data-scenario="2">Espacio libre</button><button type="button" data-scenario="3">Plan final</button></div><div class="cut-zoom"><button type="button" id="cutZoomOut" aria-label="Alejar plano">−</button><span id="cutZoomValue">100%</span><button type="button" id="cutZoomIn" aria-label="Acercar plano">+</button><button type="button" id="cutFit">Ajustar</button></div></div>
+                    <div id="cutViewport" tabindex="0" aria-label="Plano a escala proporcional; desplázate para ver el detalle"><div class="cut-paper-space"><div class="cut-paper"><span id="cutWidth" class="cut-width"></span><span id="cutHeight" class="cut-height"></span><div id="cutSheet"></div></div></div></div>
+                    <div class="cut-legend"><span><i></i>Principal</span><span><i class="rescue"></i>Rescate</span><span class="cut-scale-note">Medidas del área útil · geometría en mm · vista proporcional</span></div><p id="cutDescription" class="cut-description"></p>
+        </section></div><details class="cut-materials"><summary>Consumo y balance por tela</summary><div id="cutBalances"></div></details></div></div><script src="../src/scripts/nesting-results.js"></script>
+<script src="../src/scripts/nesting-results-view.js"></script>
+<script src="../src/scripts/nesting-preflight.js"></script>
+<script src="../SVGnest-master/util/pathsegpolyfill.js"></script>
+<script src="../SVGnest-master/util/matrix.js"></script>
+<script src="../SVGnest-master/util/domparser.js"></script>
+<script src="../SVGnest-master/util/clipper.js"></script>
+<script src="../SVGnest-master/util/parallel.js"></script>
+<script src="../SVGnest-master/util/geometryutil.js"></script>
+<script src="../SVGnest-master/util/placementworker.js"></script>
+<script src="../SVGnest-master/svgparser.js"></script>
+<script src="../SVGnest-master/svgnest.js"></script>
+<script src="../src/engines/registry.js"></script>
+<script src="../src/engines/svgnest/adapter.js"></script>
+<script src="../src/engines/deepnest/adapter.js"></script>
+<script src="../src/engines/index.js"></script>
+<script src="../src/datos/gestor/conversorUnidadesSvg.js"></script>
+<script src="../src/core/expandirProducto.js"></script>
+<script src="../src/core/particionarPorTela.js"></script>
+<script src="../src/core/calculador/evaluadorFranja.js"></script>
+<script src="../src/core/calculador/generadorEscenariosSvg.js"></script>
+<script src="../src/core/calculadorMateriales.js"></script>
+<script src="../src/core/alineador/geometriaSvg.js"></script>
+<script src="../src/core/alineador/detectorBordes.js"></script>
+<script src="../src/core/alineador/validadorColisiones.js"></script>
+<script src="../src/core/alineador/desempaquetadorSuperMoldes.js"></script>
+<script src="../src/core/alineador/acopladorSuperMoldes.js"></script>
+<script src="../src/core/alineadorBordes.js"></script>
+<script src="../src/core/constructorReporte.js"></script>
+<script src="../src/motor/cacheLayouts.js"></script>
+<script src="../src/motor/nestearUnaVez.js"></script>
+<script src="../src/core/ancla/geometriaMatematica.js"></script>
+<script src="../src/core/ancla/buscadorCapacidad.js"></script>
+<script src="../src/core/ancla/orquestadorRelleno.js"></script>
+<script src="../src/core/orquestadorAncla.js"></script>
+<script src="../src/core/validarPlano.js"></script>
+<script src="../src/core/orquestador.js"></script><script src="nesting-browser.js"></script></body></html>

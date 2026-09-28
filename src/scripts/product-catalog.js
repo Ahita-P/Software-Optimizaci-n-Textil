@@ -67,6 +67,11 @@
         }
       },
 
+      async saveAllProducts(list) {
+        this._saveToStorage(list);
+        return list;
+      },
+
       /**
        * 1. OBTENER PRODUCTOS (READ)
        */
@@ -202,13 +207,13 @@
         var w = parseFloat(patternData.width_cm) || 40.0;
         var h = parseFloat(patternData.height_cm) || 50.0;
 
-        var svgPath = '';
-        var svgViewBox = '';
+        var svgPath = patternData.svgPath || '';
+        var svgViewBox = patternData.svgViewBox || '';
         if (patternData.svgShape) {
           var matchD = patternData.svgShape.match(/\bd\s*=\s*["']([^"']+)["']/i);
-          if (matchD) svgPath = matchD[1];
+          if (matchD && !svgPath) svgPath = matchD[1];
           var matchVb = patternData.svgShape.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
-          if (matchVb) svgViewBox = matchVb[1];
+          if (matchVb && !svgViewBox) svgViewBox = matchVb[1];
         }
         var anchoMm = Math.round(w * 10 * 100) / 100;
         var altoMm = Math.round(h * 10 * 100) / 100;
@@ -216,12 +221,14 @@
           svgViewBox = '0 0 ' + anchoMm + ' ' + altoMm;
         }
 
+        var fileRef = patternData.rutaSvg || patternData.file || (prod.name.replace(/\s+/g, '_') + '_' + sizeKey + '_' + (patternData.name || 'pieza') + '.svg');
         var newMolde = {
           id: id,
           name: patternData.name || ('Molde ' + (prod.moldesPorTalla[sizeKey].length + 1)),
           nombre: patternData.name || ('Molde ' + (prod.moldesPorTalla[sizeKey].length + 1)),
-          file: patternData.file || (prod.name.replace(/\s+/g, '_') + '_' + sizeKey + '_' + (patternData.name || 'pieza') + '.svg'),
-          archivo_origen: patternData.file || (prod.name.replace(/\s+/g, '_') + '_' + sizeKey + '_' + (patternData.name || 'pieza') + '.svg'),
+          file: fileRef,
+          archivo_origen: fileRef,
+          rutaSvg: fileRef,
           qty: parseInt(patternData.qty) || 1,
           qty_per_unit: parseInt(patternData.qty) || 1,
           width_cm: Math.round(w * 10) / 10,
@@ -235,7 +242,7 @@
           rotaciones_permitidas: patternData.rotaciones || [0, 180],
           permitir_espejo: false,
           fabric_id: patternData.fabric_id || 'principal',
-          svgShape: patternData.svgShape || `<svg viewBox="0 0 100 120" fill="none"><rect x="15" y="15" width="70" height="90" rx="6" fill="rgba(56,189,248,0.12)" stroke="${patternData.color || '#38bdf8'}" stroke-width="2.2"/></svg>`,
+          svgShape: patternData.svgShape || (svgPath ? ('<svg viewBox="' + svgViewBox + '" fill="none"><path d="' + svgPath + '" fill="rgba(56,189,248,0.12)" stroke="' + (patternData.color || '#38bdf8') + '" stroke-width="2.2"/></svg>') : ''),
           svgPath: svgPath,
           svgViewBox: svgViewBox
         };
@@ -275,12 +282,16 @@
         if (patternData.color) m.color = patternData.color;
         if (patternData.rotaciones) { m.rotaciones = patternData.rotaciones; m.rotaciones_permitidas = patternData.rotaciones; }
         if (patternData.fabric_id) m.fabric_id = patternData.fabric_id;
+        if (patternData.file) m.file = patternData.file;
+        if (patternData.rutaSvg) m.rutaSvg = patternData.rutaSvg;
+        if (patternData.svgPath) m.svgPath = patternData.svgPath;
+        if (patternData.svgViewBox) m.svgViewBox = patternData.svgViewBox;
         if (patternData.svgShape) {
           m.svgShape = patternData.svgShape;
           var matchD = patternData.svgShape.match(/\bd\s*=\s*["']([^"']+)["']/i);
-          if (matchD) m.svgPath = matchD[1];
+          if (matchD && !m.svgPath) m.svgPath = matchD[1];
           var matchVb = patternData.svgShape.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
-          if (matchVb) m.svgViewBox = matchVb[1];
+          if (matchVb && !m.svgViewBox) m.svgViewBox = matchVb[1];
         }
 
         moldes[idx] = m;
