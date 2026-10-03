@@ -1,0 +1,26 @@
+DoliOp Studio 0.3.2
+
+PDF: cada plantilla distinta tiene su propia hoja A4, con orientación adecuada,
+dimensiones, aprovechamiento y cantidad de repeticiones. El SVG conserva su escala real.
+Se incluyen tres tallas de GORROS: cuatro paneles por gorro, doce SVG en total.
+Son moldes para probar el rescate de retazos, sin márgenes de costura.
+
+Ejecutable actual del proyecto:
+D:\Proyecto Practicas-Pre\src-tauri\target\release\app.exe
+
+Instalador: DoliOp-Studio-Demo-v0.3.2-setup.exe
+Portátil: portable\DoliOp Studio.exe, conservando la carpeta Moldes a su lado.
+Las demos anteriores se conservan en sus propias carpetas.
+
+La aplicación utiliza la misma base SQLite del usuario:
+%APPDATA%\com.doliop.studio\doliop.db
+En este equipo los gorros ya están importados. En otro equipo, sin datos,
+usa Productos > Sincronizar carpeta Moldes para importar los archivos incluidos
+y registra las telas y rollos para preparar un pedido. No se crean datos al iniciar.
+
+Para probar el rescate, elige una prenda distinta como P1 y GORROS como P2.
+Cada gorro completo debe incluir una unidad de sus cuatro paneles.
+
+El motor y sus reglas no se han modificado en esta entrega.
+El plan de optimización está pendiente de revisión en:
+D:\Proyecto Practicas-Pre\docs\PLAN-OPTIMIZACION-MOTOR.md

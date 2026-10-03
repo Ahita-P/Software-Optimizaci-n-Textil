@@ -1,0 +1,51 @@
+[
+  {
+    "pdf": "output/pdf/DoliOp-Reporte-Ejecucion-11-v0.3.2.pdf",
+    "pages": 5,
+    "dedicated_A4_sheets": [
+      {
+        "page": 5,
+        "size_mm": [
+          210.0,
+          297.0
+        ]
+      }
+    ],
+    "passed": true
+  },
+  {
+    "pdf": "tmp/pdfs/a4-multiple-qa.pdf",
+    "pages": 9,
+    "dedicated_A4_sheets": [
+      {
+        "page": 6,
+        "size_mm": [
+          210.0,
+          297.0
+        ]
+      },
+      {
+        "page": 7,
+        "size_mm": [
+          297.0,
+          210.0
+        ]
+      },
+      {
+        "page": 8,
+        "size_mm": [
+          297.0,
+          210.0
+        ]
+      },
+      {
+        "page": 9,
+        "size_mm": [
+          297.0,
+          210.0
+        ]
+      }
+    ],
+    "passed": true
+  }
+]

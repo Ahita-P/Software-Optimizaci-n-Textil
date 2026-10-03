@@ -1,0 +1,20 @@
+DoliOp Studio 0.3.1
+
+Cabecera y navegación compartidas en los cinco módulos. Controles ampliados,
+transición uniforme y animación líquida de la barra lateral.
+Inicio adapta su vista de corte a los cuatro temas. El SVG de corte conserva
+la geometría original, la orientación y sus dimensiones en milímetros.
+
+Para probar en este proyecto:
+D:\Proyecto Practicas-Pre\src-tauri\target\release\app.exe
+
+Instalador: DoliOp-Studio-Demo-v0.3.1-setup.exe
+Portátil: portable\DoliOp Studio.exe, conservando la carpeta Moldes a su lado.
+
+Las variantes utilizan la misma base SQLite del usuario:
+%APPDATA%\com.doliop.studio\doliop.db
+No hay un catálogo alternativo en el navegador ni datos de ejemplo automáticos.
+En un equipo sin registros, usa Productos > Sincronizar carpeta Moldes para
+registrar los archivos incluidos, y registra los materiales y rollos.
+
+Las demos anteriores se mantienen en sus propias carpetas.

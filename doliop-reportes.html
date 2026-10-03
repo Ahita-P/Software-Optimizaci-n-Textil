@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DoliOp Studio — Historial y reportes</title>
+<script>document.documentElement.dataset.theme="warm";</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/styles/doliop-core.css"><link rel="stylesheet" href="src/styles/nesting-sidebar.css"><link rel="stylesheet" href="src/styles/nesting-appearance.css"><link rel="stylesheet" href="src/styles/reportes.css">
+<script type="module" src="src/scripts/reportes.js"></script><script type="module" src="src/scripts/nesting-sidebar.js"></script>
+  <link rel="stylesheet" href="src/styles/desktop-shell.css">
+  <script type="module" src="src/scripts/desktop-shell.js"></script>
+</head><body><div class="desktop-app-frame"><div class="app-canvas"><header class="topbar desktop-topbar" data-shell-module="reportes">
+  <div class="desktop-brand" data-tauri-drag-region>
+    <a href="doliop-bento-dashboard.html" aria-label="DoliOp Studio · Inicio">DoliOp Studio</a>
+    <span class="desktop-module-label" data-tauri-drag-region>Historial</span>
+  </div>
+  <div class="desktop-search" id="topbarSearchContainer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+    <input id="globalSearchInput" type="search" placeholder="Buscar prendas…" aria-label="Buscar prendas en el catálogo" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchResultsList" autocomplete="off">
+    <kbd>Ctrl K</kbd>
+    <div class="desktop-search-results" id="searchFlyoutResults" hidden>
+      <div id="searchResultsList" role="listbox" aria-label="Prendas encontradas"></div>
+      <a class="desktop-search-footer" href="doliop-productos.html" id="searchGoCatalogLink">Abrir catálogo completo <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+  <div class="desktop-topbar-actions">
+    <a class="desktop-topbar-button" id="btnExportarTop" href="doliop-reportes.html" title="Historial y reportes PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v5h4M9 12h6M9 16h6"/></svg><span>Reportes PDF</span>
+    </a>
+    <button class="desktop-topbar-button desktop-topbar-primary" id="btnNuevoProcesoTop" type="button" title="Preparar un nuevo corte">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 4 13 8-13 8z"/></svg><span>Nuevo proceso</span>
+    </button>
+    <div class="desktop-window-controls" aria-label="Controles de ventana">
+      <button id="winBtnMinimize" type="button" aria-label="Minimizar ventana" title="Minimizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="winBtnMaximize" type="button" aria-label="Maximizar o restaurar ventana" title="Maximizar o restaurar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <button id="winBtnClose" type="button" aria-label="Cerrar ventana" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+  </div>
+  <span hidden><span id="statusDot"></span><span id="engineStatusLabel">Motor listo</span></span>
+</header><div class="canvas-inner-body"><aside class="fused-sidebar-container nesting-sidebar" aria-label="Herramientas de DoliOp">
+          <div class="fused-sidebar-content">
+            <!-- Monograma Superior -->
+            <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="DoliOp Studio">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <path d="M17.5 14v7M14 17.5h7"/>
+              </svg>
+              <div class="sidebar-flyout-pill">DoliOp Studio</div>
+            </a>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Navegación Nuclear -->
+            <nav class="sidebar-nav-list" aria-label="Módulos">
+              <!-- 1. Principal / Dashboard -->
+              <a href="doliop-bento-dashboard.html" class="sidebar-nav-item module-nav-link" aria-label="Sección Principal">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                  <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Principal</div>
+              </a>
+
+              <!-- 2. Catálogo de Productos -->
+              <a href="doliop-productos.html" class="sidebar-nav-item module-nav-link" aria-label="Catálogo de Productos">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                  <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Catálogo de Productos</div>
+              </a>
+
+              <a class="sidebar-nesting-launcher module-nav-link" href="doliop-nesting.html" aria-label="Abrir Nesting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 11h10V3M13 11v10M13 16h8"/></svg><span class="sidebar-flyout-pill">Nesting</span></a>
+
+              <!-- 4. Historial -->
+              <div class="sidebar-active-slot">
+                <span class="sidebar-active-well" aria-hidden="true"></span>
+              <a href="doliop-reportes.html" class="sidebar-nav-item" aria-current="page" aria-label="Historial de Reportes">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Historial de Reportes</div>
+              </a>
+              </div>
+
+              <!-- 5. Rollos de Tela -->
+              <a href="doliop-rollos.html" class="sidebar-nav-item module-nav-link" aria-label="Gestión de Rollos">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Rollos de Tela</div>
+              </a>
+            </nav>
+
+            <!-- Utilidades al pie de la barra -->
+            <nav class="sidebar-nav-list sidebar-utilities" aria-label="Utilidades">
+              <div class="sidebar-theme-control">
+                <button class="sidebar-nav-item" type="button" aria-label="Cambiar apariencia" aria-expanded="false" aria-controls="sidebarThemePanel" id="sidebarThemeTrigger">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8"/>
+                    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>
+                  </svg>
+                  <span class="sidebar-flyout-pill">Apariencia</span>
+                </button>
+                <div class="sidebar-theme-panel" id="sidebarThemePanel" hidden>
+                  <span class="sidebar-theme-heading" id="sidebarThemeHeading">Apariencia</span>
+                  <span class="sidebar-theme-description">Tu espacio, a tu manera.</span>
+                  <div class="theme-options-strip" role="radiogroup" aria-labelledby="sidebarThemeHeading">
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="dark"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Oscuro</span></button>
+                    <button class="theme-chip-btn active" type="button" role="radio" aria-checked="true" tabindex="0" data-theme-val="warm"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Cálido</span></button>
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="cold"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Frío</span></button>
+                    <button class="theme-chip-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-val="light"><span class="sidebar-theme-swatch" aria-hidden="true"></span><span>Claro</span></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Notificaciones -->
+              <a href="#" class="sidebar-nav-item" aria-label="Centro de Notificaciones">
+                <span class="notif-badge-dot"></span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Alertas del Sistema</div>
+              </a>
+
+              <!-- Reportes PDF -->
+              <a href="#reportDetail" class="sidebar-nav-item" aria-label="Reportes Técnicos PDF" id="sidebarBtnPdf">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <div class="sidebar-flyout-pill">Reportes Técnicos PDF</div>
+              </a>
+            </nav>
+          </div>
+        </aside>
+<main class="report-main">
+  <header class="report-heading"><div><span class="report-eyebrow">MEMORIA DE TU PRODUCCIÓN</span><h1>Cada corte, en un solo lugar.</h1><p>Consulta tus ejecuciones, revisa sus planos y comparte el reporte completo.</p></div><button id="reportRefresh" class="report-btn" type="button">↻ Actualizar</button></header>
+  <section class="report-stats" aria-label="Resumen del historial filtrado">
+    <div class="report-stat"><span>Ejecuciones<br>en esta selección</span><strong id="statTotal">—</strong></div>
+    <div class="report-stat"><span>Cálculos<br>completados</span><strong id="statComplete">—</strong></div>
+    <div class="report-stat"><span>Prendas previstas<br>en los cálculos</span><strong id="statUnits">—</strong></div>
+    <div class="report-stat"><span>Sin resultado<br>completo</span><strong id="statIssues">—</strong></div>
+  </section>
+  <div class="report-workspace">
+    <section class="report-card report-list-pane" aria-label="Ejecuciones">
+      <form id="reportFilters" class="report-filters">
+        <div class="report-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 5 5"/></svg><input id="reportSearch" type="search" placeholder="Buscar prenda, talla o número de ejecución" aria-label="Buscar ejecución" autocomplete="off"></div>
+        <div class="report-filter-row"><label>Estado<select id="reportState"><option value="">Todos los estados</option><option value="COMPLETADO">Completado</option><option value="ERROR">Con error</option><option value="CANCELADO">Cancelado</option><option value="EN_CURSO">Sin finalizar</option><option value="DETENIDO">Detenido</option></select></label><label>Desde<input type="date" id="reportFrom"></label><label>Hasta<input type="date" id="reportTo"></label></div>
+      </form>
+      <div class="report-list-meta"><span id="reportCount" role="status">Consultando historial…</span><button id="reportClear" class="report-link" type="button">Limpiar filtros</button></div>
+      <div id="reportList" class="report-record-list" aria-live="polite"></div>
+      <nav class="report-pagination" aria-label="Páginas del historial"><button id="reportPrev" class="report-btn" type="button" disabled>← Anterior</button><span id="reportPage">—</span><button id="reportNext" class="report-btn" type="button" disabled>Siguiente →</button></nav>
+    </section>
+    <section id="reportDetail" class="report-card" aria-label="Detalle de la ejecución" tabindex="-1">
+      <div id="reportWelcome" class="report-empty"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="8" y="4" width="29" height="39" rx="5"/><path d="M15 14h15M15 20h10M15 28h6v8h-6zM25 27h6v9h-6z"/></svg><h2>La historia detrás de cada plano</h2><p>Selecciona una ejecución para consultar las cantidades, las reglas aplicadas y cada plantilla de corte.</p></div>
+      <div id="reportContent" hidden>
+        <header class="report-detail-head"><div class="report-detail-kicker"><span id="detailId"></span><span id="detailState" class="report-state"></span></div><h2 id="detailTitle"></h2><p id="detailMeta"></p><div class="report-actions"><button id="reportPdf" class="report-btn primary" type="button">↓ Reporte completo · PDF</button><button id="reportJson" class="report-btn" type="button">Datos de la ejecución</button></div><p id="reportNotice" role="status"></p></header>
+        <div class="report-tabs" role="tablist" aria-label="Contenido del reporte"><button id="tabSummary" role="tab" aria-selected="true" aria-controls="panelSummary" data-panel="Summary">Resumen</button><button id="tabPlans" role="tab" aria-selected="false" aria-controls="panelPlans" tabindex="-1" data-panel="Plans">Planos de corte</button><button id="tabRules" role="tab" aria-selected="false" aria-controls="panelRules" tabindex="-1" data-panel="Rules">Pedido y reglas</button><button id="tabLogs" role="tab" aria-selected="false" aria-controls="panelLogs" tabindex="-1" data-panel="Logs">Registro y archivos</button></div>
+        <div id="panelSummary" class="report-panel" role="tabpanel" aria-labelledby="tabSummary" tabindex="0"></div><div id="panelPlans" class="report-panel" role="tabpanel" aria-labelledby="tabPlans" tabindex="0" hidden></div><div id="panelRules" class="report-panel" role="tabpanel" aria-labelledby="tabRules" tabindex="0" hidden></div><div id="panelLogs" class="report-panel" role="tabpanel" aria-labelledby="tabLogs" tabindex="0" hidden></div>
+      </div>
+    </section>
+  </div>
+</main></div></div></div></body></html>
+

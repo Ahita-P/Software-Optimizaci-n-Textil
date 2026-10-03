@@ -49,34 +49,52 @@
     return candidates.sort((a, b) => b.utilization - a.utilization || b.pieces - a.pieces)[0] || null;
   }
 
-  function read(storage) {
-    const raw = storage.getItem(STORAGE_KEY);
-    if (!raw) return empty();
-    const data = JSON.parse(raw);
-    if (data.version !== 1 || !Array.isArray(data.recent) || !Number.isInteger(data.totalRuns)) throw new Error('El historial guardado no tiene un formato válido.');
-    if (data.best && (typeof data.best.svg !== 'string' || !finite(data.best.utilization) || !(data.best.widthMm > 0 && data.best.heightMm > 0))) throw new Error('No se pudo leer el lienzo guardado.');
-    return data;
-  }
-
-  function merge(previous, candidate, date = new Date().toISOString()) {
-    if (!candidate) return previous;
-    const run = { ...candidate, createdAt: date, id: 'corte-' + (previous.totalRuns + 1) };
-    const { svg, ...summary } = run;
-    const replaceBest = !previous.best || run.utilization > previous.best.utilization || (run.utilization === previous.best.utilization && run.pieces >= previous.best.pieces);
+  function fromHistory(summary = {}) {
+    const rows = Array.isArray(summary.rows) ? summary.rows : [];
+    const detail = summary.bestDetail;
+    const data = detail?.data || {};
+    const snapshot = data.snapshot || {};
+    const templates = Array.isArray(data.templates) && data.templates.length ? data.templates : (snapshot.templates || []);
+    const candidates = templates.map(template => ({
+      ...template,
+      svg: template.svg || template.views?.[template.views.length - 1] || '',
+      widthMm: Number(template.width_mm ?? template.width),
+      heightMm: Number(template.height_mm ?? template.height),
+      utilization: Number(template.efficiency ?? detail?.row?.aprovechamiento)
+    })).filter(template => template.svg && template.widthMm > 0 && template.heightMm > 0);
+    candidates.sort((a, b) => (Number.isFinite(b.utilization) ? b.utilization : -1) - (Number.isFinite(a.utilization) ? a.utilization : -1));
+    const template = candidates[0];
+    const row = detail?.row;
+    const best = row && template ? {
+      id: 'ejecucion-' + row.id,
+      reportId: row.id,
+      product: row.producto || 'Plan de corte',
+      size: row.talla || '',
+      fabric: template.name || data.materials?.[template.fabric]?.name || (template.fabric === 'secundaria' ? 'Tela secundaria' : 'Tela principal'),
+      engine: row.motor || data.engine || '',
+      utilization: Number.isFinite(template.utilization) ? template.utilization : Number(row.aprovechamiento),
+      produced: row.producidas==null?null:Number(row.producidas),
+      widthMm: template.widthMm,
+      heightMm: template.heightMm,
+      svg: template.svg,
+      createdAt: row.fecha
+    } : null;
     return {
       version: 1,
-      totalRuns: previous.totalRuns + 1,
-      best: replaceBest ? run : previous.best,
-      recent: [summary, ...previous.recent].slice(0, 8)
+      totalRuns: Number(summary.total || rows.length),
+      best,
+      recent: rows.map(row => ({
+        id: 'ejecucion-' + row.id,
+        reportId: row.id,
+        product: row.producto || 'Plan de corte',
+        size: row.talla || '',
+        engine: row.motor || '',
+        status: row.estado || '',
+        utilization: row.aprovechamiento == null ? null : Number(row.aprovechamiento),
+        produced: row.producidas == null ? null : Number(row.producidas),
+        createdAt: row.fecha
+      }))
     };
   }
-
-  function capture(result, context, storage, serialize) {
-    const candidate = selectBest(result, context, serialize);
-    if (!candidate) return { saved: false, reason: 'empty' };
-    const data = merge(read(storage), candidate);
-    storage.setItem(STORAGE_KEY, JSON.stringify(data));
-    return { saved: true, data };
-  }
-  return { STORAGE_KEY, empty, usage, selectBest, read, merge, capture };
+  return { empty, usage, selectBest, fromHistory };
 });

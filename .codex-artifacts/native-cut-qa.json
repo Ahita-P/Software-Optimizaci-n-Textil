@@ -1,0 +1,68 @@
+{
+  "before": [
+    {
+      "p": 6,
+      "m": 200,
+      "last": 10,
+      "stock": 80
+    }
+  ],
+  "state": {
+    "working": false,
+    "status": "Plan calculado · 1.4 s · Deepnest / SVGnest JavaScript",
+    "history": "Ejecución #11 guardada automáticamente en el historial.",
+    "result": true
+  },
+  "saved": {
+    "id": 11,
+    "status": "COMPLETADO",
+    "linked": true,
+    "requests": [
+      {
+        "key": "5",
+        "name": "SHORTS",
+        "size": "T-M",
+        "molds": [
+          "174",
+          "175"
+        ]
+      }
+    ],
+    "materials": {
+      "principal": {
+        "color": "#38bdf8",
+        "cost": 14,
+        "density": 0.18,
+        "key": "1",
+        "kind": "lycra",
+        "name": "Lycra",
+        "sql_id": 1
+      }
+    },
+    "templates": [
+      {
+        "area_m2": 1.287305121071,
+        "cut_mm": 2440,
+        "efficiency": 36.6377823619934,
+        "fabric": "principal",
+        "gross_cut_cm": 250,
+        "gross_width_cm": 150,
+        "height_mm": 2440,
+        "kind": "estandar",
+        "repetitions": 1,
+        "rescue": 0,
+        "units": 7,
+        "width_mm": 1440,
+        "physical": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1440mm\" height=\"2440mm\" viewBox=\"0 0 1440 2440\" preserveAspectRatio=\"xMidYMid meet\"><rect data-layer=\"fabric\" x=\"0\" y=\"0\" width=\"1440"
+      }
+    ],
+    "catalog": [
+      {
+        "p": 6,
+        "m": 200,
+        "stock": 80
+      }
+    ],
+    "error": "Guardando…"
+  }
+}

@@ -1,3 +1,9 @@
+import { HistoryService, isDesktop } from '../services/history.js';
+import { catalogReady } from './sqlite-catalog-sync.js';
+import { parseSvg } from './report-svg.js';
+
+await catalogReady;
+
 const $ = id => document.getElementById(id);
 const number = value => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 }).format(value);
 const text = (id, value) => { $(id).textContent = value; };
@@ -36,6 +42,33 @@ function garmentArt(markup) {
   return svg;
 }
 
+function firstPattern(product) {
+  const groups = product?.moldesPorTalla || {};
+  const preferred = [...(product?.sizes || []), ...Object.keys(groups)];
+  for (const size of [...new Set(preferred)]) {
+    if (Array.isArray(groups[size]) && groups[size].length) return groups[size][0];
+  }
+  return null;
+}
+
+function productArt(product) {
+  const pattern = firstPattern(product);
+  let markup = product?.garmentSvg;
+  if (pattern?.svgShape) markup = pattern.svgShape;
+  else if (pattern?.svgPath) {
+    const viewBox = pattern.svgViewBox || `0 0 ${Number(pattern.width_cm || pattern.ancho_cm || 40) * 10} ${Number(pattern.height_cm || pattern.alto_cm || 50) * 10}`;
+    markup = `<svg viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet"><path d="${pattern.svgPath}"/></svg>`;
+  }
+  const art = garmentArt(markup);
+  if (pattern) {
+    art.classList.add('home-garment-pattern');
+    art.dataset.garmentPreview = pattern.previewFlipY && !art.querySelector('[transform]') ? 'raw' : 'source';
+  }
+  return art;
+}
+
+async function loadCatalog(){return DoliOpDB.getProducts();}
+
 function emptyState(title, description) {
   const box = make('div', 'home-empty');
   box.innerHTML = '<svg viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="5" y="3" width="22" height="30" rx="3"/><path d="M11 12h10m-10 6h7m-7 6h10"/></svg>';
@@ -55,7 +88,7 @@ function renderProducts() {
     const link = make('a', 'home-garment');
     link.href = productUrl(product);
     const art = make('div', 'home-garment-art');
-    art.append(make('span', 'home-garment-code', product.sku || 'PRENDA'), garmentArt(product.garmentSvg), make('span', 'home-garment-arrow', '↗'));
+    art.append(make('span', 'home-garment-code', product.sku || 'PRENDA'), productArt(product), make('span', 'home-garment-arrow', '↗'));
     const info = make('div', 'home-garment-info');
     const sizes = Array.isArray(product.sizes) ? product.sizes.length : 0;
     const molds = patternCount(product);
@@ -91,8 +124,11 @@ function renderCatalogStatus() {
 }
 
 function dateLabel(date) {
-  return new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(date));
+  const parsed = new Date(date);
+  return Number.isNaN(parsed.getTime()) ? 'Fecha no registrada' : new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(parsed);
 }
+
+const statusLabel = status => ({ COMPLETADO: 'Completado', ERROR: 'Con error', CANCELADO: 'Cancelado', DETENIDO: 'Detenido', EN_CURSO: 'Sin finalizar' }[status] || status || 'Sin estado');
 
 function renderResults() {
   const best = results.best;
@@ -100,12 +136,21 @@ function renderResults() {
   text('homeRunHint', results.totalRuns ? 'Ver actividad reciente ↗' : 'Tu próximo paso');
   $('homeLayoutFallback').hidden = Boolean(best);
   $('homeLayoutImage').hidden = !best;
+  $('homeLayoutStage').classList.toggle('has-result', Boolean(best));
   $('homeStartLayout').hidden = Boolean(best);
   $('homeViewLayout').hidden = !best;
   if (layoutUrl) { URL.revokeObjectURL(layoutUrl); layoutUrl = null; }
   if (best) {
     layoutUrl = URL.createObjectURL(new Blob([best.svg], { type: 'image/svg+xml' }));
-    for (const id of ['homeLayoutImage', 'homeDialogImage']) { $(id).src = layoutUrl; $(id).alt = 'Lienzo de ' + best.product + ' en ' + best.fabric; }
+    for (const id of ['homeLayoutImage', 'homeDialogImage']) {
+      const preview = $(id), svg = parseSvg(best.svg);
+      preview.replaceChildren(document.importNode(svg, true));
+      preview.setAttribute('aria-label', 'Lienzo de ' + best.product + ' en ' + best.fabric);
+      // Fit the real sheet with its original aspect ratio. Rotation belongs to CSS presentation only.
+      const view = svg.getAttribute('viewBox')?.split(/[ ,]+/).map(Number);
+      const ratio = view?.[2] > 0 && view?.[3] > 0 ? view[2] / view[3] : best.widthMm / best.heightMm;
+      preview.style.setProperty('--layout-ratio', String(ratio));
+    }
     $('homeDownloadLayout').href = layoutUrl;
     $('homeDownloadLayout').download = 'doliop-' + best.id + '.svg';
     text('homeLayoutTitle', 'Tu mejor acomodo');
@@ -113,7 +158,8 @@ function renderResults() {
     text('homeLayoutStatus', 'Optimizado');
     text('homeBestUsage', number(best.utilization) + '%');
     text('homeBestHint', best.product);
-    text('homeCanvasCaption', number(best.widthMm / 10) + ' × ' + number(best.heightMm / 10) + ' cm · ' + best.pieces + ' piezas · ' + number(best.utilization) + '% de aprovechamiento');
+    const output = Number.isFinite(best.produced) ? best.produced + ' prendas previstas' : Number.isFinite(best.pieces) ? best.pieces + ' piezas colocadas' : 'resultado guardado';
+    text('homeCanvasCaption', number(best.widthMm / 10) + ' × ' + number(best.heightMm / 10) + ' cm · ' + output + ' · ' + number(best.utilization) + '% de aprovechamiento');
     text('homeLayoutMeta', best.product + (best.size ? ' · ' + best.size : '') + ' / ' + best.fabric);
     text('homeDialogMeta', $('homeCanvasCaption').textContent + ' · ' + dateLabel(best.createdAt));
   } else {
@@ -127,11 +173,13 @@ function renderResults() {
   const recent = $('homeRecentList');
   recent.replaceChildren();
   for (const run of results.recent) {
-    const row = make('div', 'home-recent-row');
+    const row = make(run.reportId ? 'a' : 'div', 'home-recent-row');
+    if (run.reportId) row.href = 'doliop-reportes.html?id=' + encodeURIComponent(run.reportId);
     const copy = make('div');
-    copy.append(make('strong', '', run.product + (run.size ? ' · ' + run.size : '')), make('p', '', dateLabel(run.createdAt) + ' · ' + run.fabric + ' · ' + run.pieces + ' piezas'));
-    const score = make('div', 'home-recent-usage', number(run.utilization) + '%');
-    score.append(make('small', '', 'aprovechamiento'));
+    const detail = [dateLabel(run.createdAt), statusLabel(run.status), Number.isFinite(run.produced) ? run.produced + ' prendas' : run.fabric, run.engine].filter(Boolean).join(' · ');
+    copy.append(make('strong', '', run.product + (run.size ? ' · ' + run.size : '')), make('p', '', detail));
+    const score = make('div', 'home-recent-usage', Number.isFinite(run.utilization) ? number(run.utilization) + '%' : '—');
+    score.append(make('small', '', Number.isFinite(run.utilization) ? 'aprovechamiento' : 'sin resultado'));
     row.append(make('span', 'home-recent-symbol', '↗'), copy, score);
     recent.append(row);
   }
@@ -141,7 +189,7 @@ function renderResults() {
 async function refresh() {
   const errors = [];
   try {
-    products = await DoliOpDB.getProducts();
+    products = await loadCatalog();
     const selectedCategory = $('homeCategory').value;
     $('homeCategory').replaceChildren(new Option('Todas las categorías', ''));
     [...new Set(products.map(product => product.category).filter(Boolean))].sort().forEach(category => $('homeCategory').add(new Option(category, category)));
@@ -149,8 +197,10 @@ async function refresh() {
     renderProducts();
     renderCatalogStatus();
   } catch { errors.push('No se pudo cargar el catálogo. Vuelve a abrir Inicio para intentarlo de nuevo.'); }
-  try { results = DoliopResults.read(localStorage); renderResults(); }
-  catch { errors.push('No se pudieron leer los cortes guardados. Los datos existentes se han conservado.'); }
+  try {
+    results = DoliopResults.fromHistory(await HistoryService.dashboard());
+    renderResults();
+  } catch { errors.push('No se pudo consultar la actividad de Reportes. Los datos existentes se han conservado.'); }
   $('homeStatus').hidden = !errors.length;
   text('homeStatus', errors.join(' '));
 }
@@ -158,7 +208,7 @@ async function refresh() {
 $('homeCategory').addEventListener('change', () => { page = 0; renderProducts(); });
 $('homeProductsPrev').addEventListener('click', () => { page--; renderProducts(); });
 $('homeProductsNext').addEventListener('click', () => { page++; renderProducts(); });
-window.addEventListener('storage', event => { if ([DoliOpDB.STORAGE_KEY_PRODUCTS, DoliopResults.STORAGE_KEY, null].includes(event.key)) refresh(); });
+window.addEventListener("doliop:data-changed",refresh);
 window.addEventListener('pageshow', refresh);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
@@ -176,51 +226,21 @@ function applyTheme(theme) {
     button.setAttribute('aria-checked', String(selected));
     button.tabIndex = selected ? 0 : -1;
   });
-  try { localStorage.setItem('doliop-bento-theme', theme); localStorage.setItem('doliop_theme', theme); } catch {}
+  window.DoliopPreferences?.setTheme(theme).catch(console.error);
 }
 document.querySelectorAll('.theme-chip-btn').forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.themeVal)));
 applyTheme(document.documentElement.dataset.theme || 'dark');
 for (const id of ['btnNuevoProcesoTop', 'btnSidebarNestingLauncher']) $(id).addEventListener('click', () => { location.href = 'doliop-nesting.html'; });
 for (const id of ['btnExportarTop', 'sidebarBtnPdf']) {
-  $(id).setAttribute('aria-label', 'Imprimir resumen');
-  $(id).title = 'Imprimir resumen';
+  $(id).setAttribute('aria-label', 'Historial y reportes PDF');
+  $(id).title = 'Historial y reportes PDF';
   const label = $(id).querySelector('span');
-  if (label) label.textContent = 'Imprimir resumen';
-  $(id).addEventListener('click', event => { event.preventDefault(); window.print(); });
+  if (label) label.textContent = 'Reportes PDF';
+  $(id).addEventListener('click', event => { event.preventDefault(); location.href='doliop-reportes.html'; });
 }
-document.querySelector('[aria-label="Historial de Reportes"]').href = '#homeRecent';
+document.querySelector('[aria-label="Historial de Reportes"]').href = 'doliop-reportes.html';
 document.querySelector('[aria-label="Centro de Notificaciones"]').href = '#homeReadiness';
 
-const search = $('globalSearchInput');
-const flyout = $('searchFlyoutResults');
-function searchCatalog() {
-  const query = search.value.trim().toLocaleLowerCase('es');
-  const matches = products.filter(product => [product.name, product.category, product.sku, ...(product.sizes || [])].some(value => String(value || '').toLocaleLowerCase('es').includes(query)));
-  const list = $('searchResultsList');
-  list.replaceChildren();
-  flyout.classList.toggle('open', Boolean(query));
-  if (!query) return;
-  for (const product of matches.slice(0, 5)) {
-    const link = make('a', 'search-result-item');
-    link.href = productUrl(product);
-    const thumb = make('div', 'search-result-thumb');
-    thumb.append(garmentArt(product.garmentSvg));
-    const info = make('div', 'search-result-info');
-    info.append(make('div', 'search-result-title', product.name), make('div', 'search-result-meta', product.category + ' · ' + product.sizes.length + ' tallas'));
-    link.append(thumb, info);
-    list.append(link);
-  }
-  if (!matches.length) list.append(make('div', 'search-empty-state', 'No encontramos prendas con ese nombre, talla o categoría.'));
-  $('searchGoCatalogLink').href = 'doliop-productos.html?q=' + encodeURIComponent(search.value.trim());
-}
-search.addEventListener('input', searchCatalog);
-search.addEventListener('focus', searchCatalog);
-search.addEventListener('keydown', event => { if (event.key === 'Enter' && search.value.trim()) location.href = 'doliop-productos.html?q=' + encodeURIComponent(search.value.trim()); });
-document.addEventListener('click', event => { if (!$('topbarSearchContainer').contains(event.target)) flyout.classList.remove('open'); });
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') flyout.classList.remove('open');
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !dialog.open) { event.preventDefault(); search.focus(); search.select(); }
-});
 const today = new Date();
 $('homeToday').dateTime = today.toISOString().slice(0, 10);
 text('homeToday', new Intl.DateTimeFormat('es-PE', { weekday: 'short', day: 'numeric', month: 'long' }).format(today));

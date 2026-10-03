@@ -1,0 +1,10 @@
+DoliOp Studio 0.3.0 — almacenamiento unificado en SQLite
+
+Instalación: abre DoliOp-Studio-Demo-v0.3.0-setup.exe.
+Versión portátil: ejecuta portable\DoliOp Studio.exe y conserva la carpeta Moldes a su lado.
+
+Utiliza la misma base de datos del usuario: %APPDATA%\com.doliop.studio\doliop.db.
+En el primer inicio migra los datos anteriores y conserva su respaldo en la tabla MigracionDatos.
+No carga prendas ni rollos de ejemplo. En una instalación vacía, usa Productos > Sincronizar carpeta Moldes para registrar los archivos incluidos, y registra tus materiales/rollos.
+Las versiones anteriores de la demo se han conservado en sus propias carpetas.
+

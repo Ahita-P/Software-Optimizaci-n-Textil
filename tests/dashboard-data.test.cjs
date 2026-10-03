@@ -41,57 +41,40 @@ test('ignores empty, unmeasured and invalid layouts rather than displaying a fak
   assert.equal(results.usage({ waste_percent: 8.2 }), 91.8);
 });
 
-test('persists the best SVG across visits and retains it after a less efficient new run', () => {
-  const db = storage();
-  assert.equal(results.read(db).best, null);
-  results.capture(run([template(.9)]), { product: 'Primera' }, db, serialize);
-  results.capture(run([template(.75)]), { product: 'Segunda' }, db, serialize);
-  const saved = results.read(db);
-  assert.equal(saved.totalRuns, 2);
-  assert.equal(saved.best.product, 'Primera');
-  assert.equal(saved.best.svg, svg);
-  assert.equal(saved.recent[0].product, 'Segunda');
-  assert.equal('svg' in saved.recent[0], false);
-  results.capture(run([]), {}, db, serialize);
-  assert.equal(results.read(db).totalRuns, 2);
+test('maps the SQLite report history into Inicio without inventing activity', () => {
+  const row = { id: 42, producto: 'Polo técnico', talla: 'T-M', motor: 'Deepnest', estado: 'COMPLETADO', aprovechamiento: 87.4, producidas: 100, fecha: '2026-10-02T10:30:00Z' };
+  const view = results.fromHistory({
+    total: 9,
+    rows: [row],
+    bestDetail: { row, data: { templates: [{ fabric: 'principal', name: 'Jersey', width_mm: 1600, height_mm: 2400, repetitions: 5, units: 20, efficiency: 87.4, svg }] } }
+  });
+  assert.equal(view.totalRuns, 9);
+  assert.equal(view.recent.length, 1);
+  assert.equal(view.recent[0].reportId, 42);
+  assert.equal(view.recent[0].status, 'COMPLETADO');
+  assert.equal(view.best.product, 'Polo técnico');
+  assert.equal(view.best.produced, 100);
+  assert.equal(view.best.widthMm, 1600);
+  assert.equal(view.best.svg, svg);
 });
 
-test('bounds recent metadata while keeping the total number of completed runs', () => {
-  const db = storage();
-  for (let i = 0; i < 12; i++) results.capture(run([template(.8)]), {}, db, serialize);
-  assert.equal(results.read(db).recent.length, 8);
-  assert.equal(results.read(db).totalRuns, 12);
-});
-
-test('storage failure is reported to the caller and does not pretend to save a cut', () => {
-  const db = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
-  assert.throws(() => results.capture(run([template(.8)]), {}, db, serialize), /quota/);
-  const broken = storage(); broken.setItem(results.STORAGE_KEY, '{broken');
-  assert.throws(() => results.read(broken));
-  assert.equal(broken.getItem(results.STORAGE_KEY), '{broken');
-});
-
-function catalog(db) {
-  const scope = { window: {}, localStorage: db, console };
-  vm.runInNewContext(fs.readFileSync(require.resolve('../src/scripts/product-catalog.js'), 'utf8'), scope);
-  return scope.window.DoliOpDB;
+async function catalog(shared){
+ const setup=shared||require('./helpers/sqlite.cjs')();
+ setup.load('product-catalog.js');const api=setup.scope.window.DoliOpDB;await api.refresh();api.markReady();return {api,setup};
 }
 
-test('Inicio and Productos read the same catalog, including edits and an explicitly empty collection', async () => {
-  const db = storage();
-  const first = catalog(db);
-  const initial = await first.getProducts();
-  assert.equal(initial.length, 0);
-  const created = await first.createProduct({ name: 'Athletic personalizado', category: 'Deportivo', sizes: 'T-M' });
-  assert.equal((await catalog(db).getProducts()).length, 1);
-  await first.updateProduct(created.id, { name: 'Athletic modificado' });
-  assert.equal((await catalog(db).getProducts())[0].name, 'Athletic modificado');
-  db.setItem(first.STORAGE_KEY_PRODUCTS, '[]');
-  assert.equal((await catalog(db).getProducts()).length, 0);
+test('all catalog adapters read the same SQLite data including an explicitly empty collection',async()=>{
+ const {api:first,setup}=await catalog();assert.equal((await first.getProducts()).length,0);
+ const created=await first.createProduct({name:'Prenda personalizada',category:'General',sizes:'T-M',fabric:'Tela elegida'});
+ const {api:second}=await catalog(setup);assert.equal((await second.getProducts()).length,1);
+ await first.updateProduct(created.id,{name:'Prenda modificada'});
+ assert.equal((await second.getProducts())[0].name,'Prenda modificada');
+ assert.equal((await second.getProducts())[0].fabric,'Tela elegida');
+ await first.deleteProduct(created.id);assert.equal((await second.getProducts()).length,0);
 });
 
 test('patterns belong to the selected size and empty sizes do not expose unsaved scaled copies', async () => {
-  const db = catalog(storage());
+  const {api:db} = await catalog();
   const product = await db.createProduct({ name: 'Polo Test', sizes: 'T-S, T-M', category: 'Deportivo' });
   await db.addPattern(product.id, 'T-M', { name: 'Torso Base', width_cm: 40, height_cm: 50 });
   const base = await db.getPatternsBySize(product.id, 'T-M');

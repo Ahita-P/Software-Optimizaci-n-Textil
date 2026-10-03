@@ -21,8 +21,12 @@
       used.set(key,(used.get(key)||0)+n.meters);
       if(used.get(key)>r.remaining_m+.000001)throw new Error('El metraje del rollo no alcanza para todas las capas y márgenes.');
     });
+    return {...resultPayload(model,snapshot),bindings};
+  }
+  function resultPayload(model,snapshot) {
+    const c=model.context.persistence,needs=requirements(model);
     return {uid:c.uid,engine:model.context.engine,iterations:c.iterations,spacing_mm:c.spacing_mm,rounded:c.rounded,r15:c.r15,
-      elapsed_ms:model.result.tiempo_total_ms||0,requested:model.requested,produced:model.produced,bindings,requests:c.requests,
+      elapsed_ms:model.result.tiempo_total_ms||0,requested:model.requested,produced:model.produced,requests:c.requests,
       templates:model.entries.map(e=>{
         const n=needs.find(n=>n.fabric===e.fabric);
         return {fabric:e.fabric,kind:e.template.tipo==='residual'?'residual':'estandar',width_mm:e.width,height_mm:e.height,
@@ -31,7 +35,7 @@
           svg:snapshot.templates.find(t=>t.fabric===e.fabric&&t.template===e.template.template_id).svg};
       }),snapshot};
   }
-  const api={requirements,payload};
+  const api={requirements,payload,resultPayload};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.DoliopPlanStorage=api;
   if(!root.document)return;
@@ -91,15 +95,10 @@
     }
     try {
       const needs=requirements(model);
-      const [sqlRolls,localRolls]=await Promise.all([root.DoliOpDBService.NestingResultService.getRollosParaPlan(),root.DoliOpRollosDB.getRolls()]);
+      const sqlRolls=await root.DoliOpDBService.NestingResultService.getRollosParaPlan();
       choices=needs.map(n=>{
         const material=n.material;
-        const sql=sqlRolls.filter(r=>material.sql_id?r.idMaterial===material.sql_id:
-          r.material_local===material.key||(r.material_nombre===material.name&&Math.abs(r.gramaje-material.density*1000)<.001&&Math.abs(r.costo_m2-material.cost)<.001));
-        const local=localRolls.filter(r=>String(r.material_id)===material.key);
-        const localKeys=new Set(local.map(r=>String(r.id)));
-        const options=[...sql.filter(r=>!localKeys.has(r.clave_local)).map(r=>({material:{...material,sql_id:r.idMaterial},roll:{sql_id:r.idRollo,key:r.clave_local||'',lot:r.lote||'',width_cm:Number(r.anchoRollo),total_m:Number(r.longRollo),remaining_m:Number(r.restante)}})),
-          ...local.map(r=>({material,roll:{sql_id:null,key:String(r.id),lot:r.lote||'',width_cm:Number(r.anchoRollo),total_m:Number(r.longRollo),remaining_m:r.estado==='agotado'?0:Number(r.longDisponible)}}))];
+        const options=sqlRolls.filter(r=>Number(r.idMaterial)===Number(material.sql_id)).map(r=>({material:{...material,sql_id:r.idMaterial},roll:{sql_id:r.idRollo,key:String(r.idRollo),lot:r.lote||'',width_cm:Number(r.anchoRollo),total_m:Number(r.longRollo),remaining_m:Number(r.restante)}}));
         const section=node('section');section.className='cut-roll-choice';
         const label=node('label',material.name+' · '+(n.fabric==='principal'?'Tela principal':'Tela secundaria'));
         const select=node('select');select.id='cutRoll-'+n.fabric;label.htmlFor=select.id;

@@ -68,7 +68,7 @@
    * 
    * @param {Array<PieceInput>} pieces - Lista de piezas con id, svg_path, quantity, allowed_rotations_deg, allow_mirror
    * @param {CanvasInput} canvas - { width, height }
-   * @param {NestOptions} options - { engine, fidelity, timeBudgetMs, ... }
+   * @param {NestOptions} options - { engine, fidelity, signal, ... }
    * @returns {Promise<NestResult>}
    */
   async function nestOnce(pieces, canvas, options) {

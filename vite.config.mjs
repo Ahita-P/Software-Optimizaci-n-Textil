@@ -16,8 +16,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         dashboard: resolve(import.meta.dirname, 'doliop-bento-dashboard.html'),
+        reportes: resolve(import.meta.dirname, 'doliop-reportes.html'),
         productos: resolve(import.meta.dirname, 'doliop-productos.html'),
-        motor: resolve(import.meta.dirname, 'index.html'),
         nesting: resolve(import.meta.dirname, 'doliop-nesting.html'),
         rollos: resolve(import.meta.dirname, 'doliop-rollos.html')
       }

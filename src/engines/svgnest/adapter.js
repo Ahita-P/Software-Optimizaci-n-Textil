@@ -31,9 +31,9 @@
     return new Promise(function(resolve,reject) {
       var engine = root.SvgNest;
       if (!engine) { reject(new Error('SVGnest no está disponible.')); return; }
-      var signal = options.signal, finished=false, timer, best=null, stale=0, iterations=0;
+      var signal = options.signal, finished=false, best=null, stale=0, iterations=0;
       function finish(error, result) {
-        if(finished) return; finished=true; clearTimeout(timer); engine.stop();
+        if(finished) return; finished=true; engine.stop();
         if(signal) signal.removeEventListener('abort',abort);
         if(error) reject(error instanceof Error ? error : new Error(error.message || 'No se pudo ejecutar el motor. Comprueba que sus archivos y workers estén disponibles.')); else resolve(result);
       }
@@ -49,7 +49,6 @@
         engine.setbin(parsed.querySelector('#bin'));
       } catch(error) {finish(error);return;}
       var limit=options.iteracionesMax || 3;
-      timer=setTimeout(function(){finish(new Error('El motor excedió el tiempo de cálculo. Revisa la complejidad de los moldes o reduce el lote.'));},options.timeBudgetMs || 120000);
       var started=engine.start(function(p){ if(!finished && options.onProgreso) options.onProgreso(p); },function(list,usage,placed,total,error){
         if(finished) return;
         if(error) {finish(error);return;}

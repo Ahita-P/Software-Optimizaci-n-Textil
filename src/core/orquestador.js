@@ -65,7 +65,7 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
             resultadosPorTela,
             entrada.definicionesProductos,
             entrada.orden,
-            entrada.materialCatalog || entrada.material_catalog || (NestingTextil.datosSemilla && NestingTextil.datosSemilla.materialCatalog),
+            entrada.materialCatalog || entrada.material_catalog,
             entrada.telas || entrada.fabrics
           );
 

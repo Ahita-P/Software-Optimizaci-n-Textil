@@ -1,0 +1,7 @@
+DoliOp Studio Demo v0.2.2
+
+Instalación: ejecuta DoliOp-Studio-Demo-v0.2.2-setup.exe.
+Prueba sin instalar: abre portable\DoliOp Studio.exe y conserva la carpeta _up_ a su lado.
+Esta versión unifica la barra en todos los módulos y corrige el encuadre y la orientación de las vistas de prendas.
+Conserva el catálogo y el historial de la misma base SQLite del perfil de la aplicación.
+Las versiones anteriores se conservan en sus carpetas.

@@ -17,7 +17,7 @@ function runtime() {
 }
 function fixture(quantity,second=false,round=false) {
   const mold=(id,fabric)=>({id,fabric_id:fabric,svgPath:'M0 0H40V60H0Z',qty_per_unit:1,rotaciones_permitidas:[0]});
-  return {definicionesProductos:{p:{prioridad:1,moldes:[mold('front','principal'),...(second?[mold('back','secundaria')]:[])]},other:{prioridad:2,moldes:[mold('other','principal')]}},orden:[{producto:'p',cantidad:quantity}],telas:{principal:{ancho:100,alto:100},...(second?{secundaria:{ancho:140,alto:100}}:{})},productoRelleno:null,config:{r15_activo:false,redondeo_lienzo:round}};
+  return {materialCatalog:{test:{nombre:'Tela de prueba',densidad_kg_m2:0.18,precio_por_m2:0,ancho_rollo:140,longitud_maxima_rollo:1000}},definicionesProductos:{p:{prioridad:1,moldes:[mold('front','principal'),...(second?[mold('back','secundaria')]:[])]},other:{prioridad:2,moldes:[mold('other','principal')]}},orden:[{producto:'p',cantidad:quantity}],telas:{principal:{material_id:"test",ancho:100,alto:100},...(second?{secundaria:{material_id:"test",ancho:140,alto:100}}:{})},productoRelleno:null,config:{r15_activo:false,redondeo_lienzo:round}};
 }
 function motor(failResidual=false) {return {calls:[],nestear(pieces,canvas) {
   this.calls.push(pieces);const count=pieces.reduce((n,p)=>n+p.cantidad_total,0);

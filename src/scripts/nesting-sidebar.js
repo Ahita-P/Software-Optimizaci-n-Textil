@@ -4,6 +4,32 @@
   const sidebar = document.querySelector('.nesting-sidebar');
   if (!sidebar) return;
 
+  const rail = sidebar.querySelector('.fused-sidebar-content');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const liquid = document.createElement('div');
+  liquid.className = 'sidebar-liquid';
+  liquid.setAttribute('aria-hidden', 'true');
+  liquid.innerHTML = '<svg class="sidebar-liquid-filter" width="0" height="0"><defs><filter id="sidebar-liquid-merge" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter></defs></svg><div class="sidebar-liquid-orbs"><i></i><i></i></div>';
+  rail.prepend(liquid);
+  let hovered = null;
+  function follow(button) {
+    hovered = button;
+    const bounds = button.getBoundingClientRect(), parent = rail.getBoundingClientRect();
+    liquid.style.setProperty('--liquid-x', (bounds.left - parent.left + bounds.width / 2) + 'px');
+    liquid.style.setProperty('--liquid-y', (bounds.top - parent.top + bounds.height / 2) + 'px');
+    liquid.classList.add('is-visible');
+  }
+  rail.querySelectorAll('.sidebar-top-box, .sidebar-nav-item, .sidebar-nesting-launcher').forEach(button => {
+    button.addEventListener('pointerenter', () => follow(button));
+    button.addEventListener('focus', () => follow(button));
+    button.addEventListener('pointerdown', () => {
+      if (!motion.matches) button.animate([{ transform: 'scale(1)' }, { transform: 'scale(.91,1.04)' }, { transform: 'scale(1.025,.985)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
+    });
+  });
+  rail.addEventListener('pointerleave', () => { hovered = null; liquid.classList.remove('is-visible'); });
+  rail.addEventListener('focusout', event => { if (!rail.contains(event.relatedTarget)) { hovered = null; liquid.classList.remove('is-visible'); } });
+  new ResizeObserver(() => { if (hovered) follow(hovered); }).observe(rail);
+
   const control = sidebar.querySelector('.sidebar-theme-control');
   const trigger = sidebar.querySelector('#sidebarThemeTrigger');
   const panel = sidebar.querySelector('#sidebarThemePanel');

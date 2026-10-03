@@ -1,0 +1,51 @@
+{
+  "svg": {
+    "unchanged": true,
+    "viewBox": "0 0 1440 2440",
+    "originalViewBox": "0 0 1440 2440",
+    "originalWidth": "1440mm",
+    "originalHeight": "2440mm"
+  },
+  "themes": [
+    {
+      "theme": "light",
+      "stroke": "rgb(25, 26, 27)",
+      "strokeWidth": "1px",
+      "vectorEffect": "non-scaling-stroke",
+      "paper": "rgb(255, 255, 255)"
+    },
+    {
+      "theme": "dark",
+      "stroke": "rgb(241, 241, 239)",
+      "strokeWidth": "1px",
+      "vectorEffect": "non-scaling-stroke",
+      "paper": "rgb(32, 33, 35)"
+    },
+    {
+      "theme": "warm",
+      "stroke": "rgb(232, 170, 112)",
+      "strokeWidth": "1px",
+      "vectorEffect": "non-scaling-stroke",
+      "paper": "rgb(34, 34, 31)"
+    },
+    {
+      "theme": "cold",
+      "stroke": "rgb(56, 189, 248)",
+      "strokeWidth": "1px",
+      "vectorEffect": "non-scaling-stroke",
+      "paper": "rgba(13, 32, 59, 0.88)"
+    }
+  ],
+  "pdf": {
+    "called": 1,
+    "url": "/doliop-reportes.html"
+  },
+  "liquid": {
+    "shown": true,
+    "y": "349.5px",
+    "durations": [
+      "0.42s",
+      "0.65s"
+    ]
+  }
+}

@@ -1,3 +1,5 @@
+import { catalogReady } from './sqlite-catalog-sync.js';
+await catalogReady;
 const db = window.DoliOpRollosDB;
 const $ = id => document.getElementById(id);
 const number = value => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(value) || 0);
@@ -298,12 +300,12 @@ function applyTheme(theme, save = true) {
     const selected = button.dataset.themeVal === theme;
     button.classList.toggle('active',selected); button.setAttribute('aria-checked',String(selected)); button.tabIndex = selected ? 0 : -1;
   });
-  if (save) try { localStorage.setItem('doliop-bento-theme',theme); localStorage.setItem('doliop_theme',theme); } catch {}
+  if (save) window.DoliopPreferences.setTheme(theme).catch(console.error);
 }
 document.querySelectorAll('.theme-chip-btn').forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.themeVal)));
-try { applyTheme(localStorage.getItem('doliop-bento-theme') || localStorage.getItem('doliop_theme') || 'warm', false); } catch { applyTheme('warm',false); }
+try { applyTheme(document.documentElement.dataset.theme || 'warm', false); } catch { applyTheme('warm',false); }
 $('btnSidebarNestingLauncher').addEventListener('click', () => { location.href = 'doliop-nesting.html'; });
-$('sidebarBtnPdf').addEventListener('click', event => { event.preventDefault(); window.print(); });
+$('sidebarBtnPdf').addEventListener('click', event => { event.preventDefault(); location.href='doliop-reportes.html'; });
 $('exportInventory').addEventListener('click', () => {
   const cell = value => '"' + String(value ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g,'""') + '"';
   const rows = [['Lote','Material','Ancho (cm)','Longitud total (m)','Disponible (m)','Estado','Ubicación','Costo de compra (S/)','Fecha de ingreso'], ...rolls.map(r=>[r.lote,materialName(r),r.anchoRollo,r.longRollo,available(r),statusNames[statusOf(r)] || r.estado,r.ubicacion,r.costoTotal,r.fechaIngreso])];

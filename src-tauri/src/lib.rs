@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
 mod cut_plans;
+mod execution_history;
+mod data_unification;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct MoldePiezaItem {
@@ -48,14 +50,22 @@ fn resolve_moldes_base_dir() -> PathBuf {
     // 2. Buscar recursivamente hacia arriba desde la ubicación del ejecutable
     if let Ok(exe_path) = std::env::current_exe() {
         // Release bundles place files declared in `bundle.resources` beside
-        // the executable under `resources/`. Keep the development lookup too.
+        // the executable. Paths declared from the parent directory can be
+        // preserved by Tauri under `_up_`; cover both installer layouts.
         if let Some(exe_dir) = exe_path.parent() {
-            let bundled = exe_dir.join("resources").join("Moldes");
-            if bundled.is_dir() {
-                if let Ok(abs) = bundled.canonicalize() {
-                    return strip_unc(abs);
+            let bundled_candidates = [
+                exe_dir.join("resources").join("Moldes"),
+                exe_dir.join("demo-resources").join("Moldes"),
+                exe_dir.join("_up_").join("demo-resources").join("Moldes"),
+                exe_dir.join("resources").join("_up_").join("demo-resources").join("Moldes"),
+            ];
+            for bundled in bundled_candidates {
+                if bundled.is_dir() {
+                    if let Ok(abs) = bundled.canonicalize() {
+                        return strip_unc(abs);
+                    }
+                    return bundled;
                 }
-                return bundled;
             }
             let sibling = exe_dir.join("Moldes");
             if sibling.is_dir() {
@@ -375,6 +385,24 @@ pub fn run() {
             description: "cut_plans_and_catalog_links",
             sql: include_str!("../migrations/02_cut_plans.sql"),
             kind: tauri_plugin_sql::MigrationKind::Up,
+        },
+        tauri_plugin_sql::Migration {
+            version: 3,
+            description: "execution_history_and_exports",
+            sql: include_str!("../migrations/03_execution_history.sql"),
+            kind: tauri_plugin_sql::MigrationKind::Up,
+        },
+        tauri_plugin_sql::Migration {
+            version: 4,
+            description: "unified_sqlite_storage",
+            sql: include_str!("../migrations/04_unified_storage.sql"),
+            kind: tauri_plugin_sql::MigrationKind::Up,
+        },
+        tauri_plugin_sql::Migration {
+            version: 5,
+            description: "legacy_history_identity",
+            sql: include_str!("../migrations/05_legacy_history_identity.sql"),
+            kind: tauri_plugin_sql::MigrationKind::Up,
         }
     ];
 
@@ -390,7 +418,11 @@ pub fn run() {
             app_close,
             cmd_get_moldes_base_dir,
             cmd_guardar_molde_svg,
+            data_unification::unificar_almacenamiento_local,
             cut_plans::guardar_plan_corte,
+            execution_history::guardar_registro_ejecucion,
+            execution_history::exportar_archivo_ejecucion,
+            execution_history::mostrar_archivo_ejecucion,
             cmd_escanear_carpeta_moldes,
             cmd_leer_molde_svg
         ])
@@ -443,10 +475,28 @@ mod tests {
 
     #[test]
     fn test_cmd_escanear_carpeta_moldes() {
-        let prods = cmd_escanear_carpeta_moldes(None).expect("Debe escanear con éxito");
-        assert_eq!(prods.len(), 6, "Debe encontrar las 6 colecciones con moldes SVG");
-        let total_bytes: usize = prods.iter().flat_map(|p| &p.tallas).flat_map(|t| &t.piezas).map(|pz| pz.svg_content.len()).sum();
-        println!("TOTAL BYTES OF 192 SVGs SANITIZED: {} KB", total_bytes / 1024);
-        assert!(total_bytes < 5_000_000, "El total sanitizado debe ser menor a 5MB, fue: {} bytes", total_bytes);
+        // Use an isolated folder: the user's catalog can grow or be empty.
+        let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join(".codex-artifacts");
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let base = fixtures.join(format!("scan-fixture-{stamp}"));
+        fs::create_dir_all(base.join("PRENDA/T-M/subcarpeta")).unwrap();
+        fs::create_dir_all(base.join("SIN_MOLDES/T-S")).unwrap();
+        let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10mm\" height=\"20mm\" viewBox=\"0 0 10 20\"><metadata>Descartar</metadata><path d=\"M0 0H10V20H0Z\"/></svg>";
+        fs::write(base.join("PRENDA/T-M/panel.svg"), svg).unwrap();
+        fs::write(base.join("PRENDA/T-M/subcarpeta/segundo.svg"), svg).unwrap();
+        fs::write(base.join("SIN_MOLDES/T-S/README.md"), "Sin SVG").unwrap();
+        let prods = cmd_escanear_carpeta_moldes(Some(base.to_string_lossy().into_owned())).expect("Debe escanear con éxito");
+        assert_eq!(prods.len(), 1, "Las carpetas sin SVG no son productos");
+        assert_eq!(prods[0].nombre, "PRENDA");
+        assert_eq!(prods[0].tallas.len(), 1);
+        assert_eq!(prods[0].tallas[0].talla, "T-M");
+        let piezas = &prods[0].tallas[0].piezas;
+        assert_eq!(piezas.len(), 2, "Incluye los SVG de subcarpetas");
+        assert!(piezas.iter().any(|p| p.ruta_relativa == "Moldes/PRENDA/T-M/panel.svg"));
+        assert!(piezas.iter().any(|p| p.ruta_relativa == "Moldes/PRENDA/T-M/subcarpeta/segundo.svg"));
+        assert!(piezas.iter().all(|p| p.svg_content.contains("viewBox=\"0 0 10 20\"") && !p.svg_content.contains("<metadata>")));
+        let resolved = fs::canonicalize(&base).unwrap();
+        assert_eq!(resolved.parent(), Some(fs::canonicalize(&fixtures).unwrap().as_path()));
+        fs::remove_dir_all(resolved).unwrap();
     }
 }

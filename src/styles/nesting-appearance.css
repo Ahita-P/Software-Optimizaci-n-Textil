@@ -131,7 +131,7 @@ html[data-theme="cold"] .nesting-sidebar {
 }
 .nesting-sidebar .sidebar-active-slot [aria-current="page"] { background: var(--sidebar-accent); color: var(--studio-on-accent); border-radius: 50%; }
 .nesting-sidebar .sidebar-nesting-launcher:not([aria-current="page"]) { background: transparent; color: var(--rail-muted); box-shadow: none; border-radius: 13px; }
-.nesting-sidebar .sidebar-nesting-launcher:not([aria-current="page"]):hover { background: var(--rail-hover); color: var(--rail-white); }
+.nesting-sidebar .sidebar-nesting-launcher:not([aria-current="page"]):hover { background: transparent; color: var(--rail-white); }
 .nesting-sidebar .sidebar-flyout-pill, .nesting-sidebar .sidebar-theme-panel {
   background: var(--bg-card);
   color: var(--text-main);

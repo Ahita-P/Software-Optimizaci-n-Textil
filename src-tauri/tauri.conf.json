@@ -1,10 +1,13 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "DoliOp Studio",
-  "version": "0.1.0",
+  "version": "0.3.2",
   "identifier": "com.doliop.studio",
   "build": {
-    "beforeDevCommand": { "script": "npm run build", "wait": true },
+    "beforeDevCommand": {
+      "script": "npm run build",
+      "wait": true
+    },
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
   },
@@ -32,7 +35,9 @@
   },
   "bundle": {
     "active": true,
-    "resources": ["../demo-resources/Moldes"],
+    "resources": [
+      "../demo-resources/Moldes"
+    ],
     "targets": "all",
     "icon": [
       "icons/32x32.png",

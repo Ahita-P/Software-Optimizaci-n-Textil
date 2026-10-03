@@ -96,8 +96,8 @@
   function generarReporteMateriales(params) {
     params = params || {};
     var sheets = params.sheets || [];
-    var catalog = params.materialCatalog || (NestingTextil.datosSemilla && NestingTextil.datosSemilla.materialCatalog) || {};
-    var fabrics = params.fabricsConfig || (NestingTextil.datosSemilla && NestingTextil.datosSemilla.telas) || {};
+    var catalog = params.materialCatalog || {};
+    var fabrics = params.fabricsConfig || {};
 
     var sheetsPorTela = {};
     for (var i = 0; i < sheets.length; i++) {
@@ -116,20 +116,14 @@
 
       var telaSheets = sheetsPorTela[fabricId];
       var telaConf = fabrics[fabricId] || {};
-      var materialId = telaConf.material_id || 'algodon_24_1';
-      var mat = catalog[materialId] || {
-        nombre: 'Material Estándar',
-        densidad_kg_m2: 0.18,
-        precio_por_m2: 12.0,
-        ancho_rollo: 1500,
-        longitud_maxima_rollo: 15000
-      };
-
+      var materialId=telaConf.material_id,mat=catalog[materialId];
+      if(!mat||!(mat.densidad_kg_m2>0)||!Number.isFinite(mat.precio_por_m2)||mat.precio_por_m2<0)throw new Error('Faltan datos del material registrado para '+fabricId+'.');
+      var anchoRolloMm=mat.ancho_rollo || telaConf.ancho;
       var anchoRolloMm = mat.ancho_rollo || (telaConf.alto || 1500);
       var anchoRolloM = anchoRolloMm / 1000;
       var densidad = mat.densidad_kg_m2 ?? 0;
       var precioM2 = mat.precio_por_m2 ?? 0;
-      var maxRolloMm = mat.longitud_maxima_rollo || 15000;
+      var maxRolloMm = mat.longitud_maxima_rollo || null;
       var maxRolloM = maxRolloMm / 1000;
 
       var longitudBrutaMm = 0;
@@ -149,8 +143,8 @@
       for (var j = 0; j < telaSheets.length; j++) {
         var sh = telaSheets[j];
         var reps = sh.repetitions || sh.repeticiones || 1;
-        var canvasWidth = (sh.canvas && (sh.canvas.ancho || sh.canvas.width)) || telaConf.ancho || 1500;
-        var canvasHeight = (sh.canvas && (sh.canvas.alto || sh.canvas.height)) || telaConf.alto || 2500;
+        var canvasWidth = (sh.canvas && (sh.canvas.ancho || sh.canvas.width)) || telaConf.ancho;
+        var canvasHeight = (sh.canvas && (sh.canvas.alto || sh.canvas.height)) || telaConf.alto;
 
         var areaLienzoUnitM2 = (canvasWidth * canvasHeight) / 1000000;
         var evalFranja = evaluarFranja30Porciento(sh, anchoRolloMm);

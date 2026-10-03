@@ -1,0 +1,380 @@
+[
+  {
+    "module": "bento-dashboard",
+    "url": "http://tauri.localhost/doliop-bento-dashboard.html",
+    "theme": "light",
+    "rail": {
+      "width": 64,
+      "height": 840,
+      "y": 60,
+      "x": 0,
+      "border": "0px",
+      "content": {
+        "width": 56,
+        "height": 816,
+        "y": 72,
+        "x": 8
+      },
+      "nesting": {
+        "width": 40,
+        "height": 40,
+        "y": 411.5,
+        "x": 16
+      },
+      "nestingIcon": {
+        "width": 19,
+        "height": 19,
+        "y": 422,
+        "x": 26.5
+      }
+    },
+    "previews": [
+      {
+        "fitted": true,
+        "upright": "translate(0 1570.451155245304) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 155.984375,
+          "height": 96,
+          "y": 1126.96875,
+          "x": 134
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 749.2450637817383) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 156,
+          "height": 96,
+          "y": 1126.96875,
+          "x": 347.984375
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 1409.0023027062416) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 156,
+          "height": 96,
+          "y": 1126.96875,
+          "x": 561.984375
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 1289.8190422058105) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 156,
+          "height": 96,
+          "y": 1126.96875,
+          "x": 775.984375
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 1686.3169605731964) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 156,
+          "height": 96,
+          "y": 1126.96875,
+          "x": 989.984375
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 1367.4137802124023) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 155.984375,
+          "height": 96,
+          "y": 1126.96875,
+          "x": 1203.984375
+        }
+      }
+    ]
+  },
+  {
+    "module": "productos",
+    "url": "http://tauri.localhost/doliop-productos.html",
+    "theme": "light",
+    "rail": {
+      "width": 64,
+      "height": 840,
+      "y": 60,
+      "x": 0,
+      "border": "0px",
+      "content": {
+        "width": 56,
+        "height": 816,
+        "y": 72,
+        "x": 8
+      },
+      "nesting": {
+        "width": 40,
+        "height": 40,
+        "y": 411.5,
+        "x": 16
+      },
+      "nestingIcon": {
+        "width": 19,
+        "height": 19,
+        "y": 422,
+        "x": 26.5
+      }
+    },
+    "previews": [
+      {
+        "fitted": true,
+        "upright": "translate(0 1919.688704073429) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 289.328125,
+          "height": 106,
+          "y": 483.984375,
+          "x": 332
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 1195.8497619628906) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 289.328125,
+          "height": 106,
+          "y": 483.984375,
+          "x": 705.328125
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 2053.9522538781166) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 289.34375,
+          "height": 106,
+          "y": 483.984375,
+          "x": 1078.65625
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 5839.4146728515625) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 289.328125,
+          "height": 106,
+          "y": 833.484375,
+          "x": 332
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 2181.557789862156) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 289.328125,
+          "height": 106,
+          "y": 833.484375,
+          "x": 705.328125
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 957.02001953125) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 289.34375,
+          "height": 106,
+          "y": 833.484375,
+          "x": 1078.65625
+        }
+      }
+    ]
+  },
+  {
+    "module": "nesting",
+    "url": "http://tauri.localhost/doliop-nesting.html",
+    "theme": "light",
+    "rail": {
+      "width": 64,
+      "height": 840,
+      "y": 60,
+      "x": 0,
+      "border": "0px",
+      "content": {
+        "width": 56,
+        "height": 816,
+        "y": 72,
+        "x": 8
+      },
+      "nesting": {
+        "width": 40,
+        "height": 40,
+        "y": 411.5,
+        "x": 16
+      },
+      "nestingIcon": {
+        "width": 19,
+        "height": 19,
+        "y": 422,
+        "x": 26.5
+      }
+    },
+    "previews": [
+      {
+        "fitted": true,
+        "upright": "translate(0 957.02001953125) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 136.75,
+          "height": 132,
+          "y": 356.578125,
+          "x": 320
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 2181.557789862156) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 136.75,
+          "height": 132,
+          "y": 356.578125,
+          "x": 524.75
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 5839.4146728515625) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 136.75,
+          "height": 132,
+          "y": 356.578125,
+          "x": 729.5
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 2053.9522538781166) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 136.75,
+          "height": 132,
+          "y": 356.578125,
+          "x": 934.25
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 1195.8497619628906) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 136.75,
+          "height": 132,
+          "y": 620.421875,
+          "x": 320
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 1919.688704073429) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 136.75,
+          "height": 132,
+          "y": 620.421875,
+          "x": 524.75
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 957.02001953125) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 212,
+          "height": 140,
+          "y": 221.1875,
+          "x": 1156
+        }
+      },
+      {
+        "fitted": true,
+        "upright": "translate(0 957.02001953125) scale(1 -1)",
+        "inside": true,
+        "viewport": {
+          "width": 26,
+          "height": 26,
+          "y": 840,
+          "x": 110
+        }
+      }
+    ]
+  },
+  {
+    "module": "reportes",
+    "url": "http://tauri.localhost/doliop-reportes.html?id=1",
+    "theme": "light",
+    "rail": {
+      "width": 64,
+      "height": 840,
+      "y": 60,
+      "x": 0,
+      "border": "0px",
+      "content": {
+        "width": 56,
+        "height": 816,
+        "y": 72,
+        "x": 8
+      },
+      "nesting": {
+        "width": 40,
+        "height": 40,
+        "y": 411.5,
+        "x": 16
+      },
+      "nestingIcon": {
+        "width": 19,
+        "height": 19,
+        "y": 422,
+        "x": 26.5
+      }
+    },
+    "previews": []
+  },
+  {
+    "module": "rollos",
+    "url": "http://tauri.localhost/doliop-rollos.html",
+    "theme": "light",
+    "rail": {
+      "width": 64,
+      "height": 840,
+      "y": 60,
+      "x": 0,
+      "border": "0px",
+      "content": {
+        "width": 56,
+        "height": 816,
+        "y": 72,
+        "x": 8
+      },
+      "nesting": {
+        "width": 40,
+        "height": 40,
+        "y": 411.5,
+        "x": 16
+      },
+      "nestingIcon": {
+        "width": 19,
+        "height": 19,
+        "y": 422,
+        "x": 26.5
+      }
+    },
+    "previews": []
+  }
+]

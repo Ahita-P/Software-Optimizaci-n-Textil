@@ -3,13 +3,23 @@
  * Servicio Centralizado de Base de Datos SQLite para DoliOp Studio.
  * 
  * Utiliza @tauri-apps/plugin-sql cuando corre en la aplicación Desktop (Tauri).
- * Incluye fallback seguro de memoria/localStorage si se ejecuta en un navegador web convencional.
+ * SQLite es la única fuente de datos persistentes.
  * Implementa trazabilidad completa mediante Eliminación y Edición Lógica (Soft Delete).
  */
 
 let _dbInstance = null;
 let _dbOpening = null;
 const DB_PATH = 'sqlite:doliop.db';
+const positive = (v,label) => { if(v == null || v === '' || !Number.isFinite(Number(v)) || Number(v)<=0) throw new Error(label+' debe ser mayor que cero.'); return Number(v); };
+const nonnegative = (v,label) => { if(v == null || v === '' || !Number.isFinite(Number(v)) || Number(v)<0) throw new Error(label+' debe ser igual o mayor que cero.'); return Number(v); };
+const rotationsOf = value => {
+  if(!Array.isArray(value) || !value.length || value.some(n=>!Number.isFinite(n))) throw new Error('Define los giros permitidos del molde.');
+  return [...new Set(value.map(n=>((n%360)+360)%360))];
+};
+export const SettingsService = {
+  async get(key) { const db=await getDb(); const rows=await db.select('SELECT valor_json FROM Configuracion WHERE clave=$1',[key]); return rows.length ? JSON.parse(rows[0].valor_json) : null; },
+  async set(key,value) { const db=await getDb(); await db.execute('INSERT INTO Configuracion(clave,valor_json) VALUES($1,$2) ON CONFLICT(clave) DO UPDATE SET valor_json=excluded.valor_json,actualizado_en=CURRENT_TIMESTAMP',[key,JSON.stringify(value)]); }
+};
 
 // Detección segura del entorno de ejecución
 function isTauri() {
@@ -33,9 +43,7 @@ export async function getDb() {
     return _dbOpening;
   }
 
-  // Fallback transparente si se navega directamente vía HTTP en navegador
-  _dbInstance = createBrowserFallback();
-  return _dbInstance;
+  throw new Error('Abre DoliOp Studio en Tauri para acceder a SQLite. El navegador no almacena datos del programa.');
 }
 
 // ============================================================
@@ -53,12 +61,12 @@ export const MaterialService = {
     return rows[0] || null;
   },
 
-  async create({ nombre, tipo = 'Jersey', color = '#38bdf8', gramaje = 180, costo_m2 = 15.0 }) {
+  async create({ nombre, tipo = '', color, gramaje, costo_m2 }) {
     const db = await getDb();
     const res = await db.execute(
       `INSERT INTO Material (nombre, tipo, color, gramaje, costo_m2, activo) 
        VALUES ($1, $2, $3, $4, $5, 1);`,
-      [nombre.trim(), tipo, color, Number(gramaje), Number(costo_m2)]
+      [nombre.trim(), tipo, color, positive(gramaje,'El gramaje'), nonnegative(costo_m2,'El costo')]
     );
     return res.lastInsertId;
   },
@@ -69,7 +77,7 @@ export const MaterialService = {
       `UPDATE Material 
        SET nombre = $1, tipo = $2, color = $3, gramaje = $4, costo_m2 = $5 
        WHERE idMaterial = $6 AND activo = 1;`,
-      [nombre.trim(), tipo, color, Number(gramaje), Number(costo_m2), id]
+      [nombre.trim(), tipo, color, positive(gramaje,'El gramaje'), nonnegative(costo_m2,'El costo'), id]
     );
     return true;
   },
@@ -77,6 +85,8 @@ export const MaterialService = {
   // Eliminación Lógica (Trazabilidad)
   async delete(id) {
     const db = await getDb();
+    const linked = await db.select('SELECT idRollo FROM Rollo WHERE idMaterial=$1 AND activo=1 LIMIT 1', [id]);
+    if (linked.length) throw new Error('Este material tiene rollos vinculados. Reasigna o elimina esos rollos primero.');
     await db.execute(
       `UPDATE Material 
        SET activo = 0, eliminado_en = CURRENT_TIMESTAMP 
@@ -102,25 +112,20 @@ export const RolloService = {
     return rows[0] || null;
   },
 
-  async create({ idMaterial, lote, longRollo, anchoRollo, costoTotal, estado = 'disponible' }) {
-    const db = await getDb();
-    const long = Number(longRollo);
-    const res = await db.execute(
-      `INSERT INTO Rollo (idMaterial, lote, longRollo, anchoRollo, restante, costoTotal, estado, activo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 1);`,
-      [idMaterial, lote || null, long, Number(anchoRollo), long, Number(costoTotal || 0), estado]
-    );
+  async create({ idMaterial, lote, longRollo, anchoRollo, restante=longRollo, costoTotal, estado='disponible', ubicacion='' }) {
+    const db=await getDb(); const total=positive(longRollo,'La longitud'), width=positive(anchoRollo,'El ancho'), left=nonnegative(restante,'El metraje disponible');
+    if(left>total) throw new Error('El metraje disponible supera la longitud total.');
+    if(!(await MaterialService.getById(idMaterial))) throw new Error('El material no está registrado.');
+    const res=await db.execute('INSERT INTO Rollo(idMaterial,lote,longRollo,anchoRollo,restante,costoTotal,estado,ubicacion) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[Number(idMaterial),lote||null,total,width,left,nonnegative(costoTotal,'El costo'),left===0?'agotado':estado,ubicacion]);
     return res.lastInsertId;
   },
-
-  async update(id, { lote, longRollo, anchoRollo, restante, costoTotal, estado }) {
-    const db = await getDb();
-    await db.execute(
-      `UPDATE Rollo 
-       SET lote = $1, longRollo = $2, anchoRollo = $3, restante = $4, costoTotal = $5, estado = $6
-       WHERE idRollo = $7 AND activo = 1;`,
-      [lote || null, Number(longRollo), Number(anchoRollo), Number(restante), Number(costoTotal), estado, id]
-    );
+  async update(id, data) {
+    const current=await this.getById(id); if(!current) throw new Error('Rollo no encontrado.');
+    const v={...current,...data}, total=positive(v.longRollo,'La longitud'), left=nonnegative(v.restante,'El metraje disponible');
+    if(left>total) throw new Error('El metraje disponible supera la longitud total.');
+    if(!(await MaterialService.getById(v.idMaterial))) throw new Error('El material no está registrado.');
+    const db=await getDb();
+    await db.execute('UPDATE Rollo SET idMaterial=$1,lote=$2,longRollo=$3,anchoRollo=$4,restante=$5,costoTotal=$6,estado=$7,ubicacion=$8 WHERE idRollo=$9 AND activo=1',[Number(v.idMaterial),v.lote||null,total,positive(v.anchoRollo,'El ancho'),left,nonnegative(v.costoTotal,'El costo'),left===0?'agotado':v.estado,v.ubicacion||'',id]);
     return true;
   },
 
@@ -160,7 +165,7 @@ export const ProductoService = {
   async getAll() {
     const db = await getDb();
     const rows = await db.select(`
-      SELECT p.idProducto, p.nomProd, p.sku, p.categoria, p.descripcion, p.prioridad_defecto,
+      SELECT p.idProducto, p.nomProd, p.sku, p.categoria, p.descripcion, p.tela_descripcion, p.prioridad_defecto,
              GROUP_CONCAT(DISTINCT t.numTalla) AS tallas_csv,
              COUNT(DISTINCT m.idMolde) AS total_moldes
       FROM Producto p
@@ -175,11 +180,11 @@ export const ProductoService = {
     const prods = [];
     for (const r of rows) {
       const moldes = await this.getMoldesPorProducto(r.idProducto);
-      const sizes = r.tallas_csv ? r.tallas_csv.split(',') : ['T-M'];
+      const sizes = r.tallas_csv ? r.tallas_csv.split(',') : [];
       const moldesPorTalla = {};
       sizes.forEach(s => { moldesPorTalla[s] = []; });
       moldes.forEach(m => {
-        const t = m.numTalla || 'T-M';
+        const t = m.numTalla;
         if (!moldesPorTalla[t]) moldesPorTalla[t] = [];
         moldesPorTalla[t].push(m);
       });
@@ -190,23 +195,25 @@ export const ProductoService = {
         sku: r.sku || `PRD-${r.idProducto}`,
         category: r.categoria || 'General',
         description: r.descripcion || '',
+        fabric:r.tela_descripcion || '',
         priority: r.prioridad_defecto || 1,
         sizes: sizes,
         moldCount: r.total_moldes || moldes.length,
-        moldesPorTalla: moldesPorTalla,
-        folderRef: `Moldes/${r.nomProd.toUpperCase().replace(/\s+/g, '_')}`
+        moldesPorTalla: moldesPorTalla
       });
     }
 
     return prods;
   },
 
-  async create({ nomProd, sku, categoria = 'General', descripcion = '', prioridad = 1, tallas = ['T-M'] }) {
+  async create({ nomProd, sku, categoria = 'General', descripcion = '', prioridad = 1, tallas = [], fabric = '' }) {
+    if(!String(nomProd||'').trim())throw new Error('Escribe el nombre de la prenda.');
+    tallas=[...new Set(tallas.map(t=>String(t).trim()).filter(Boolean))];
     const db = await getDb();
     const res = await db.execute(
-      `INSERT INTO Producto (nomProd, sku, categoria, descripcion, prioridad_defecto, activo)
-       VALUES ($1, $2, $3, $4, $5, 1);`,
-      [nomProd.trim(), sku || null, categoria, descripcion, Number(prioridad)]
+      `INSERT INTO Producto (nomProd, sku, categoria, descripcion, prioridad_defecto, tela_descripcion, activo)
+       VALUES ($1, $2, $3, $4, $5, $6, 1);`,
+      [nomProd.trim(), sku || null, categoria, descripcion, Number(prioridad), fabric]
     );
     const idProducto = res.lastInsertId;
 
@@ -224,6 +231,30 @@ export const ProductoService = {
       );
     }
     return idProducto;
+  },
+
+  async update(id, { nomProd, sku, categoria, descripcion, prioridad, tallas, fabric } = {}) {
+    const db = await getDb();
+    await db.execute(
+      `UPDATE Producto SET
+         nomProd = COALESCE($1, nomProd), sku = COALESCE($2, sku),
+         categoria = COALESCE($3, categoria), descripcion = COALESCE($4, descripcion),
+         prioridad_defecto = COALESCE($5, prioridad_defecto), tela_descripcion = COALESCE($6,tela_descripcion)
+       WHERE idProducto = $7 AND activo = 1;`,
+      [nomProd?.trim() || null, sku || null, categoria || null, descripcion ?? null, prioridad == null ? null : Number(prioridad), fabric ?? null, Number(id)]
+    );
+    if (Array.isArray(tallas)) {
+      for (const raw of tallas) {
+        const talla = String(raw || '').trim();
+        if (!talla) continue;
+        let rows = await db.select('SELECT idTalla FROM Talla WHERE numTalla = $1 AND activo = 1;', [talla]);
+        let idTalla = rows[0]?.idTalla;
+        if (!idTalla) idTalla = (await db.execute('INSERT INTO Talla (numTalla, activo) VALUES ($1, 1);', [talla])).lastInsertId;
+        rows = await db.select('SELECT idProdTalla FROM ProductoTalla WHERE idProducto = $1 AND idTalla = $2 AND activo = 1;', [Number(id), idTalla]);
+        if (!rows.length) await db.execute('INSERT INTO ProductoTalla (idProducto, idTalla, activo) VALUES ($1, $2, 1);', [Number(id), idTalla]);
+      }
+    }
+    return true;
   },
 
   async getMoldesPorProducto(idProducto, numTalla = null) {
@@ -245,38 +276,22 @@ export const ProductoService = {
 
     const rows = await db.select(query, params);
     return rows.map(m => {
-      const rot = typeof m.Rotaciones === 'number'
-        ? (m.Rotaciones === 4 ? [0, 90, 180, 270] : [0, 180])
-        : [0, 180];
-      const w = m.Ancho || 40.0;
-      const h = m.Alto || 50.0;
-      return {
-        id: String(m.idMolde),
-        idMolde: m.idMolde,
-        name: m.Nom_Mol,
-        nombre: m.Nom_Mol,
-        numTalla: m.numTalla,
-        qty: m.Cantidad || 1,
-        qty_per_unit: m.Cantidad || 1,
-        width_cm: w,
-        height_cm: h,
-        ancho_cm: w,
-        alto_cm: h,
-        ancho_mm: Math.round(w * 10 * 100) / 100,
-        alto_mm: Math.round(h * 10 * 100) / 100,
-        color: m.Color || '#38bdf8',
-        rotaciones: rot,
-        rotaciones_permitidas: rot,
-        fabric_id: m.fabric_id || 'principal',
-        file: m.rutaSvg || '',
-        rutaSvg: m.rutaSvg || '',
-        svgPath: m.svgPath || '',
-        svgShape: `<svg viewBox="0 0 ${Math.round(w * 10)} ${Math.round(h * 10)}" fill="none"><path d="${m.svgPath}" fill="rgba(56,189,248,0.12)" stroke="${m.Color || '#38bdf8'}" stroke-width="2"/></svg>`
-      };
+      const rot = m.rotaciones_json ? JSON.parse(m.rotaciones_json) : Array.from({length: Math.max(1,Number(m.Rotaciones)||1)},(_,i)=>i*360/Math.max(1,Number(m.Rotaciones)||1));
+      const w=m.Ancho,h=m.Alto, viewBox=m.svg_viewbox || '0 0 '+(w*10)+' '+(h*10);
+      return {id:String(m.idMolde),idMolde:m.idMolde,name:m.Nom_Mol,nombre:m.Nom_Mol,numTalla:m.numTalla,
+        qty:m.Cantidad,qty_per_unit:m.Cantidad,width_cm:w,height_cm:h,ancho_cm:w,alto_cm:h,ancho_mm:w*10,alto_mm:h*10,
+        color:m.Color,rotaciones:rot,rotaciones_permitidas:rot,fabric_id:m.fabric_id,
+        permitir_espejo:Boolean(m.permitir_espejo),previewFlipY:Boolean(m.preview_invertido),file:m.rutaSvg||'',rutaSvg:m.rutaSvg||'',
+        svgPath:m.svgPath||'',svgViewBox:viewBox,svgContenidoOriginal:m.svg_contenido,
+        svgShape:m.svg_contenido || '<svg viewBox="'+viewBox+'"><path d="'+(m.svgPath||'')+'"/></svg>'};
     });
   },
 
   async addMolde(idProducto, numTalla, moldeData) {
+    const w=positive(moldeData.width_cm ?? moldeData.ancho_cm,'El ancho'), h=positive(moldeData.height_cm ?? moldeData.alto_cm,'El alto');
+    const qty=positive(moldeData.qty ?? moldeData.qty_per_unit ?? 1,'Las piezas por prenda');
+    if(!Number.isInteger(qty)) throw new Error('Las piezas por prenda deben ser enteras.');
+    const rot=rotationsOf(moldeData.rotaciones ?? moldeData.rotaciones_permitidas ?? [0,180]);
     const db = await getDb();
 
     // 1. Obtener o crear Talla
@@ -301,57 +316,20 @@ export const ProductoService = {
       idProdTalla = insPt.lastInsertId;
     }
 
-    // 3. Insertar en Molde
-    const rotCount = Array.isArray(moldeData.rotaciones) ? moldeData.rotaciones.length : (Number(moldeData.rotaciones) || 2);
-    const res = await db.execute(
-      `INSERT INTO Molde (idProductoTalla, Nom_Mol, Cantidad, Ancho, Alto, Rotaciones, Color, fabric_id, rutaSvg, svgPath, activo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1);`,
-      [
-        idProdTalla,
-        moldeData.name || moldeData.nombre || 'Pieza',
-        Number(moldeData.qty || moldeData.qty_per_unit || 1),
-        Number(moldeData.width_cm || moldeData.ancho_cm || 40.0),
-        Number(moldeData.height_cm || moldeData.alto_cm || 50.0),
-        rotCount,
-        moldeData.color || '#38bdf8',
-        moldeData.fabric_id || 'principal',
-        moldeData.rutaSvg || moldeData.file || '',
-        moldeData.svgPath || ''
-      ]
-    );
-
+    const res=await db.execute(
+      'INSERT INTO Molde(idProductoTalla,Nom_Mol,Cantidad,Ancho,Alto,Rotaciones,Color,fabric_id,rutaSvg,svgPath,svg_viewbox,svg_contenido,rotaciones_json,permitir_espejo,preview_invertido) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)',
+      [idProdTalla,moldeData.name||moldeData.nombre||'Pieza',qty,w,h,rot.length,moldeData.color||'#808080',moldeData.fabric_id||'principal',moldeData.rutaSvg||moldeData.file||'',moldeData.svgPath||'',moldeData.svgViewBox||null,moldeData.svgContenidoOriginal||moldeData.svgShape||null,JSON.stringify(rot),moldeData.permitir_espejo?1:0,moldeData.previewFlipY===true?1:0]);
     return res.lastInsertId;
   },
-
-  async updateMolde(idMolde, moldeData) {
-    const db = await getDb();
-    const rotCount = Array.isArray(moldeData.rotaciones) ? moldeData.rotaciones.length : (Number(moldeData.rotaciones) || 2);
-
-    await db.execute(
-      `UPDATE Molde
-       SET Nom_Mol = COALESCE($1, Nom_Mol),
-           Cantidad = COALESCE($2, Cantidad),
-           Ancho = COALESCE($3, Ancho),
-           Alto = COALESCE($4, Alto),
-           Rotaciones = COALESCE($5, Rotaciones),
-           Color = COALESCE($6, Color),
-           fabric_id = COALESCE($7, fabric_id),
-           rutaSvg = COALESCE($8, rutaSvg),
-           svgPath = COALESCE($9, svgPath)
-       WHERE idMolde = $10 AND activo = 1;`,
-      [
-        moldeData.name || moldeData.nombre || null,
-        moldeData.qty !== undefined ? Number(moldeData.qty) : null,
-        moldeData.width_cm !== undefined ? Number(moldeData.width_cm) : null,
-        moldeData.height_cm !== undefined ? Number(moldeData.height_cm) : null,
-        rotCount,
-        moldeData.color || null,
-        moldeData.fabric_id || null,
-        moldeData.rutaSvg || moldeData.file || null,
-        moldeData.svgPath || null,
-        idMolde
-      ]
-    );
+  async updateMolde(idMolde, data) {
+    const db=await getDb(); const rows=await db.select('SELECT * FROM Molde WHERE idMolde=$1 AND activo=1',[idMolde]);
+    if(!rows.length) throw new Error('Molde no encontrado.');
+    const old=rows[0]; const rv=data.rotaciones ?? data.rotaciones_permitidas;
+    const rot=rv===undefined ? null : rotationsOf(rv);
+    const w=positive(data.width_cm ?? data.ancho_cm ?? old.Ancho,'El ancho'),h=positive(data.height_cm ?? data.alto_cm ?? old.Alto),qty=positive(data.qty ?? data.qty_per_unit ?? old.Cantidad,'Las piezas por prenda');
+    if(!Number.isInteger(qty)) throw new Error('Las piezas por prenda deben ser enteras.');
+    await db.execute('UPDATE Molde SET Nom_Mol=$1,Cantidad=$2,Ancho=$3,Alto=$4,Rotaciones=COALESCE($5,Rotaciones),Color=$6,fabric_id=$7,rutaSvg=$8,svgPath=$9,svg_viewbox=$10,svg_contenido=$11,rotaciones_json=COALESCE($12,rotaciones_json),permitir_espejo=$13,preview_invertido=$14 WHERE idMolde=$15 AND activo=1',
+      [data.name??data.nombre??old.Nom_Mol,qty,w,h,rot?.length??null,data.color??old.Color,data.fabric_id??old.fabric_id,data.rutaSvg??data.file??old.rutaSvg,data.svgPath??old.svgPath,data.svgViewBox??old.svg_viewbox,data.svgContenidoOriginal??data.svgShape??old.svg_contenido,rot?JSON.stringify(rot):null,data.permitir_espejo===undefined?old.permitir_espejo:Number(Boolean(data.permitir_espejo)),data.previewFlipY===undefined?old.preview_invertido:Number(Boolean(data.previewFlipY)),idMolde]);
     return true;
   },
 
@@ -431,38 +409,11 @@ export const NestingResultService = {
 };
 
 // ============================================================
-// FALLBACK EN MEMORIA / LOCALSTORAGE (PARA PRUEBAS EN NAVEGADOR)
-// ============================================================
-function createBrowserFallback() {
-  console.info('ℹ️ Modo Navegador Web: utilizando almacenamiento local emulado.');
-  return {
-    async select(query, params = []) {
-      const q = query.toLowerCase();
-      if (q.includes('v_materiales_activos')) {
-        return JSON.parse(localStorage.getItem('doliop_materials_catalog') || '[]');
-      }
-      if (q.includes('v_rollos_activos')) {
-        return JSON.parse(localStorage.getItem('doliop_rolls_inventory') || '[]');
-      }
-      if (q.includes('v_productos_activos') || q.includes('from producto')) {
-        return JSON.parse(localStorage.getItem('doliop_products_catalog') || '[]');
-      }
-      if (q.includes('v_historial_ejecuciones')) {
-        return JSON.parse(localStorage.getItem('doliop_nesting_runs') || '[]');
-      }
-      return [];
-    },
-    async execute(query, params = []) {
-      return { lastInsertId: Date.now(), rowsAffected: 1 };
-    }
-  };
-}
-
-// ============================================================
 // EXPOSICIÓN GLOBAL
 // ============================================================
 if (typeof window !== 'undefined') {
   window.DoliOpDBService = {
+    SettingsService,
     MaterialService,
     RolloService,
     ProductoService,

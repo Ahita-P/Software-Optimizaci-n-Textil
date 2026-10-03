@@ -1200,9 +1200,19 @@
       object-fit: contain;
       transition: transform 0.22s var(--ease);
     }
+    .product-vector-box svg.is-svg-upright,
+    .molde-cad-preview svg.is-svg-upright,
+    .file-preview-mini svg.is-svg-upright {
+      transform: scaleY(-1);
+      transform-origin: center;
+      transform-box: fill-box;
+    }
     .molde-cad-preview:hover .molde-svg-element,
     .molde-cad-preview:hover svg {
       transform: scale(1.05);
+    }
+    .molde-cad-preview:hover svg.is-svg-upright {
+      transform: scaleY(-1) scale(1.05);
     }
 
     .molde-qty-badge {
@@ -1428,4 +1438,4 @@
       .products-bento-grid { grid-template-columns: 1fr; }
       .form-grid-2 { grid-template-columns: 1fr; }
     }
-  
+

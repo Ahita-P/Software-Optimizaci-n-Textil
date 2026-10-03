@@ -1,6 +1,34 @@
 /* Compact configuration panels, using the same theme tokens as the workbench. */
 [hidden] { display: none !important; }
 
+/* Keep the Tauri shell aligned with every other module even when Vite
+   de-duplicates the shared core stylesheet after this page stylesheet. */
+html body .desktop-app-frame { padding: 0; }
+html body .desktop-app-frame > .app-canvas {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html body .desktop-app-frame > .app-canvas > .ambient-glow-wrapper { border-radius: 0; }
+.app-canvas .canvas-inner-body > .nesting-sidebar {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 64px;
+  height: 100%;
+  margin: 0;
+  align-self: stretch;
+}
+
+/* The workbench uses the same 12/14 px card geometry as Inicio, Productos and Rollos. */
+:is(.filters-sidebar-card,.product-detail-panel,.molde-modern-card,.molde-interactive-card,
+    .moldes-management-header,.moldes-summary-metrics-bar,.moldes-control-toolbar,
+    .rule-bento-card,.fabrics-available-card,.fabric-detail-top-card,
+    .fabric-canvas-config-card,.fabric-summary-sidebar,.nesting-dock-card,
+    .scenario-viewer-wrapper,.kpi-stat-card) { border-radius: 12px; }
+.bottom-floating-order-strip { border-radius: 14px; }
+
 .rescue-control { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 16px; border: 1px solid var(--studio-stroke); border-radius: 10px; background: var(--bg-card); }
 .rescue-control-copy { min-width: 0; }
 .rescue-control-copy label { font-size: 12px; font-weight: 700; cursor: pointer; }

@@ -91,8 +91,8 @@ NestingTextil.construirResultadoFinal = function(resultadosPorTela, definiciones
   var totalLienzos = 0;
   var totalPlantillas = 0;
 
-  var catalogoSeguro = materialCatalog || (NestingTextil.datosSemilla && NestingTextil.datosSemilla.materialCatalog) || {};
-  var telasSeguras = fabricsConfig || (NestingTextil.datosSemilla && NestingTextil.datosSemilla.telas) || {};
+  var catalogoSeguro = materialCatalog || {};
+  var telasSeguras = fabricsConfig || {};
 
   for (var i = 0; i < resultadosPorTela.length; i++) {
     var grupo = resultadosPorTela[i];

@@ -1,0 +1,29 @@
+<header class="topbar desktop-topbar" data-shell-module="{{module}}">
+  <div class="desktop-brand" data-tauri-drag-region>
+    <a href="doliop-bento-dashboard.html" aria-label="DoliOp Studio · Inicio">DoliOp Studio</a>
+    <span class="desktop-module-label" data-tauri-drag-region>{{label}}</span>
+  </div>
+  <div class="desktop-search" id="topbarSearchContainer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+    <input id="globalSearchInput" type="search" placeholder="Buscar prendas…" aria-label="Buscar prendas en el catálogo" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchResultsList" autocomplete="off">
+    <kbd>Ctrl K</kbd>
+    <div class="desktop-search-results" id="searchFlyoutResults" hidden>
+      <div id="searchResultsList" role="listbox" aria-label="Prendas encontradas"></div>
+      <a class="desktop-search-footer" href="doliop-productos.html" id="searchGoCatalogLink">Abrir catálogo completo <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+  <div class="desktop-topbar-actions">
+    <a class="desktop-topbar-button" id="btnExportarTop" href="doliop-reportes.html" title="Historial y reportes PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v5h4M9 12h6M9 16h6"/></svg><span>Reportes PDF</span>
+    </a>
+    <button class="desktop-topbar-button desktop-topbar-primary" id="btnNuevoProcesoTop" type="button" title="Preparar un nuevo corte">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 4 13 8-13 8z"/></svg><span>Nuevo proceso</span>
+    </button>
+    <div class="desktop-window-controls" aria-label="Controles de ventana">
+      <button id="winBtnMinimize" type="button" aria-label="Minimizar ventana" title="Minimizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="winBtnMaximize" type="button" aria-label="Maximizar o restaurar ventana" title="Maximizar o restaurar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <button id="winBtnClose" type="button" aria-label="Cerrar ventana" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+  </div>
+  <span hidden><span id="statusDot"></span><span id="engineStatusLabel">Motor listo</span></span>
+</header>

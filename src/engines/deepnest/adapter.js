@@ -78,7 +78,6 @@
         useHoles: options.useHoles !== undefined ? !!options.useHoles : false,
         exploreConcave: options.exploreConcave !== undefined ? !!options.exploreConcave : false,
         signal: options.signal,
-        timeBudgetMs: options.timeBudgetMs,
         onProgreso: options.onProgreso
       });
 

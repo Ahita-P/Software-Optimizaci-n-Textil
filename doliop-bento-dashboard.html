@@ -4,12 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DoliOp Studio — Inicio</title>
-  <script>
-    try {
-      var savedTheme = localStorage.getItem('doliop-bento-theme') || localStorage.getItem('doliop_theme') || 'warm';
-      if (savedTheme !== 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
-    } catch (e) {}
-  </script>
+  <script>document.documentElement.dataset.theme="warm";</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1509,10 +1504,15 @@
   <link rel="stylesheet" href="src/styles/nesting-appearance.css">
   <link rel="stylesheet" href="src/styles/dashboard-studio.css">
   <script src="src/scripts/nesting-sidebar.js" type="module"></script>
+  <script src="src/utils/svgGeometryNormalizer.js"></script>
   <script src="src/scripts/product-catalog.js"></script>
   <script src="src/scripts/dashboard-results.js"></script>
   <script src="src/services/db.js" type="module"></script>
   <script src="src/scripts/dashboard-home.js" type="module"></script>
+  <link rel="stylesheet" href="src/styles/garment-preview.css">
+  <script src="src/scripts/garment-preview.js"></script>
+  <link rel="stylesheet" href="src/styles/desktop-shell.css">
+  <script type="module" src="src/scripts/desktop-shell.js"></script>
 </head>
 <body>
 
@@ -1531,57 +1531,35 @@
       </div>
 
       <!-- ═══ TOPBAR (LIMPIA, SIN PESTAÑAS, NAVEGACIÓN SOLO LATERAL) ═══ -->
-      <header class="topbar">
-        <div class="topbar-left">
-          <div class="topbar-brand-title">
-            <span>DoliOp Studio</span>
-            <span class="topbar-brand-badge">Optimización Textil</span>
-          </div>
-
-          <!-- Buscador Global Unificado (Idéntico a Productos) -->
-          <div class="topbar-search-box" id="topbarSearchContainer">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="globalSearchInput" placeholder="Buscar productos..." aria-label="Buscar producto" autocomplete="off">
-            <span class="kbd-shortcut">Ctrl+K</span>
-
-            <!-- Dropdown Flyout de Búsqueda Instantánea -->
-            <div class="search-flyout-results" id="searchFlyoutResults">
-              <div class="search-results-list" id="searchResultsList"></div>
-              <div class="search-results-footer" id="searchResultsFooter">
-                <a href="doliop-productos.html" id="searchGoCatalogLink">Ver todos en Catálogo de Productos →</a>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="topbar-right">
-          <!-- Botón Exportar PDF / Ficha -->
-          <button class="btn-export-top" type="button" id="btnExportarTop" title="Exportar Reportes PDF">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            <span>Reportes PDF</span>
-          </button>
-
-          <!-- Botón Nuevo Proceso -->
-          <button class="btn-new-process" type="button" id="btnNuevoProcesoTop" onclick="window.location.href='doliop-nesting.html'">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            Nuevo Proceso
-          </button>
-
-          <!-- Divisor y Controles de Ventana Nativa Tauri -->
-          <div class="window-controls-divider"></div>
-          <div class="window-controls-group" aria-label="Controles de ventana">
-            <button class="win-control-btn btn-win-minimize" id="winBtnMinimize" type="button" title="Minimizar" aria-label="Minimizar">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            </button>
-            <button class="win-control-btn btn-win-maximize" id="winBtnMaximize" type="button" title="Maximizar o Restaurar" aria-label="Maximizar o Restaurar">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
-            </button>
-            <button class="win-control-btn btn-win-close" id="winBtnClose" type="button" title="Cerrar DoliOp Studio" aria-label="Cerrar ventana">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-        </div>
-      </header>
+      <header class="topbar desktop-topbar" data-shell-module="inicio">
+  <div class="desktop-brand" data-tauri-drag-region>
+    <a href="doliop-bento-dashboard.html" aria-label="DoliOp Studio · Inicio">DoliOp Studio</a>
+    <span class="desktop-module-label" data-tauri-drag-region>Inicio</span>
+  </div>
+  <div class="desktop-search" id="topbarSearchContainer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+    <input id="globalSearchInput" type="search" placeholder="Buscar prendas…" aria-label="Buscar prendas en el catálogo" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchResultsList" autocomplete="off">
+    <kbd>Ctrl K</kbd>
+    <div class="desktop-search-results" id="searchFlyoutResults" hidden>
+      <div id="searchResultsList" role="listbox" aria-label="Prendas encontradas"></div>
+      <a class="desktop-search-footer" href="doliop-productos.html" id="searchGoCatalogLink">Abrir catálogo completo <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+  <div class="desktop-topbar-actions">
+    <a class="desktop-topbar-button" id="btnExportarTop" href="doliop-reportes.html" title="Historial y reportes PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v5h4M9 12h6M9 16h6"/></svg><span>Reportes PDF</span>
+    </a>
+    <button class="desktop-topbar-button desktop-topbar-primary" id="btnNuevoProcesoTop" type="button" title="Preparar un nuevo corte">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 4 13 8-13 8z"/></svg><span>Nuevo proceso</span>
+    </button>
+    <div class="desktop-window-controls" aria-label="Controles de ventana">
+      <button id="winBtnMinimize" type="button" aria-label="Minimizar ventana" title="Minimizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="winBtnMaximize" type="button" aria-label="Maximizar o restaurar ventana" title="Maximizar o restaurar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <button id="winBtnClose" type="button" aria-label="Cerrar ventana" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+  </div>
+  <span hidden><span id="statusDot"></span><span id="engineStatusLabel">Motor listo</span></span>
+</header>
 
       <!-- ═══ CUERPO INTERIOR: BARRA LATERAL FUSIONADA + VIEWPORT BENTO ═══ -->
       <div class="canvas-inner-body">
@@ -1728,7 +1706,7 @@
                   </svg>
                   <p>Un buen corte empieza con un buen acomodo.</p>
                 </div>
-                <img id="homeLayoutImage" alt="Lienzo optimizado por el motor" hidden>
+                <div id="homeLayoutImage" class="home-layout-preview" role="img" aria-label="Lienzo optimizado por el motor" hidden></div>
                 <span class="home-canvas-caption" id="homeCanvasCaption">Tu primer resultado aparecerá aquí</span>
               </div>
               <footer class="home-layout-footer">
@@ -1754,7 +1732,7 @@
               <footer class="home-catalog-footer"><span id="homePageLabel"></span><div><button class="home-icon-button" id="homeProductsPrev" aria-label="Prendas anteriores">←</button><button class="home-icon-button" id="homeProductsNext" aria-label="Más prendas">→</button></div></footer>
             </section>
             <section class="home-card home-recent" id="homeRecent" aria-labelledby="homeRecentTitle" tabindex="-1">
-              <header class="home-card-heading"><div><span class="home-eyebrow">ACTIVIDAD RECIENTE</span><h2 id="homeRecentTitle">Tus últimos cortes</h2></div><span class="home-section-note">Últimas 8 optimizaciones</span></header>
+              <header class="home-card-heading"><div><span class="home-eyebrow">ACTIVIDAD RECIENTE</span><h2 id="homeRecentTitle">Tus últimos procesos</h2></div><span class="home-section-note">Últimos 8 registros de Reportes</span></header>
               <div id="homeRecentList"></div>
             </section>
             <section class="home-card home-readiness" id="homeReadiness" aria-labelledby="homeReadinessTitle" tabindex="-1">
@@ -1771,7 +1749,7 @@
 
   <dialog id="homeLayoutDialog" class="home-layout-dialog" aria-labelledby="homeDialogTitle">
     <header><div><span class="home-eyebrow">PLANO DE CORTE</span><h2 id="homeDialogTitle">Tu mejor acomodo</h2></div><button class="home-icon-button" id="homeCloseLayout" aria-label="Cerrar lienzo">×</button></header>
-    <div class="home-dialog-canvas"><img id="homeDialogImage" alt="Detalle del lienzo optimizado"></div>
+    <div class="home-dialog-canvas"><div id="homeDialogImage" class="home-layout-preview" role="img" aria-label="Detalle del lienzo optimizado"></div></div>
     <footer><p id="homeDialogMeta"></p><a id="homeDownloadLayout" class="home-primary" download="doliop-lienzo.svg">Descargar SVG <span aria-hidden="true">↓</span></a></footer>
   </dialog>
 
@@ -1780,75 +1758,7 @@
        ═══════════════════════════════════════════════════════════════ -->
   <script>
     (function() {
-      function initTauriWindowControls() {
-        var btnMin = document.getElementById('winBtnMinimize');
-        var btnMax = document.getElementById('winBtnMaximize');
-        var btnClose = document.getElementById('winBtnClose');
 
-        async function doWindowAction(cmd, winMethod) {
-          // 1. Invocar comando nativo Rust registrado en lib.rs
-          try {
-            if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function') {
-              await window.__TAURI__.core.invoke(cmd);
-              return;
-            }
-            if (window.__TAURI__ && typeof window.__TAURI__.invoke === 'function') {
-              await window.__TAURI__.invoke(cmd);
-              return;
-            }
-          } catch(err) {
-            console.warn('Tauri invoke error:', err);
-          }
-
-          // 2. Fallback a la API de Tauri Window v2
-          try {
-            if (window.__TAURI__ && window.__TAURI__.window && typeof window.__TAURI__.window.getCurrentWindow === 'function') {
-              var w = window.__TAURI__.window.getCurrentWindow();
-              if (w && typeof w[winMethod] === 'function') {
-                await w[winMethod]();
-                return;
-              }
-            }
-            if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.appWindow) {
-              var aw = window.__TAURI__.window.appWindow;
-              if (aw && typeof aw[winMethod] === 'function') {
-                await aw[winMethod]();
-                return;
-              }
-            }
-          } catch(err) {
-            console.warn('Tauri window error:', err);
-          }
-
-          // 3. Fallback de navegador web estándar
-          if (winMethod === 'close') {
-            try { window.close(); } catch(e) {}
-          }
-        }
-
-        if (btnMin) {
-          btnMin.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            doWindowAction('app_minimize', 'minimize');
-          });
-        }
-        if (btnMax) {
-          btnMax.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            doWindowAction('app_toggle_maximize', 'toggleMaximize');
-          });
-        }
-        if (btnClose) {
-          btnClose.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            doWindowAction('app_close', 'close');
-          });
-        }
-      }
-      initTauriWindowControls();
     })();
   </script>
 

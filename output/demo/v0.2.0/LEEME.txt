@@ -1,0 +1,8 @@
+DoliOp Studio — Demo funcional v0.2.0
+
+1. Ejecuta DoliOp-Studio-Demo-v0.2.0-setup.exe en Windows de 64 bits.
+2. Abre Productos y usa «Sincronizar carpeta Moldes» para cargar las prendas y los 200 SVG incluidos en la demo.
+3. Configura el pedido, las telas y las reglas desde Nesting. El cálculo no se interrumpe por un límite artificial de tiempo.
+4. Los procesos guardados aparecen en Reportes y en Actividad reciente de Inicio. Desde Reportes puedes exportar el PDF y los SVG del corte.
+
+Los datos se conservan en la base SQLite de DoliOp Studio entre aperturas. Esta compilación es una demo de desarrollo sin firma digital.

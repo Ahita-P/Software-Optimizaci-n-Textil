@@ -5,7 +5,7 @@
     return { telaId: telaId, ancho: ancho, largo: largo, padding: 2, lateral: 2, superior: 2, inferior: 2, tipo: 'rollo', hilo: 'largo', respetarHilo: true, usarOrillos: true };
   }
   function createState() {
-    return { active: 'principal', secondaryEnabled: false, principal: createCanvas('algodon_24_1', 160, 250), secundaria: createCanvas('poliester_dryfit', 150, 220) };
+    return { active: 'principal', secondaryEnabled: false, principal: createCanvas('', 150, 250), secundaria: createCanvas('', 150, 250) };
   }
   function geometry(canvas) {
     var width = canvas.ancho - (canvas.usarOrillos ? canvas.lateral * 2 : 0) - canvas.padding;
@@ -36,9 +36,9 @@
       result.materialCatalog[fabric.material_id] = Object.assign({}, previous, {
         nombre: fabric.nombre,
         densidad_kg_m2: fabric.gramaje_g / 1000,
-        precio_por_m2: fabric.precio_m / fabric.ancho_m,
-        ancho_rollo: fabric.ancho_cm * 10,
-        longitud_maxima_rollo: Math.max(previous.longitud_maxima_rollo || 0, config.largo * 10, fabric.largo_cm * 10)
+        precio_por_m2: Number.isFinite(fabric.costo_m2) ? fabric.costo_m2 : fabric.precio_m / fabric.ancho_m,
+        ancho_rollo: config.ancho * 10,
+        longitud_maxima_rollo: Math.max(previous.longitud_maxima_rollo || 0, config.largo * 10, (fabric.largo_cm || 0) * 10)
       });
     });
     return result;

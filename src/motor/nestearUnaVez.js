@@ -110,7 +110,6 @@ NestingTextil.crearMotorNesting = function(opciones) {
         spacing: opcionesNesteo.spacing !== undefined ? opcionesNesteo.spacing : configBase.spacing,
         rotations: rotCount,
         signal: opciones.signal,
-        timeBudgetMs: opciones.timeBudgetMs,
         useHoles: opcionesNesteo.useHoles ?? configBase.useHoles,
         exploreConcave: opcionesNesteo.exploreConcave ?? configBase.exploreConcave,
         onProgreso: opcionesNesteo.onProgreso
