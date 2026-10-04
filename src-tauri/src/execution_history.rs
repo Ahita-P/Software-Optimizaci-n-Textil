@@ -13,9 +13,10 @@ fn err(e: impl std::fmt::Display) -> String { format!("No se pudo registrar la e
 pub async fn persist(pool: &SqlitePool, data: &Value, status: &str, message: Option<&str>) -> Result<i64, String> {
     if !["EN_CURSO", "COMPLETADO", "ERROR", "CANCELADO"].contains(&status) { return Err("Estado no válido.".into()); }
     let uid = data["uid"].as_str().filter(|s| !s.is_empty() && s.len() <= 128).ok_or("Falta el identificador de ejecución.")?;
-    let requested = data["requested"].as_i64().filter(|n| *n > 0).ok_or("Cantidad solicitada no válida.")?;
+    let requested = data["requested"].as_i64().filter(|n| *n > 0 && *n <= 9_007_199_254_740_991).ok_or("Cantidad solicitada no válida.")?;
     if status == "COMPLETADO" {
-        let produced = data["produced"].as_i64().filter(|n| *n >= requested).ok_or("El resultado no completa el pedido.")?;
+        let produced = data["produced"].as_i64().filter(|n| *n >= requested && *n <= 9_007_199_254_740_991).ok_or("El resultado no completa el pedido.")?;
+        if data["rounded"].as_bool() != Some(true) && produced != requested { return Err("Un pedido sin redondeo debe producir la cantidad exacta.".into()); }
         let templates = data["templates"].as_array().filter(|a| !a.is_empty()).ok_or("Faltan los planos del resultado.")?;
         let mut counts = std::collections::HashMap::<&str, (i64, usize, bool, bool)>::new();
         for t in templates {
@@ -36,6 +37,12 @@ pub async fn persist(pool: &SqlitePool, data: &Value, status: &str, message: Opt
             if !svg.contains("<svg") || !svg.contains("mm\"") { return Err("El SVG debe conservar sus medidas en milímetros.".into()); }
         }
         if counts.values().any(|c| c.0 != produced || c.1 > 2) { return Err("Las plantillas no concuerdan con la producción declarada.".into()); }
+        let requests=data["requests"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+        let fabrics:Vec<_>=requests.iter().filter(|r|r["priority"]==2).flat_map(|r|r["molds"].as_array().into_iter().flatten())
+            .filter_map(|m|m["fabric"].as_str()).collect();
+        crate::production_counts::validate_rescue(fabrics.into_iter(),
+            templates.iter().map(|t|(t["fabric"].as_str().unwrap_or(""),t["rescue"].as_i64().unwrap_or(0),t["repetitions"].as_i64().unwrap_or(0))),
+            requests.iter().find(|r|r["priority"]==2&&r["quantity"].as_i64().is_some_and(|n|n>0)).and_then(|r|r["quantity"].as_i64()),data["snapshot"]["rescueUnits"].as_i64())?;
     }
     let json = serde_json::to_string(data).map_err(err)?;
     let mut tx = pool.begin_with("BEGIN IMMEDIATE").await.map_err(err)?;
@@ -151,6 +158,16 @@ mod tests {
             persist(&db,&d,"EN_CURSO",None).await.unwrap();
             assert!(persist(&db,&d,"COMPLETADO",None).await.is_err());
             assert_eq!(sqlx::query_scalar::<_,String>("SELECT estado FROM v_reportes").fetch_one(&db).await.unwrap(),"EN_CURSO");
+        });
+    }
+    #[test]
+    fn unrounded_history_rejects_extras_and_keeps_the_pending_record() {
+        tauri::async_runtime::block_on(async {
+            let db=database().await;let mut d=data("exact-counts");
+            persist(&db,&d,"EN_CURSO",None).await.unwrap();
+            d["produced"]=serde_json::json!(101);
+            assert!(persist(&db,&d,"COMPLETADO",None).await.unwrap_err().contains("cantidad exacta"));
+            assert_eq!(sqlx::query_scalar::<_,String>("SELECT estado_registro FROM Ejecucion").fetch_one(&db).await.unwrap(),"EN_CURSO");
         });
     }
     #[test]

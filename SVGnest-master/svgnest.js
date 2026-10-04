@@ -25,6 +25,8 @@
 		var binPolygon = null;
 		var binBounds = null;
 		var nfpCache = {};
+		var geometryMemo = null;
+		this.setGeometryMemo = function(memo){ geometryMemo = memo; };
 		var config = {
 			clipperScale: 10000000,
 			curveTolerance: 0.3, 
@@ -303,7 +305,14 @@
 			var nfpPairs = [];
 			var key;
 			var newCache = {};
-			
+			var prepareStarted = performance.now();
+			var memoBatch = geometryMemo ? geometryMemo.prepare(placelist, binPolygon, rotations, config, nfpCache) : null;
+			if(geometryMemo) geometryMemo.noteStage('prepare', performance.now()-prepareStarted);
+
+			if(memoBatch){
+				nfpPairs = memoBatch.pairs;
+				newCache = memoBatch.cache;
+			} else {
 			for(i=0; i<placelist.length; i++){
 				var part = placelist[i];
 				key = {A: binPolygon.id, B: part.id, inside: true, Arotation: 0, Brotation: rotations[i]};
@@ -324,12 +333,14 @@
 					}
 				}
 			}
+			}
 			
 			// only keep cache for one cycle
 			nfpCache = newCache;
 			
 			var worker = new PlacementWorker(binPolygon, placelist.slice(0), ids, rotations, config, nfpCache);
 			
+			var nfpStarted = performance.now();
 			var p = new Parallel(nfpPairs, {
 				env: {
 					binPolygon: binPolygon,
@@ -533,6 +544,7 @@
 				return {key: pair.key, value: nfp};
 			}).then(function(generatedNfp){
                 if ((self._generation || 0) !== generation) return;
+				if(geometryMemo) geometryMemo.noteStage('nfp', performance.now()-nfpStarted);
 				if(generatedNfp){
 					for(var i=0; i<generatedNfp.length; i++){
 						var Nfp = generatedNfp[i];
@@ -541,12 +553,14 @@
 							// a null nfp means the nfp could not be generated, either because the parts simply don't fit or an error in the nfp algo
 							var key = JSON.stringify(Nfp.key);
 							nfpCache[key] = Nfp.value;
+							if(memoBatch) memoBatch.accept(Nfp);
 						}
 					}
 				}
 				worker.nfpCache = nfpCache;
 				
 				// can't use .spawn because our data is an array
+				var placementStarted = performance.now();
 				var p2 = new Parallel([placelist.slice(0)], {
 					env: {
 						self: worker
@@ -562,6 +576,7 @@
 				
 				p2.map(worker.placePaths).then(function(placements){
                     if ((self._generation || 0) !== generation) return;
+					if(geometryMemo) geometryMemo.noteStage('placement', performance.now()-placementStarted);
 					if(!placements || placements.length == 0){
                         self.working = false; displayCallback();
 						return;

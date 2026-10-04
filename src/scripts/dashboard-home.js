@@ -1,4 +1,4 @@
-import { HistoryService, isDesktop } from '../services/history.js';
+import { HistoryService } from '../services/history.js';
 import { catalogReady } from './sqlite-catalog-sync.js';
 import { parseSvg } from './report-svg.js';
 
@@ -196,11 +196,11 @@ async function refresh() {
     $('homeCategory').value = selectedCategory;
     renderProducts();
     renderCatalogStatus();
-  } catch { errors.push('No se pudo cargar el catálogo. Vuelve a abrir Inicio para intentarlo de nuevo.'); }
+  } catch (error) { console.error('No se pudo cargar el catálogo de Inicio:', error); errors.push('No se pudo cargar el catálogo. Vuelve a abrir Inicio para intentarlo de nuevo.'); }
   try {
     results = DoliopResults.fromHistory(await HistoryService.dashboard());
     renderResults();
-  } catch { errors.push('No se pudo consultar la actividad de Reportes. Los datos existentes se han conservado.'); }
+  } catch (error) { console.error('No se pudo cargar el historial de Inicio:', error); errors.push('No se pudo consultar la actividad de Reportes. Los datos existentes se han conservado.'); }
   $('homeStatus').hidden = !errors.length;
   text('homeStatus', errors.join(' '));
 }
@@ -209,6 +209,9 @@ $('homeCategory').addEventListener('change', () => { page = 0; renderProducts();
 $('homeProductsPrev').addEventListener('click', () => { page--; renderProducts(); });
 $('homeProductsNext').addEventListener('click', () => { page++; renderProducts(); });
 window.addEventListener("doliop:data-changed",refresh);
+window.addEventListener('doliop:job-state', ({ detail }) => {
+  if (detail?.history_id && ['done', 'cancelled', 'error'].includes(detail.state)) refresh();
+});
 window.addEventListener('pageshow', refresh);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
@@ -239,8 +242,6 @@ for (const id of ['btnExportarTop', 'sidebarBtnPdf']) {
   $(id).addEventListener('click', event => { event.preventDefault(); location.href='doliop-reportes.html'; });
 }
 document.querySelector('[aria-label="Historial de Reportes"]').href = 'doliop-reportes.html';
-document.querySelector('[aria-label="Centro de Notificaciones"]').href = '#homeReadiness';
-
 const today = new Date();
 $('homeToday').dateTime = today.toISOString().slice(0, 10);
 text('homeToday', new Intl.DateTimeFormat('es-PE', { weekday: 'short', day: 'numeric', month: 'long' }).format(today));

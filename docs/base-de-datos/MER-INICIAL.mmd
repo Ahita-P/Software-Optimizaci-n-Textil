@@ -1,0 +1,101 @@
+erDiagram
+    Producto ||--o{ ProductoTalla : "idProducto"
+    Talla ||--o{ ProductoTalla : "idTalla"
+    ProductoTalla ||--o{ Molde : "idProductoTalla"
+    Material ||--o{ Rollo : "idMaterial"
+    Ejecucion ||--o{ SolEjec : "idEjecucion"
+    ProductoTalla ||--o{ SolEjec : "idProductoTalla"
+    Ejecucion ||--o{ Lienzo : "idEjecucion"
+    Rollo ||--o{ Lienzo : "idRollo"
+    Lienzo ||--o{ DetalleCorte : "idLienzo"
+    Molde ||--o{ DetalleCorte : "idMolde"
+    Ejecucion ||--o| Registro : "idEjecucion"
+    Producto {
+        INTEGER idProducto PK "clave primaria"
+        TEXT nomProd "obligatorio"
+    }
+    Talla {
+        INTEGER idTalla PK "clave primaria"
+        TEXT numTalla "obligatorio"
+    }
+    ProductoTalla {
+        INTEGER idProdTalla PK "clave primaria"
+        INTEGER idProducto FK "obligatorio"
+        INTEGER idTalla FK "obligatorio"
+    }
+    Molde {
+        INTEGER idMolde PK "clave primaria"
+        INTEGER idProductoTalla FK "obligatorio"
+        TEXT Nom_Mol "opcional"
+        INTEGER Cantidad "opcional"
+        REAL Ancho "opcional"
+        REAL Alto "opcional"
+        INTEGER Rotaciones "opcional"
+        TEXT Color "opcional"
+    }
+    Material {
+        INTEGER idMaterial PK "clave primaria"
+        TEXT nombre "obligatorio"
+        REAL gramaje "opcional"
+        REAL Costo_M "opcional"
+    }
+    Rollo {
+        INTEGER idRollo PK "clave primaria"
+        INTEGER idMaterial FK "obligatorio"
+        REAL longRollo "obligatorio"
+        REAL anchoRollo "obligatorio"
+        REAL costoTotal "opcional"
+        REAL restante "opcional"
+    }
+    Ejecucion {
+        INTEGER idEjecucion PK "clave primaria"
+        TEXT motorMent "opcional"
+        INTEGER iterMotor "opcional"
+        INTEGER logRedondeo "opcional"
+        REAL porcentajeReciclado "opcional"
+        REAL metrosCReciclado "opcional"
+    }
+    SolEjec {
+        INTEGER idSolEjec PK "clave primaria"
+        INTEGER idProductoTalla FK "obligatorio"
+        INTEGER idEjecucion FK "obligatorio"
+        INTEGER prioridad "opcional"
+        INTEGER cantidadSol "opcional"
+    }
+    Lienzo {
+        INTEGER idLienzo PK "clave primaria"
+        INTEGER idRollo FK "obligatorio"
+        INTEGER idEjecucion FK "obligatorio"
+        REAL Ancho_Li "opcional"
+        REAL Alto_Li "opcional"
+        REAL Metros_ut "opcional"
+        REAL sepFx "opcional"
+        REAL lngSupMoldea "opcional"
+    }
+    DetalleCorte {
+        INTEGER idCorte PK "clave primaria"
+        INTEGER idLienzo FK "obligatorio"
+        INTEGER idMolde FK "obligatorio"
+        INTEGER etapa "opcional"
+        INTEGER cantidad "opcional"
+        TEXT rutaSvg "opcional"
+    }
+    Registro {
+        INTEGER id_registro PK "clave primaria"
+        INTEGER idEjecucion FK "obligatorio"
+        TEXT Fecha "obligatorio"
+        TEXT Hora "obligatorio"
+        REAL porcentajeUtil "opcional"
+        REAL kgUtil "opcional"
+        REAL gananciaUtil "opcional"
+        REAL porcentajeRecuperado "opcional"
+        REAL gananciaRecuperado "opcional"
+        REAL kgRecuperado "opcional"
+        REAL porcentajeDesperdicio "opcional"
+        REAL kgDesperdicio "opcional"
+        REAL costoDesperdicio "opcional"
+        REAL nuevoPctDesperdicio "opcional"
+        REAL gananciaReciclado "opcional"
+        REAL nuevoKgDesperdicio "opcional"
+        REAL nuevoCostoDesperdicio "opcional"
+    }

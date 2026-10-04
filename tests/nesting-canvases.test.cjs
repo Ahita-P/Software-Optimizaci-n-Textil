@@ -15,8 +15,8 @@ test('editing the secondary canvas leaves primary settings unchanged', () => {
   state.active = 'secundaria';
   const input = canvases.buildInput(state, fabrics, {}, true);
   assert.deepEqual(state.principal, primary);
-  assert.deepEqual(input.telas.principal, { material_id: 'algodon_24_1', ancho: 1540, alto: 2440, largo_lienzo: 2440 });
-  assert.deepEqual(input.telas.secundaria, { material_id: 'poliester_dryfit', ancho: 1740, alto: 3010, largo_lienzo: 3010 });
+  assert.deepEqual(input.telas.principal, { material_id: 'algodon_24_1', ancho: 1540, alto: 2440, largo_lienzo: 2440, ancho_bruto_mm:1600, margen_largo_mm:60 });
+  assert.deepEqual(input.telas.secundaria, { material_id: 'poliester_dryfit', ancho: 1740, alto: 3010, largo_lienzo: 3010, ancho_bruto_mm:1800, margen_largo_mm:90 });
   assert.equal(canvases.geometry(state.secundaria).area, 5.2374);
 });
 

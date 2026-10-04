@@ -1,6 +1,8 @@
 (function(root){
   'use strict';
-  function rotations(allowed, canvas) {
+  function rotations(allowed, canvas, stored) {
+    if(stored?.length)allowed=allowed.filter(function(angle){return stored.includes(angle);});
+    if(!allowed.length)throw new Error('Los giros elegidos no coinciden con los permisos guardados del molde.');
     if (!canvas || !canvas.respetarHilo || canvas.hilo === 'libre') return allowed.slice();
     var grain = canvas.hilo === 'ancho' ? [90,270] : [0,180];
     var result = allowed.filter(function(angle){return grain.indexOf(angle)!==-1;});

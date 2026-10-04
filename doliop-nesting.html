@@ -14,8 +14,12 @@
   <link rel="stylesheet" href="src/styles/nesting-appearance.css">
   <link rel="stylesheet" href="src/styles/nesting-refinements.css">
   <link rel="stylesheet" href="src/styles/nesting-results.css">
+  <link rel="stylesheet" href="src/styles/nesting-feedback.css">
+  <script src="src/scripts/nesting-feedback.js"></script>
+  <script src="src/scripts/nesting-rule-settings.js" type="module"></script>
   <script src="src/scripts/nesting-results.js"></script>
   <script src="src/scripts/nesting-plan-storage.js"></script>
+  <script type="module" src="src/scripts/nesting-background-host.js"></script>
   <script src="src/scripts/nesting-results-view.js"></script>
   <script src="src/scripts/nesting-preflight.js"></script>
   <script src="src/scripts/nesting-canvases.js"></script>
@@ -619,12 +623,6 @@
                   </div>
                 </div>
 
-                <!-- Alerta Anti-N con SVG (cero emojis) -->
-                <div class="alert-antin-box" id="avisoRestriccionMoldes">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                  <div><strong>Restricción Textil Anti-N:</strong> Al menos 1 molde debe permanecer en la <strong>Tela Principal</strong>. No es posible enviar el 100% de los moldes al segundo lienzo.</div>
-                </div>
-
                 <!-- Galería de Moldes Bento Modern -->
                 <div class="moldes-bento-grid-modern" id="gridMoldesPrenda"></div>
 
@@ -1003,8 +1001,8 @@
                         </label>
                       </div>
                       <div id="boxCantidadFijaRelleno" style="display:none; margin-top:6px;">
-                        <label for="inputCantidadRelleno" style="font-size:10.5px; color:var(--text-muted); font-weight:700; display:block; margin-bottom:2px;">Cantidad Fija (piezas):</label>
-                        <input type="number" class="rule-input" id="inputCantidadRelleno" value="5" min="1" max="100" oninput="onCambioCantidadRellenoFase4(this.value)">
+                        <label for="inputCantidadRelleno" style="font-size:10.5px; color:var(--text-muted); font-weight:700; display:block; margin-bottom:2px;">Meta total (prendas):</label>
+                        <input type="number" class="rule-input" id="inputCantidadRelleno" value="5" min="1" step="1" oninput="onCambioCantidadRellenoFase4(this.value)">
                       </div>
                     </div>
 
@@ -1019,6 +1017,26 @@
                       </select>
                     </div>
                   </div>
+                </div>
+
+                <div class="rule-bento-card rule-return">
+                  <div class="rule-header-toggle">
+                    <div>
+                      <strong class="rule-header-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h11a5 5 0 0 1 0 10H7M4 8l4-4M4 8l4 4"/></svg>
+                        <span>Franja que vuelve al rollo</span>
+                      </strong>
+                      <div class="rule-desc">Un corte horizontal separa la tela libre del final del lienzo.</div>
+                    </div>
+                  </div>
+                  <div class="return-strip-control">
+                    <div class="rule-field-item">
+                      <label class="rule-field-label" for="inputReturnStripThreshold">Porcentaje mínimo (%)</label>
+                      <input type="number" class="rule-input" id="inputReturnStripThreshold" value="0" min="0" max="100" step="any" aria-describedby="returnStripDescription returnStripSettingsStatus">
+                    </div>
+                    <p id="returnStripDescription">Devuelve toda franja horizontal libre, por pequeña que sea. Los huecos entre piezas siguen disponibles para rescate.</p>
+                  </div>
+                  <div id="returnStripSettingsStatus" class="rule-setting-status" role="status"></div>
                 </div>
 
                 <!-- MOTOR DE OPTIMIZACIÓN GEOMÉTRICA -->
@@ -1094,11 +1112,12 @@
               <div id="cutResults" hidden>
                 <div class="cut-job-header"><div><p class="cut-eyebrow">PLAN DE PRODUCCIÓN</p><h2 id="cutJobName"></h2><p id="cutJobMeta"></p></div><div class="cut-job-actions"><button type="button" id="cutDownloadPlan">Descargar plan completo</button><button type="button" id="cutSavePlan">Guardar plan</button></div></div>
                 <p id="cutSaveStatus" class="cut-save-status" role="status"></p>
+                <p id="cutRuleOutcome" class="cut-save-status" role="status" hidden></p>
                 <div class="cut-save-status"><span id="cutHistoryStatus" role="status"></span> <a id="cutHistoryLink" href="doliop-reportes.html">Ver historial y reportes →</a> <button id="cutHistoryRetry" type="button" hidden>Reintentar guardado</button></div>
                 <div class="cut-kpis">
                   <div><span>Prendas completas</span><strong id="cutKpiUnits">—</strong><small id="cutExtra"></small></div>
                   <div><span>Capas de tela</span><strong id="cutKpiLayers">—</strong><small>Repeticiones de todas las plantillas</small></div>
-                  <div><span>Aprovechamiento neto</span><strong id="cutKpiUse">—</strong><small>Ponderado por área y repeticiones</small></div>
+                  <div><span>Aprovechamiento neto · plan final</span><strong id="cutKpiUse">—</strong><small id="cutUseExplanation">Área de piezas / área útil cortada, con sus repeticiones</small><small id="cutUseComposition"></small></div>
                   <div><span>Prendas de rescate</span><strong id="cutKpiRescue">—</strong><small>Adicionales a la prenda principal</small></div>
                 </div>
                 <div class="cut-workbench">
@@ -1107,7 +1126,7 @@
                     <div class="cut-viewer-heading"><div><h3 id="cutTemplateTitle"></h3><p id="cutTemplateSubtitle"></p></div><button type="button" id="cutDownload">Descargar SVG · mm</button></div>
                     <div class="cut-toolbar"><div id="cutScenarioTabs" aria-label="Vista del plano"><button type="button" data-scenario="1">Principal</button><button type="button" data-scenario="2">Espacio libre</button><button type="button" data-scenario="3">Plan final</button></div><div class="cut-zoom"><button type="button" id="cutZoomOut" aria-label="Alejar plano">−</button><span id="cutZoomValue">100%</span><button type="button" id="cutZoomIn" aria-label="Acercar plano">+</button><button type="button" id="cutFit">Ajustar</button></div></div>
                     <div id="cutViewport" tabindex="0" aria-label="Plano a escala proporcional; desplázate para ver el detalle"><div class="cut-paper-space"><div class="cut-paper"><span id="cutWidth" class="cut-width"></span><span id="cutHeight" class="cut-height"></span><div id="cutSheet"></div></div></div></div>
-                    <div class="cut-legend"><span><i></i>Principal</span><span><i class="rescue"></i>Rescate</span><span class="cut-scale-note">Medidas del área útil · geometría en mm · vista proporcional</span></div><p id="cutDescription" class="cut-description"></p>
+                    <div class="cut-legend"><span><i></i>P1 · Principal · continuo</span><span id="cutRescueLegend"><i class="rescue"></i>P2 · Rescate · discontinuo</span><span id="cutSpaceLegend" hidden><i class="free"></i>Tela libre</span><span id="cutReturnLegend" hidden><i class="returned"></i>Devuelto al rollo</span><span class="cut-scale-note">Medidas del área útil · geometría en mm · vista proporcional</span></div><p id="cutDescription" class="cut-description"></p>
                   </section>
                 </div>
                 <details class="cut-materials"><summary>Consumo y balance por tela</summary><p>Balance del área útil. Los márgenes exteriores y orillos se configuran en Telas.</p><div id="cutBalances"></div></details>
@@ -1168,28 +1187,44 @@
               <span>Detener Motor</span>
             </button>
 
-            <!-- Barra de Progreso y Estado -->
+            <div class="dock-process-state" id="dockProcessState" data-state="idle" role="status" aria-live="polite" aria-atomic="false">
+              <svg class="dock-process-visual" viewBox="0 0 120 64" aria-hidden="true">
+                <rect class="fabric" x="17" y="5" width="86" height="54" rx="3"/>
+                <path class="piece" d="M25 12h25v38H25l5-19Z"/>
+                <path class="piece" d="M55 12h21l-4 21 6 17H55Z"/>
+                <rect class="piece" x="81" y="12" width="13" height="19"/>
+                <path class="piece" d="M81 37q6-7 13 0v13H81Z"/>
+              </svg>
+              <strong id="dockProcessTitle">Todo listo para tu corte</strong>
+              <p id="dockProcessMessage">Elige tus reglas y lanza la optimización.</p>
+              <small id="dockProcessElapsed" aria-live="off">El avance aparecerá aquí</small>
+            </div>
             <div>
-              <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:5px;">
+              <div class="dock-process-progress-heading">
                 <span id="dockStatusTexto">Listo para procesar</span>
-                <span id="dockProgressPct" style="font-weight:700; color:var(--accent-cyan);">0%</span>
+                <span id="dockProgressPct">—</span>
               </div>
-              <div class="progress-dock-bar">
+              <div class="progress-dock-bar" id="dockProgressTrack" role="progressbar" aria-label="Optimización del corte" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="progress-dock-fill" id="dockProgressBar"></div>
               </div>
             </div>
-
-            <!-- Consola de Logs en Vivo Estilizada -->
-            <div class="dock-section-title" style="margin-top:4px;">
-              <span style="font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.5px;">Monitor de Registro (Logs)</span>
-              <button type="button" class="btn-quick-qty" style="padding:2px 6px; font-size:10px;" onclick="limpiarTerminalLogs()">Limpiar</button>
-            </div>
-
-            <div class="bento-terminal-box" id="dockTerminalLogs">
-              <div class="log-line success">[0.0s] DoliOp Studio inicializado.</div>
-              <div class="log-line">[0.1s] Motores geométricos cargados (SVGnest & Deepnest).</div>
-            </div>
+            <button type="button" class="btn-process-detail" id="openProcessLog" aria-haspopup="dialog" aria-controls="processLogDialog">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12M3 5h1M3 12h1M3 19h1"/></svg>
+              Ver detalle del proceso
+            </button>
           </aside>
+
+          <dialog id="processLogDialog" class="process-log-dialog" aria-labelledby="processLogTitle">
+            <header>
+              <h2 id="processLogTitle">Detalle del proceso</h2>
+              <div class="process-log-actions">
+                <button type="button" class="btn-quick-qty" onclick="limpiarTerminalLogs()">Limpiar</button>
+                <button type="button" class="btn-quick-qty" id="closeProcessLog">Cerrar</button>
+              </div>
+            </header>
+            <p>Mensajes de esta sesión. El historial conserva el registro de cada ejecución.</p>
+            <div class="bento-terminal-box" id="dockTerminalLogs" tabindex="0" aria-label="Mensajes detallados del proceso"></div>
+          </dialog>
 
         </div> <!-- /nesting-workspace-grid -->
 
@@ -1198,7 +1233,7 @@
           <div class="bottom-order-left">
             <div class="bottom-order-thumb" id="bottomStripThumb">
               <svg width="24" height="24" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <!-- Cuerpo Camiseta Deportiva ATHLETIC Negra/Naranja -->
+                <!-- Ilustración de prenda para el estado inicial -->
                 <path d="M12 10 L6 16 L10 20 L13 17 L13 34 L27 34 L27 17 L30 20 L34 16 L28 10 C26 12 24 13 20 13 C16 13 14 12 12 10 Z" fill="#18181b" stroke="#27272a" stroke-width="1.2"/>
                 <!-- Hombros y Mangas Ranglan Naranja -->
                 <path d="M12 10 L6 16 L10 20 L13 17 L14.5 13.5 C13.5 12.2 12.5 11.2 12 10 Z" fill="#ea580c"/>
@@ -1439,13 +1474,20 @@
   <script src="src/core/alineador/detectorBordes.js"></script>
   <script src="src/core/alineador/validadorColisiones.js"></script>
   <script src="src/core/alineador/desempaquetadorSuperMoldes.js"></script>
+  <script src="src/core/alineador/paresBordes.js"></script>
   <script src="src/core/alineador/acopladorSuperMoldes.js"></script>
   <script src="src/core/alineadorBordes.js"></script>
   <script src="src/core/constructorReporte.js"></script>
+  <script src="src/motor/geometryMemo.js"></script>
   <script src="src/motor/cacheLayouts.js"></script>
   <script src="src/motor/nestearUnaVez.js"></script>
   <script src="src/core/ancla/geometriaMatematica.js"></script>
   <script src="src/core/ancla/buscadorCapacidad.js"></script>
+<script src="src/core/ancla/busquedaConfirmada.js"></script>
+<script src="src/core/ancla/subconjuntoValido.js"></script>
+<script src="src/core/ancla/cuotaRescate.js"></script>
+<script src="src/core/ancla/salidaGrupo.js"></script>
+<script src="src/core/ancla/sincronizacionCapacidades.js"></script>
   <script src="src/core/ancla/orquestadorRelleno.js"></script>
   <script src="src/core/orquestadorAncla.js"></script>
   <script src="src/core/validarPlano.js"></script>
@@ -1563,6 +1605,7 @@
       line.textContent = timeStr + msg;
       consoleEl.appendChild(line);
       consoleEl.scrollTop = consoleEl.scrollHeight;
+      window.DoliopNestingFeedback?.ingest(msg);
     }
 
     function limpiarTerminalLogs() {
@@ -1572,7 +1615,7 @@
 
     // ═══ NAVEGACIÓN ENTRE FASES (STEPPER HORIZONTAL BENTO) ═══
     function irAFase(paso) {
-      if (paso > 1 && !_productoActivoKey) {
+      if (paso > 1 && !_productoActivoKey && !(paso===5&&window._resultadoNestingActual)) {
         if (typeof dockLog === 'function') {
           dockLog('Selecciona una prenda principal de tu catálogo antes de avanzar.', 'warn');
         }
@@ -1939,10 +1982,8 @@
 
     function seleccionarProductoPrincipal(pKey) {
       if (!pKey) return;
-      var changed = _productoActivoKey !== pKey;
-      _productoActivoKey = pKey;
+            _productoActivoKey = pKey;
       _moldePreviewIndexP1 = 0;
-      if (changed) _moldesSecundariosIds = [];
       if (_productoRellenoKey === pKey) seleccionarProductoRelleno('');
       sincronizarOpcionesRescate();
 
@@ -2290,6 +2331,7 @@
     function calcularMetrajeEstimado(){return 'Por calcular';}
 
     function actualizarStickyOrderStrip() {
+      if(_faseActual===5&&window.DoliopNestingView?.renderOrderStrip())return;
       var todos = (NestingTextil && NestingTextil.gestorProductos) ?
         NestingTextil.gestorProductos.obtenerTodosLosProductos() : {};
 
@@ -2444,9 +2486,9 @@
     window.onToggleMaxRellenoFase1 = onToggleMaxRellenoFase1;
 
     function onCambioCantRellenoFase1(val) {
-      _cantFijaRelleno = parseInt(val) || 5;
+      _cantFijaRelleno = val.trim() === '' ? NaN : Number(val);
       var inpFase4 = document.getElementById('inputCantidadRelleno');
-      if (inpFase4) inpFase4.value = _cantFijaRelleno;
+      if (inpFase4) inpFase4.value = Number.isFinite(_cantFijaRelleno) ? _cantFijaRelleno : '';
 
       var lblF2 = document.getElementById('lblFase2ModoP2Resumen');
       if (lblF2 && !_modoMaxRelleno) lblF2.textContent = _cantFijaRelleno + ' unidades fijas';
@@ -2459,7 +2501,7 @@
     function onCambioCantidadRellenoFase4(val) {
       onCambioCantRellenoFase1(val);
       var inpFase1 = document.getElementById('inputCantRellenoFase1');
-      if (inpFase1) inpFase1.value = _cantFijaRelleno;
+      if (inpFase1) inpFase1.value = Number.isFinite(_cantFijaRelleno) ? _cantFijaRelleno : '';
     }
     window.onCambioCantidadRellenoFase4 = onCambioCantidadRellenoFase4;
 
@@ -2625,8 +2667,6 @@
       var bStripTallaEl = document.getElementById('bottomStripTalla');
       if (bStripTallaEl) bStripTallaEl.textContent = tallaActiva;
 
-      // Limpiar selección de moldes secundarios que no correspondan
-      _moldesSecundariosIds = [];
 
       renderizarGaleriaMoldes();
       actualizarDockResumen();
@@ -2742,7 +2782,7 @@
         }
       }
 
-      validarRestriccionAntiN();
+      validarAsignacionesMoldes();
       renderizarGaleriaMoldes();
       actualizarPrevisualizadoresCanvas();
       actualizarResumenSidebarFase3();
@@ -2766,8 +2806,8 @@
       });
 
       if (destino !== 'principal') {
-        // Enviar a secundaria respetando regla textil Anti-N si es P1 (al menos 1 molde queda en Tela 1)
-        var inicioIdx = (_fase2TabActiva === 'p1') ? 1 : 0;
+        // Cada molde conserva el destino elegido para esta ejecución.
+        var inicioIdx = 0;
         for (var i = inicioIdx; i < moldes.length; i++) {
           if (_moldesSecundariosIds.indexOf(moldes[i].id) === -1) {
             _moldesSecundariosIds.push(moldes[i].id);
@@ -2775,7 +2815,7 @@
         }
       }
 
-      validarRestriccionAntiN();
+      validarAsignacionesMoldes();
       renderizarGaleriaMoldes();
       actualizarPrevisualizadoresCanvas();
       actualizarResumenSidebarFase3();
@@ -2791,33 +2831,18 @@
       var moldes = NestingTextil.gestorProductos.obtenerMoldesPorTalla(pKey, tActiva) || [];
       if (moldes.length === 0) return;
 
-      var moldesIdsP = moldes.map(function(m) { return m.id; });
-
-      // Limpiar solo los moldes del producto activo de la lista secundaria
-      _moldesSecundariosIds = _moldesSecundariosIds.filter(function(id) {
-        return moldesIdsP.indexOf(id) === -1;
+      var suggested = moldes.filter(function(m) {
+        return /manga|sleeve|cuello|rib/.test((m.nombre || '').toLowerCase() + ' ' + String(m.id).toLowerCase());
       });
-
-      var asignados = 0;
-      for (var i = 0; i < moldes.length; i++) {
-        var m = moldes[i];
-        var n = (m.nombre || '').toLowerCase();
-        var id = (m.id || '').toLowerCase();
-        if (n.indexOf('manga') !== -1 || n.indexOf('sleeve') !== -1 || n.indexOf('cuello') !== -1 || n.indexOf('rib') !== -1 ||
-            id.indexOf('manga') !== -1 || id.indexOf('cuello') !== -1) {
-          if (i > 0 || moldes.length > 1) {
-            _moldesSecundariosIds.push(m.id);
-            asignados++;
-          }
-        }
+      if (!suggested.length) {
+        dockLog('No se encontraron mangas o cuellos. Elige los destinos de los moldes manualmente.');
+        return;
       }
-      if (asignados === 0 && moldes.length > 1) {
-        for (var j = 1; j < moldes.length; j++) {
-          _moldesSecundariosIds.push(moldes[j].id);
-        }
-      }
+      var moldesIdsP = moldes.map(function(m) { return m.id; });
+      _moldesSecundariosIds = _moldesSecundariosIds.filter(function(id) { return !moldesIdsP.includes(id); });
+      _moldesSecundariosIds.push(...suggested.map(function(m) { return m.id; }));
 
-      validarRestriccionAntiN();
+      validarAsignacionesMoldes();
       renderizarGaleriaMoldes();
       actualizarPrevisualizadoresCanvas();
       actualizarResumenSidebarFase3();
@@ -3040,7 +3065,7 @@
       // Auto-centrado geométrico óptimo y padding de los SVGs de moldes
       requestAnimationFrame(function() { DoliopGarmentPreview.fitAll(); });
 
-      validarRestriccionAntiN();
+      validarAsignacionesMoldes();
     }
 
     function onToggleMoldeSecundario(chk) {
@@ -3052,7 +3077,7 @@
         if (idx !== -1) _moldesSecundariosIds.splice(idx, 1);
       }
 
-      validarRestriccionAntiN();
+      validarAsignacionesMoldes();
       renderizarGaleriaMoldes();
       actualizarPrevisualizadoresCanvas();
       actualizarResumenSidebarFase3();
@@ -3061,31 +3086,17 @@
     }
     window.onToggleMoldeSecundario = onToggleMoldeSecundario;
 
-    function validarRestriccionAntiN() {
+    function validarAsignacionesMoldes() {
       var pKey = document.getElementById('selProducto') ? document.getElementById('selProducto').value : _productoActivoKey;
       var tActiva = (NestingTextil && NestingTextil.gestorProductos) ? NestingTextil.gestorProductos.obtenerTallaActiva(pKey) : 'T-M';
       var moldes = (NestingTextil && NestingTextil.gestorProductos) ? (NestingTextil.gestorProductos.obtenerMoldesPorTalla(pKey, tActiva) || []) : [];
       var alertBox = document.getElementById('avisoRestriccionMoldes');
       var btnLaunch = document.getElementById('btnLanzarNesting');
 
-      // Validar estrictamente si el 100% de los moldes de la prenda pKey fueron asignados a tela secundaria
-      var moldesP1EnSecundaria = moldes.filter(function(m) {
-        return _moldesSecundariosIds.indexOf(m.id) !== -1;
-      });
-      var todosEnSecundaria = (moldes.length > 0) && (moldesP1EnSecundaria.length >= moldes.length);
-
-      if (todosEnSecundaria) {
-        if (alertBox) alertBox.style.display = 'flex';
-        if (btnLaunch) btnLaunch.disabled = true;
-      } else {
-        if (alertBox) alertBox.style.display = 'none';
-        if (btnLaunch) btnLaunch.disabled = false;
-      }
-
-      var cardSec = document.getElementById('cardLienzoSecundario');
-      if (cardSec) {
-        cardSec.classList.toggle('disabled', _moldesSecundariosIds.length === 0);
-      }
+      if(alertBox)alertBox.style.display='none';
+      if(btnLaunch && !_nestingController && !_preparandoNesting)btnLaunch.disabled=false;
+      var cardSec=document.getElementById('cardLienzoSecundario');
+      if(cardSec)cardSec.classList.toggle('disabled',!moldes.some(function(m){return _moldesSecundariosIds.includes(m.id);}));
     }
 
     function ajustarCantidadRapida(delta) {
@@ -3841,9 +3852,13 @@
     // ═══ EJECUCIÓN DEL MOTOR DE NESTING DESDE EL STUDIO ═══
     var _preparandoNesting = false;
     async function lanzarNestingDesdeUI() {
+      if(window.DoliopJobs){await DoliopJobs.ready;if(DoliopJobs.active){DoliopJobs.open();return;}}
       if (_nestingController || _preparandoNesting) return;
       try {
-      if (!guardarEditorLienzo()) {
+      var selectedKey=document.getElementById('selProducto').value;
+      var selectedDef=NestingTextil.gestorProductos.obtenerTodosLosProductos()[selectedKey];
+      var selectedDestinations=[...new Set((selectedDef?.moldes||[]).map(function(m){return _moldesSecundariosIds.includes(m.id)?'secundaria':'principal';}))];
+      if (selectedDestinations.includes(_lienzosFase3.active) && !guardarEditorLienzo()) {
         irAFase(3);
         document.querySelector('.canvas-controls-col [aria-invalid="true"]')?.focus();
         return;
@@ -3854,13 +3869,6 @@
       var motorSel = selMotorEl ? selMotorEl.value : 'deepnest';
       var cantidad = Number(document.getElementById('inputCantidad').value);
       if (!Number.isSafeInteger(cantidad) || cantidad < 1) throw new Error('La cantidad debe ser un número entero mayor que cero.');
-      var pad1 = _lienzosFase3.principal.padding;
-
-      // The editor, preview and motor receive the same usable dimensions.
-      var areaPrincipal = DoliopCanvases.geometry(_lienzosFase3.principal);
-      var anchoNetoMm = Number((areaPrincipal.ancho * 10).toFixed(6));
-      var altoNetoMm = Number((areaPrincipal.largo * 10).toFixed(6));
-
       var spacing = Number(document.getElementById('inputSpacing').value);
       if (!Number.isFinite(spacing) || spacing < 0 || document.getElementById('inputSpacing').value.trim() === '') throw new Error('Introduce una separación válida en milímetros.');
       var rotaciones = parseInt(document.getElementById('selRotaciones').value) || 2;
@@ -3882,7 +3890,7 @@
           } else {
             mItem.fabric_id = 'principal';
           }
-          mItem.rotaciones_permitidas = DoliopPreflight.rotations(rotArrayPrincipal, _lienzosFase3[mItem.fabric_id]);
+          mItem.rotaciones_permitidas = DoliopPreflight.rotations(rotArrayPrincipal, _lienzosFase3[mItem.fabric_id], mItem.rotaciones_permitidas);
         }
       }
 
@@ -3892,7 +3900,7 @@
         return;
       }
 
-      var datosTelas = DoliopCanvases.buildInput(_lienzosFase3, _telasDisponibles, {}, _moldesSecundariosIds.length > 0);
+      var datosTelas = DoliopCanvases.buildInput(_lienzosFase3, _telasDisponibles, {}, selectedDestinations);
       var telasUsadas = datosTelas.telas;
 
       var r15Activo = document.getElementById('chkR15').checked;
@@ -3910,7 +3918,9 @@
       if (rellenoSel && defsUsadas[rellenoSel] && defsUsadas[rellenoSel].moldes) {
         var rotArrayRell = calcularArrayRotaciones(rotRellVal);
         for (var rmi = 0; rmi < defsUsadas[rellenoSel].moldes.length; rmi++) {
-          defsUsadas[rellenoSel].moldes[rmi].rotaciones_permitidas = DoliopPreflight.rotations(rotArrayRell, _lienzosFase3[defsUsadas[rellenoSel].moldes[rmi].fabric_id || 'principal']);
+          var rescueMold=defsUsadas[rellenoSel].moldes[rmi];
+          rescueMold.fabric_id=_moldesSecundariosIds.includes(rescueMold.id)?'secundaria':'principal';
+          rescueMold.rotaciones_permitidas = DoliopPreflight.rotations(rotArrayRell, _lienzosFase3[rescueMold.fabric_id], rescueMold.rotaciones_permitidas);
         }
       }
 
@@ -3924,6 +3934,9 @@
 
       _preparandoNesting = true;
       try {
+        await window.DoliopNestingRules.ready;
+        var returnThreshold = window.DoliopNestingRules.read();
+        window.DoliopNestingFeedback.start();
         var invokeSource = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
         var loadSource = invokeSource ? function(ruta) { return invokeSource('cmd_leer_molde_svg', {ruta:ruta}); } : null;
         var sizingWarnings = await DoliopPreflight.prepare(defsUsadas[pKey], loadSource);
@@ -3959,7 +3972,9 @@
 
       dockLog('INICIANDO OPTIMIZACIÓN DE NESTING (' + motorSel.toUpperCase() + ')', 'phase');
       dockLog('El cálculo no tiene un límite automático de tiempo; puedes detenerlo manualmente cuando lo necesites.');
-      dockLog('Lienzo 1 Útil: ' + (anchoNetoMm/10) + ' × ' + (altoNetoMm/10) + ' cm (Padding: ' + pad1 + ' cm)');
+      Object.keys(telasUsadas).forEach(function(id) {
+        dockLog('Tela ' + id + ': ' + (telasUsadas[id].ancho/10) + ' × ' + (telasUsadas[id].alto/10) + ' cm útiles.');
+      });
 
       var motor = NestingTextil.crearMotorNesting({
         engine: motorSel,
@@ -3987,12 +4002,14 @@
           engine: motorSel,
           factorEmpaquetado: 0.70,
           maxSearchIterations: 10,
-          maxSearchIterationsRelleno: buscarMaximoRelleno ? 15 : 5,
+          maxSearchIterationsRelleno: 15,
           buscarMaximoRelleno: buscarMaximoRelleno,
           cantidadFijaRelleno: cantFijaRelleno,
           rotations: rotaciones,
           rotacionesRelleno: rotRellVal,
           spacing: spacing,
+          franja_devolucion_min_pct: returnThreshold,
+          version_reglas: '0.3.6',
           iteracionesMax: iteracionesNesteo,
           iteracionesMaxRelleno: iteracionesNesteo,
           r15_activo: r15Activo,
@@ -4025,6 +4042,13 @@
       var executionRecord = { ...persistenceContext, version:1, product:defsUsadas[pKey].nombre || pKey, size:tallaInicio,
         engine:motorSel, requested:cantidad, config:JSON.parse(JSON.stringify(entrada.config)), warnings:sizingWarnings, logs:[] };
       var nativeHistory = Boolean(window.__TAURI__ || window.__TAURI_INTERNALS__);
+      if(nativeHistory&&window.DoliopJobs) {
+        var jobContext={product:executionRecord.product,size:tallaInicio,engine:motorSel,warnings:sizingWarnings,persistence:persistenceContext,fabrics:{}};
+        Object.keys(telasUsadas).forEach(function(key){jobContext.fabrics[key]=datosTelas.materialCatalog[telasUsadas[key].material_id].nombre;});
+        await DoliopJobs.start({input:entrada,record:executionRecord,context:jobContext});
+        clearInterval(runElapsedTicker);_nestingController=null;
+        return;
+      }
       if (nativeHistory) await DoliOpHistory.record(executionRecord, 'EN_CURSO');
 
       NestingTextil.ejecutarPipeline(entrada, motor, {
@@ -4042,6 +4066,7 @@
         _resultadoNestingActual = resultadoFinal;
         executionRecord = {...executionRecord, ...DoliopPlanStorage.resultPayload(verifiedPlan,DoliopNestingResults.snapshot(verifiedPlan)), efficiency:verifiedPlan.efficiency};
         if (nativeHistory) {
+          window.DoliopNestingFeedback.saving();
           try {
             var historyId = await DoliOpHistory.record(executionRecord, 'COMPLETADO');
             document.getElementById('cutHistoryStatus').textContent = 'Ejecución #'+historyId+' guardada automáticamente en el historial.';
@@ -4078,6 +4103,7 @@
 
         // Renderizar resultados en el Panel 5
         renderizarResultadosEnStudio(resultadoFinal);
+        window.DoliopNestingFeedback.end('done');
 
         // Transicionar automáticamente al visor de resultados (Fase 5)
         irAFase(5);
@@ -4097,6 +4123,7 @@
         if (elBtnL) elBtnL.disabled = false;
         var elBtnD = document.getElementById('btnDetenerNesting');
         if (elBtnD) elBtnD.style.display = 'none';
+        window.DoliopNestingFeedback.end(err.name==='AbortError'?'cancelled':'error',err.message);
       }).finally(function() {
         clearInterval(runElapsedTicker);
         _nestingController = null;
@@ -4112,17 +4139,20 @@
         document.getElementById('btnDetenerNesting').style.display='none';
         dockLog(validationError.message, 'err');
         document.getElementById('cutRunStatus').textContent = validationError.message;
+        window.DoliopNestingFeedback.end('error',validationError.message);
         alert(validationError.message);
       }
     }
     window.lanzarNestingDesdeUI = lanzarNestingDesdeUI;
 
     function detenerNestingDesdeUI() {
+      if(window.DoliopJobs?.active){DoliopJobs.cancel().catch(function(error){dockLog(String(error.message||error),'err');});return;}
       if (_nestingController) _nestingController.abort();
       dockLog('Detención solicitada por el usuario.', 'warn');
       document.getElementById('dockStatusTexto').textContent = 'Detenido';
       document.getElementById('btnLanzarNesting').disabled = false;
       document.getElementById('btnDetenerNesting').style.display = 'none';
+      window.DoliopNestingFeedback.end('cancelled','Puedes ajustar tu pedido y volver a intentarlo.');
     }
     window.detenerNestingDesdeUI = detenerNestingDesdeUI;
 

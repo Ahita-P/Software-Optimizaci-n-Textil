@@ -10,10 +10,20 @@ const adapter=require('../src/engines/svgnest/adapter.js');
 function runtime() {
   const sandbox={console:{log(){}},setTimeout,clearTimeout};sandbox.window=sandbox;sandbox.globalThis=sandbox;
   vm.createContext(sandbox);
-  ['expandirProducto','particionarPorTela','calculador/evaluadorFranja','calculadorMateriales','constructorReporte','ancla/geometriaMatematica','ancla/buscadorCapacidad','ancla/orquestadorRelleno','orquestadorAncla','orquestador'].forEach(file=>vm.runInContext(fs.readFileSync('src/core/'+file+'.js','utf8'),sandbox));
+  vm.runInContext(fs.readFileSync('src/motor/cacheLayouts.js','utf8'),sandbox);
+  ['expandirProducto','particionarPorTela','calculador/evaluadorFranja','calculadorMateriales','constructorReporte','ancla/geometriaMatematica','ancla/buscadorCapacidad','ancla/busquedaConfirmada','ancla/subconjuntoValido','ancla/cuotaRescate','ancla/salidaGrupo','ancla/sincronizacionCapacidades','ancla/orquestadorRelleno','orquestadorAncla','orquestador'].forEach(file=>vm.runInContext(fs.readFileSync('src/core/'+file+'.js','utf8'),sandbox));
   const nt=sandbox.NestingTextil;
+  // Geometry is verified separately by the real browser engine suite; these fixtures exercise counts.
+  nt.construirSvgEscenario=t=>t.resultado.svg_element.cloneNode(true);
   nt.calcularAreaPorUnidad=()=>2400;
   return nt;
+}
+function svgCounts(ids) {
+  const svg={setAttribute(){},cloneNode:()=>svgCounts(svg.nodes.map(p=>p.getAttribute())),querySelectorAll:s=>s.includes('data-')?svg.nodes:[]};
+  svg.nodes=ids.map(id=>{
+    const g={parentElement:svg,remove(){svg.nodes=svg.nodes.filter(p=>p.parentElement!==g);}};
+    return {style:{},classList:{contains:()=>false},getAttribute:k=>k==='data-r15-instance'?null:id,hasAttribute:()=>false,parentElement:g};
+  });return svg;
 }
 function fixture(quantity,second=false,round=false) {
   const mold=(id,fabric)=>({id,fabric_id:fabric,svgPath:'M0 0H40V60H0Z',qty_per_unit:1,rotaciones_permitidas:[0]});
@@ -22,7 +32,8 @@ function fixture(quantity,second=false,round=false) {
 function motor(failResidual=false) {return {calls:[],nestear(pieces,canvas) {
   this.calls.push(pieces);const count=pieces.reduce((n,p)=>n+p.cantidad_total,0);
   const fits=count<=Math.floor(canvas.ancho/40) && !(failResidual && count===1);
-  return Promise.resolve({fitsCompletely:fits,placements:pieces.flatMap(p=>Array.from({length:fits?p.cantidad_total:0},()=>({piece_id:p.molde_id}))),porcentaje_uso:fits?count*2400/(canvas.ancho*canvas.alto):0,area_piezas_mm2:fits?count*2400:0});
+  const ids=pieces.flatMap(p=>Array.from({length:fits?p.cantidad_total:0},()=>p.molde_id));
+  return Promise.resolve({fitsCompletely:fits,svg_element:svgCounts(ids),placements:ids.map(piece_id=>({piece_id})),porcentaje_uso:fits?count*2400/(canvas.ancho*canvas.alto):0,area_piezas_mm2:fits?count*2400:0});
 }};}
 for(const [quantity,expected] of [[1,[1,1]],[4,[1,2]],[5,[2,3]]]) test('pedido exacto de '+quantity+' conserva todas las unidades',async()=>{
   const res=await runtime().ejecutarPipeline(fixture(quantity),motor(),{onLog(){}});
@@ -43,8 +54,10 @@ test('rescate explícitamente desactivado no busca otra prenda de prioridad 2',a
   const nt=runtime();nt.ejecutarEtapaRelleno=()=>{throw Error('No debe llamarse');};
   await nt.ejecutarPipeline(fixture(5),motor(),{onLog(){}});
 });
-test('una plantilla residual incompleta rechaza el pedido en lugar de informar éxito',async()=>{
-  await assert.rejects(runtime().ejecutarPipeline(fixture(5),motor(true),{onLog(){}}),/residual/);
+test('un residual fallido recupera conjuntos completos del estándar confirmado',async()=>{
+  const result=await runtime().ejecutarPipeline(fixture(5),motor(true),{onLog(){}});
+  assert.equal(result.completitud_productos[0].completable,5);
+  assert.equal(result.gruposPorTela[0].plantillas[1].resultado.svg_element.nodes.length,1);
 });
 test('errores de motor y cancelación no se interpretan como falta de capacidad',async()=>{
   const error=Object.assign(Error('cancelado'),{name:'AbortError'});
@@ -81,6 +94,18 @@ test('la conversión de lienzos conserva décimas de milímetro y no cambia la t
 test('un resultado vacío o incompleto nunca se presenta como un corte válido',()=>{
   assert.throws(()=>results.build({gruposPorTela:[]}));
   assert.throws(()=>results.build({gruposPorTela:[{canvas:{ancho:100,alto:200},plantillas:[{resultado:{fitsCompletely:false}}]}]}));
+});
+test('aprovechamiento neto pondera área y repeticiones; distingue P1, P2 y la franja devuelta',()=>{
+  const t=(primary,fill,cut,repeticiones)=>({resultado:{fitsCompletely:true,area_piezas_mm2:primary},repeticiones,unidades_por_plantilla:1,
+    resultado_relleno:{unidades_colocadas_por_lienzo:1,resultado_combinado:{area_piezas_mm2:primary+fill,principal_fijo:true}},
+    evaluacion_franja:{corte_30:true,punto_corte_mm:cut}});
+  const model=results.build({gruposPorTela:[{fabric_id:'principal',canvas:{ancho:100,alto:200},plantillas:[t(5000,1000,100,3),t(2000,500,50,1)]}]});
+  assert.equal(model.efficiency,20500/35000*100);assert.equal(model.fullEfficiency,20500/80000*100);
+  assert.equal(model.primaryEfficiency,17000/35000*100);assert.equal(model.rescueEfficiency,3500/35000*100);
+  assert.equal(model.returnedArea,.045);assert.equal(model.entries[0].principalFixed,true);
+});
+test('un aprovechamiento imposible no se disimula limitándolo a 100%',()=>{
+  assert.throws(()=>results.build({gruposPorTela:[{fabric_id:'principal',canvas:{ancho:100,alto:100},plantillas:[{repeticiones:1,unidades_por_plantilla:1,resultado:{fitsCompletely:true,area_piezas_mm2:10001}}]}]}),/excede/);
 });
 
 test('100 prendas sin redondeo: solo un estándar repetido 33 veces y un residual',async()=>{

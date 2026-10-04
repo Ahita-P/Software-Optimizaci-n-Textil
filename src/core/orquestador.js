@@ -14,6 +14,7 @@ var NestingTextil = window.NestingTextil || {};
 NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
   opciones = opciones || {};
   var log = opciones.onLog || function(msg) { console.log(msg); };
+  var runCache = motor.cache || opciones.cache || NestingTextil.crearCacheLayouts();
 
   return new Promise(function(resolve, reject) {
     try {
@@ -41,6 +42,13 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
         return;
       }
       log('⭐ Producto Ancla único confirmado: ' + validacion.ancla);
+      if(!Object.prototype.hasOwnProperty.call(entrada,'productoRelleno')) {
+        var legacyRescue=Object.keys(entrada.definicionesProductos).find(function(key){return key!==validacion.ancla && Number(entrada.definicionesProductos[key].prioridad)===2;});
+        entrada=Object.assign({},entrada,{productoRelleno:legacyRescue?{producto:legacyRescue}:null});
+      }
+      if(entrada.productoRelleno?.producto===validacion.ancla)throw new Error('La prenda de rescate debe ser distinta de la principal.');
+      var anchorRequest = entrada.orden.find(function(item) { return String(item.producto) === String(validacion.ancla); });
+      if (!anchorRequest || !Number.isSafeInteger(anchorRequest.cantidad) || anchorRequest.cantidad < 1) throw new Error('Falta una cantidad válida para el pedido principal.');
 
       // ═══ Fase 2: Particionar por tela ═══
       log('🧵 Fase 2: Particionando moldes por tipo de tela (fabric_id)...');
@@ -59,6 +67,14 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
 
       function procesarSiguienteGrupo() {
         if (gruposPendientes.length === 0) {
+          try {
+          var rescueDefinition=entrada.productoRelleno && entrada.definicionesProductos[entrada.productoRelleno.producto];
+          var rescueQuota=NestingTextil.conciliarRescate(resultadosPorTela,rescueDefinition,entrada.config||{},log);
+          resultadosPorTela.forEach(function(g){NestingTextil.actualizarSalidaGrupo(g,entrada.config||{});});
+          var producedTarget=resultadosPorTela[0].plantillas.reduce(function(n,t){return n+t.unidades_por_plantilla*t.repeticiones;},0);
+          if(!entrada.config?.redondeo_lienzo && producedTarget!==anchorRequest.cantidad)throw new Error('Un pedido sin redondeo debe ser exacto.');
+          NestingTextil.verificarConteos(resultadosPorTela,entrada.definicionesProductos[validacion.ancla],producedTarget,false);
+          if(rescueDefinition)NestingTextil.verificarConteos(resultadosPorTela,rescueDefinition,rescueQuota.completas,true);
           // ═══ Fase 7: Construir resultado final ═══
           log('📊 Fase 7: Consolidando reporte final...');
           var resultadoFinal = NestingTextil.construirResultadoFinal(
@@ -72,6 +88,8 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
           if (resultadoFinal.completitud_productos.some(function(p) { return p.completable < p.solicitado; })) throw new Error('El resultado no contiene todos los moldes necesarios para completar el pedido.');
           // Adjuntar las plantillas completas con sus SVGs para renderizado
           resultadoFinal.gruposPorTela = resultadosPorTela;
+          resultadoFinal.cuota_rescate=rescueQuota||null;
+          if (motor.estadisticas) resultadoFinal.rendimiento_motor = motor.estadisticas();
           if (entrada.productoRelleno && entrada.productoRelleno.producto) {
             var rescueSheets = resultadoFinal.sheets.map(function(s) {
               return Object.assign({}, s, { resultado:s.resultado_relleno && s.resultado_relleno.resultado_combinado });
@@ -128,7 +146,7 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
               log('     • Merma Irregular: ' + res.porcentaje + '% (' + res.longitud_m + ' m | ' + res.area_m2 + ' m² | ' + res.peso_kg + ' kg | Costo Merma: $' + res.costo_usd + ' USD)');
 
               if (dev && dev.area_m2 > 0) {
-                log('  ♻️ 4. MATERIAL DEVUELTO AL ROLLO (Regla del 30%):');
+                log('  ♻️ 4. FRANJA DEVUELTA AL ROLLO:');
                 log('     • Área devuelta: ' + dev.area_m2 + ' m² (' + dev.longitud_m + ' m) | Masa: ' + dev.peso_kg + ' kg | Valor NO cobrado: $' + dev.valor_no_cobrado_usd + ' USD');
               }
 
@@ -141,9 +159,9 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
                   if (pInfo.evaluacion_franja) {
                     var ef = pInfo.evaluacion_franja;
                     if (ef.corte_30) {
-                      log('       - ✂️ Corte al 30%: Franja ' + ef.franja_pct + '% devuelta al rollo (' + ef.area_devuelta_m2 + ' m², ' + ef.area_devuelta_kg + ' kg)');
+                      log('       - ✂️ Franja ' + ef.franja_pct + '% devuelta al rollo (' + ef.area_devuelta_m2 + ' m², ' + ef.area_devuelta_kg + ' kg)');
                     } else if (ef.espacio_relleno_incluye_franja) {
-                      log('       - 🟡 Franja sobrante ' + ef.franja_pct + '% (<30%): Espacio para relleno (' + ef.espacio_relleno_franja_m2 + ' m²)');
+                      log('       - 🟡 Franja sobrante ' + ef.franja_pct + '%: Espacio para relleno (' + ef.espacio_relleno_franja_m2 + ' m²)');
                     }
                   }
                   log('       - Merma real: ' + pInfo.merma_real.porcentaje + '% (' + pInfo.merma_real.peso_kg + ' kg) | Eficiencia Neta: ' + pInfo.eficiencia_neta_pct + '%');
@@ -161,6 +179,7 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
           log('═══════════════════════════════════════════════════════');
 
           resolve(resultadoFinal);
+          } catch(finalError){reject(finalError);}
           return;
         }
 
@@ -169,6 +188,7 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
         log('✂️ Procesando sub-orden para Tela: ' + grupo.fabric_id);
 
         var opcionesGrupo = {
+          cache: runCache,
           unidadesSincronizadas: sincronizacionMcmInfo ? sincronizacionMcmInfo.unidades_sincronizadas : null,
           infoCapacidadPrevia: infosCapacidadPorTela[grupo.fabric_id] || null
         };
@@ -187,107 +207,11 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
         log('🔄 Multi-Lienzo detectado (' + gruposTela.length + ' telas) con Modo Redondeo activo.');
         log('🔍 Fase A: Buscando capacidades máximas independientes por tela para sincronización MCM...');
 
-        var idxDesc = 0;
-        var capacidades = [];
-        var gruposInfo = [];
-
-        function descubrirSiguienteCapacidad() {
-          if (idxDesc >= gruposTela.length) {
-            // Calcular MCM
-            var mcmVal = NestingTextil.calcularMCMArray(capacidades);
-            var qSolicitado = (entrada.orden && entrada.orden[0] && entrada.orden[0].cantidad) || 100;
-            var qSincronizado = Math.ceil(qSolicitado / mcmVal) * mcmVal;
-            if (!Number.isSafeInteger(qSincronizado)) throw new Error('La sincronización de cantidades excede el rango permitido.');
-            var demasia = qSincronizado - qSolicitado;
-
-            var capasPorTela = {};
-            for (var ci = 0; ci < gruposInfo.length; ci++) {
-              var gInf = gruposInfo[ci];
-              capasPorTela[gInf.fabric_id] = Math.round(qSincronizado / gInf.capacidad);
-            }
-
-            sincronizacionMcmInfo = {
-              activo: true,
-              mcm: mcmVal,
-              unidades_solicitadas: qSolicitado,
-              unidades_sincronizadas: qSincronizado,
-              demasia_unidades: demasia,
-              c1: capacidades[0] || null,
-              c2: capacidades[1] || null,
-              capacidades: capacidades,
-              capas_por_tela: capasPorTela,
-              capas_tela_1: capasPorTela[gruposTela[0].fabric_id] || 0,
-              capas_tela_2: (gruposTela[1] && capasPorTela[gruposTela[1].fabric_id]) || 0
-            };
-
-            log('📐 Sincronización MCM Calculada:');
-            log('  • Capacidades por lienzo: ' + gruposInfo.map(function(gi) { return gi.fabric_id + ' = ' + gi.capacidad + ' sets'; }).join(' | ') + ' → MCM = ' + mcmVal);
-            log('  • Producción Sincronizada: ' + qSolicitado + ' solicitadas → ' + qSincronizado + ' prendas completas (+' + demasia + ' demasía útil)');
-            for (var fKey in capasPorTela) {
-              log('  • Tela "' + fKey + '": ' + capasPorTela[fKey] + ' capas tendidas (100% llenas, sin residual).');
-            }
-            log('  • Garantía: CERO piezas huérfanas / desparejadas entre telas.');
-            log('───────────────────────────────────────────────────────');
-
+        NestingTextil.sincronizarCapacidades({grupos:gruposTela,entrada:entrada,pedido:anchorRequest,motor:motor,cache:runCache,log:log})
+          .then(function(selected) {
+            infosCapacidadPorTela=selected.infoByFabric;sincronizacionMcmInfo=selected.meta;
             procesarSiguienteGrupo();
-            return;
-          }
-
-          var gActual = gruposTela[idxDesc];
-          idxDesc++;
-
-          // Extraer ancla del grupo
-          var moldesAnclaG = [];
-          for (var mi = 0; mi < gActual.moldes.length; mi++) {
-            if (gActual.moldes[mi].prioridad === 1) {
-              moldesAnclaG.push(gActual.moldes[mi]);
-            }
-          }
-          if (moldesAnclaG.length === 0) {
-            descubrirSiguienteCapacidad();
-            return;
-          }
-
-          var prodAncla = moldesAnclaG[0].producto_id;
-          var defProd = entrada.definicionesProductos[prodAncla];
-          var moldesCompG = [];
-          if (defProd && defProd.moldes) {
-            for (var dmIdx = 0; dmIdx < defProd.moldes.length; dmIdx++) {
-              var dm = defProd.moldes[dmIdx];
-              if (dm.fabric_id === gActual.fabric_id) {
-                moldesCompG.push(dm);
-              }
-            }
-          }
-          if (moldesCompG.length === 0) moldesCompG = moldesAnclaG;
-
-          log('  🔎 Buscando capacidad máxima para Tela "' + gActual.fabric_id + '"...');
-          var cache = NestingTextil.crearCacheLayouts ? NestingTextil.crearCacheLayouts() : null;
-
-          NestingTextil.buscarCapacidadMaxima({
-            moldesProducto: moldesCompG,
-            canvas: gActual.canvas,
-            productoId: prodAncla,
-            fabricId: gActual.fabric_id,
-            motor: motor,
-            cache: cache,
-            limitePedido: (entrada.orden && entrada.orden[0] && entrada.orden[0].cantidad) || 100,
-            config: entrada.config || {},
-            onProgreso: log
-          })
-          .then(function(infoCap) {
-            var cVal = (typeof infoCap === 'object' && infoCap.capacidad !== undefined) ? infoCap.capacidad : infoCap;
-            if (!Number.isSafeInteger(cVal) || cVal < 1) throw new Error('No cabe un conjunto completo en la tela ' + gActual.fabric_id + '. Revisa sus dimensiones y giros.');
-            infosCapacidadPorTela[gActual.fabric_id] = infoCap;
-            capacidades.push(cVal);
-            gruposInfo.push({ fabric_id: gActual.fabric_id, capacidad: cVal });
-            log('  ✓ Tela "' + gActual.fabric_id + '": Capacidad C = ' + cVal + ' sets por lienzo.');
-            descubrirSiguienteCapacidad();
-          })
-          .catch(reject);
-        }
-
-        descubrirSiguienteCapacidad();
+          }).catch(reject);
       } else {
         procesarSiguienteGrupo();
       }
@@ -341,7 +265,7 @@ function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
       moldesCompletos = moldesAncla;
     }
 
-    var cache = NestingTextil.crearCacheLayouts ? NestingTextil.crearCacheLayouts() : null;
+    var cache = opcionesGrupo && opcionesGrupo.cache;
     var cantidadSincronizada = opcionesGrupo && opcionesGrupo.unidadesSincronizadas;
     var infoCapacidadPrevia = opcionesGrupo && opcionesGrupo.infoCapacidadPrevia;
 
@@ -361,8 +285,8 @@ function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
     })
     .then(function(resultadoAncla) {
 
-      // ═══ EVALUACIÓN REGLA DEL 30% POR PLANTILLA ═══
-      var anchoRolloMm = grupo.canvas.ancho || 1500;
+      // Evaluate the full-width horizontal strip before searching inside the retained fabric.
+      var anchoRolloMm = grupo.canvas.ancho;
       for (var p = 0; p < resultadoAncla.plantillas.length; p++) {
         var pl = resultadoAncla.plantillas[p];
         // Construir un objeto sheet compatible para evaluarFranja30Porciento
@@ -370,13 +294,14 @@ function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
           canvas: grupo.canvas,
           resultado: pl.resultado
         };
-        var evalFranja = NestingTextil.evaluarFranja30Porciento(sheetParaEval, anchoRolloMm);
+        var evalFranja = NestingTextil.evaluarFranja30Porciento(sheetParaEval, anchoRolloMm, entrada.config);
         pl.evaluacion_franja = evalFranja;
+        pl.evaluacion_franja_principal = evalFranja;
 
         if (evalFranja.corte_30) {
-          log('  ✂️ [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% (≥30%) → Corte recto en ' + evalFranja.punto_corte_mm + ' mm. Tela devuelta al rollo sin costo.');
-        } else if (evalFranja.franja_sobrante_mm > 10) {
-          log('  🟡 [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% (<30%) → Disponible para relleno.');
+          log('  ✂️ [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% (umbral ' + evalFranja.umbral_devolucion_pct + '%) → Corte recto en ' + evalFranja.punto_corte_mm + ' mm. Tela devuelta al rollo sin costo.');
+        } else if (evalFranja.franja_sobrante_mm > 0) {
+          log('  🟡 [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% → Disponible para relleno.');
         }
       }
 
@@ -439,22 +364,6 @@ function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
 
       function finalizarGrupo(resAncla, resRelleno) {
         try {
-        // Generar los 3 SVGs nativos para cada plantilla
-        for (var k = 0; k < resAncla.plantillas.length; k++) {
-          var pItem = resAncla.plantillas[k];
-          pItem.canvas = grupo.canvas;
-          if (NestingTextil.validarPlano) {
-            NestingTextil.validarPlano(pItem.resultado,grupo.canvas);
-            var combined=pItem.resultado_relleno && pItem.resultado_relleno.resultado_combinado;
-            if (combined) NestingTextil.validarPlano(combined,grupo.canvas);
-          }
-          if (NestingTextil.construirSvgEscenario) {
-            pItem.escenario_1_svg = NestingTextil.construirSvgEscenario(pItem, 1, null);
-            pItem.escenario_2_svg = NestingTextil.construirSvgEscenario(pItem, 2, null);
-            pItem.escenario_3_svg = NestingTextil.construirSvgEscenario(pItem, 3, pItem.resultado_relleno || resRelleno);
-          }
-        }
-
         resolve({
           fabric_id: grupo.fabric_id,
           canvas: grupo.canvas,

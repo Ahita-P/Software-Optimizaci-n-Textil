@@ -2,6 +2,7 @@
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, Sqlite, SqlitePool, Transaction};
 use std::collections::{HashMap, HashSet};
+const MAX_SAFE_COUNT: i64 = 9_007_199_254_740_991;
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Plan {
@@ -105,7 +106,7 @@ impl Plan {
             "El plan no tiene identificador.",
         )?;
         require(
-            self.requested > 0 && self.produced >= self.requested && self.produced <= 1_000_000,
+            self.requested > 0 && self.produced >= self.requested && self.produced <= MAX_SAFE_COUNT,
             "La producción no completa el pedido.",
         )?;
         require(
@@ -154,7 +155,7 @@ impl Plan {
                 "Solo se guardan una plantilla estándar y una residual por tela.",
             )?;
             let mut kinds = HashSet::new();
-            let mut total = 0;
+            let mut total: i64 = 0;
             for t in templates {
                 require(
                     (t.kind == "estandar" || t.kind == "residual") && kinds.insert(&t.kind),
@@ -162,11 +163,11 @@ impl Plan {
                 )?;
                 require(
                     t.repetitions > 0
-                        && t.repetitions <= 1_000_000
+                        && t.repetitions <= MAX_SAFE_COUNT
                         && t.units > 0
-                        && t.units <= 1_000_000
+                        && t.units <= MAX_SAFE_COUNT
                         && t.rescue >= 0
-                        && t.rescue <= 1_000_000,
+                        && t.rescue <= MAX_SAFE_COUNT,
                     "Las cantidades de la plantilla no son válidas.",
                 )?;
                 require(
@@ -200,7 +201,7 @@ impl Plan {
                     t.svg.contains("<svg") && t.svg.contains("viewBox=") && t.svg.contains("mm\""),
                     "Falta el SVG con sus medidas en milímetros.",
                 )?;
-                total += t.units * t.repetitions;
+                total = total.checked_add(t.units.checked_mul(t.repetitions).ok_or("Cantidad fuera de rango.")?).ok_or("Cantidad fuera de rango.")?;
             }
             require(
                 total == self.produced,
@@ -235,6 +236,15 @@ impl Plan {
                     "Hay moldes sin geometría o cantidades válidas.",
                 )?;
             }
+        }
+        let rescued=crate::production_counts::validate_rescue(
+            self.requests.iter().filter(|r|r.priority==2).flat_map(|r|r.molds.iter().map(|m|m.fabric.as_str())),
+            self.templates.iter().map(|t|(t.fabric.as_str(),t.rescue,t.repetitions)),
+            self.requests.iter().find(|r|r.priority==2&&r.quantity>0).map(|r|r.quantity),self.snapshot["rescueUnits"].as_i64(),
+        )?;
+        for r in &self.requests {
+            let units=if r.priority==1 {self.produced} else {rescued};
+            require(r.molds.iter().all(|m|units.checked_mul(m.quantity).is_some_and(|n|n<=MAX_SAFE_COUNT)),"La cantidad física de moldes excede el rango numérico seguro.")?;
         }
         Ok(())
     }
@@ -605,6 +615,15 @@ mod tests {
         let mut p = plan();
         p.templates[0].units = 32;
         assert!(p.validate().is_err());
+    }
+    #[test]
+    fn accepts_large_exact_counts_and_rejects_arithmetic_overflow() {
+        let mut p=plan();
+        p.requested=1_000_001;p.produced=p.requested;p.requests[0].quantity=p.requested;
+        p.templates.truncate(1);p.templates[0].units=1;p.templates[0].repetitions=p.requested;
+        assert!(p.validate().is_ok());
+        p.templates[0].units=MAX_SAFE_COUNT;p.templates[0].repetitions=MAX_SAFE_COUNT;
+        assert!(p.validate().unwrap_err().contains("fuera de rango"));
     }
     #[test]
     fn two_fabrics_count_complete_garments_once_and_sum_shared_roll_consumption() {

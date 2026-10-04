@@ -228,6 +228,7 @@
               pathComp.setAttribute('stroke-width', '2.5');
               pathComp.setAttribute('data-molde', comp.molde_id);
               pathComp.setAttribute('data-supermolde', smIdMatch);
+              pathComp.setAttribute('data-r15-instance', comp.id_unico);
               grupo.appendChild(pathComp);
             }
 
@@ -242,6 +243,7 @@
               lineEl.setAttribute('stroke-width', '4');
               lineEl.setAttribute('stroke-dasharray', '8,4');
               lineEl.setAttribute('class', 'linea-corte-compartido');
+              lineEl.setAttribute('data-r15-components', JSON.stringify(linLocal.componentes || []));
               grupo.appendChild(lineEl);
             }
             if (grupo.setAttribute) grupo.setAttribute('data-desempaquetado', 'true');

@@ -9,6 +9,7 @@
   'use strict';
 
   var NestingTextil = root.NestingTextil || {};
+  var areas = new Map();
 
   /**
    * Máximo Común Divisor (Algoritmo de Euclides).
@@ -28,17 +29,17 @@
    * Mínimo Común Múltiplo de dos enteros.
    */
   function calcularMCM(a, b) {
-    a = Math.abs(Math.round(a || 0));
-    b = Math.abs(Math.round(b || 0));
-    if (!a || !b) return a || b || 1;
-    return Math.round((a * b) / calcularMCD(a, b));
+    if (![a,b].every(function(n) { return Number.isSafeInteger(n) && n > 0; })) throw new Error('El MCM necesita capacidades enteras positivas.');
+    var result = (a / calcularMCD(a,b)) * b;
+    if (!Number.isSafeInteger(result)) throw new Error('El MCM supera el rango numérico seguro.');
+    return result;
   }
 
   /**
    * Mínimo Común Múltiplo de un array de enteros.
    */
   function calcularMCMArray(arr) {
-    if (!arr || !arr.length) return 1;
+    if (!Array.isArray(arr) || !arr.length || !arr.every(function(n) { return Number.isSafeInteger(n) && n > 0; })) throw new Error('Faltan capacidades enteras positivas para sincronizar las telas.');
     var res = arr[0];
     for (var i = 1; i < arr.length; i++) {
       res = calcularMCM(res, arr[i]);
@@ -72,39 +73,37 @@
    * Calcula el área geométrica de un molde en unidades cuadradas (mm²/px²).
    */
   function calcularAreaMolde(molde) {
-    if (molde.areaCalculada) {
-      return molde.areaCalculada;
-    }
-
     var geomUtil = (typeof window !== 'undefined' && window.GeometryUtil) || 
       (typeof root !== 'undefined' && root.GeometryUtil) || null;
     var svgParser = (typeof window !== 'undefined' && window.SvgParser) || 
       (typeof root !== 'undefined' && root.SvgParser) || null;
+    var tolerance = root.SvgNest && root.SvgNest.config ? root.SvgNest.config().curveTolerance : null;
+    var key = JSON.stringify([molde.poligono, molde.svgPath, tolerance]);
+    if (areas.has(key)) return areas.get(key);
+    function remember(area) {
+      if (!Number.isFinite(area) || area <= 0) throw new Error('No se pudo medir el contorno del molde ' + (molde.id || molde.molde_id || '') + '.');
+      if (areas.size >= 256) areas.delete(areas.keys().next().value);
+      areas.set(key,area); return area;
+    }
 
     if (molde.poligono && Array.isArray(molde.poligono) && molde.poligono.length > 2 && geomUtil) {
       var a = Math.abs(geomUtil.polygonArea(molde.poligono));
-      molde.areaCalculada = a;
-      return a;
+      return remember(a);
     }
 
     if (molde.svgPath && svgParser && geomUtil) {
       try {
-        var dummySvg = '<svg xmlns="http://www.w3.org/2000/svg"><path d="' + molde.svgPath + '"/></svg>';
-        var parsed = svgParser.load(dummySvg);
-        var poly = svgParser.polygonify(parsed.childNodes[0]);
+        var path = root.document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d',molde.svgPath);
+        var poly = svgParser.polygonify(path);
         if (poly && poly.length > 2) {
           var a = Math.abs(geomUtil.polygonArea(poly));
-          molde.areaCalculada = a;
-          return a;
+          return remember(a);
         }
-      } catch (e) {}
+      } catch (e) { throw new Error('No se pudo medir el molde ' + (molde.id || molde.molde_id || '') + ': ' + e.message); }
     }
 
-    var w = molde.ancho || 350;
-    var h = molde.alto || 450;
-    var a = w * h * 0.75;
-    molde.areaCalculada = a;
-    return a;
+    throw new Error('Falta una geometría medible para el molde ' + (molde.id || molde.molde_id || '') + '.');
   }
 
   /**

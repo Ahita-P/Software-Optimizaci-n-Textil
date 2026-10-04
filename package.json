@@ -1,19 +1,24 @@
 {
   "name": "proyecto-practicas-pre",
-  "version": "0.3.2",
+  "version": "0.3.8",
   "description": "",
   "main": "index.js",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/dashboard-data.test.cjs tests/nesting-canvases.test.cjs tests/engine-duration.test.cjs tests/rollos-data.test.cjs tests/svg-normalizer.test.cjs tests/nesting-results.test.cjs tests/nesting-plan-storage.test.cjs tests/report-data.test.mjs tests/garment-preview.test.cjs tests/sqlite-unification.test.cjs",
+    "test": "node --test tests/dashboard-data.test.cjs tests/dashboard-startup.test.cjs tests/nesting-canvases.test.cjs tests/nesting-rules.test.cjs tests/engine-duration.test.cjs tests/engine-performance.test.cjs tests/return-strip.test.cjs tests/rollos-data.test.cjs tests/svg-normalizer.test.cjs tests/nesting-results.test.cjs tests/nesting-plan-storage.test.cjs tests/report-data.test.mjs tests/garment-preview.test.cjs tests/sqlite-unification.test.cjs tests/storage-location.test.cjs",
+    "check:engine": "node scripts/check-engine-quality.mjs",
+    "test:browser": "node tests/browser-engine.cjs",
+    "test:desktop": "node tests/desktop-smoke.cjs",
+    "package:demo": "node scripts/package-demo.mjs",
     "dev": "npm run prepare:ui && vite",
     "prepare:demo": "node scripts/prepare-demo-resources.mjs",
-    "build": "npm run prepare:ui && npm run prepare:demo && vite build && node scripts/copy-runtime.mjs",
+    "build": "npm run check:engine && npm run prepare:ui && npm run prepare:demo && vite build && node scripts/copy-runtime.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
     "tauri:desktop": "tauri dev --no-dev-server --no-watch",
+    "tauri:open": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/open-desktop.ps1",
     "prepare:ui": "node scripts/sync-desktop-shell.mjs"
   },
   "repository": {

@@ -10,7 +10,7 @@
   var NestingTextil = root.NestingTextil || {};
 
   // ═══════════════════════════════════════════════════════════════
-  // ANÁLISIS VECTORIAL Y REGLA DEL 30% (Módulo evaluadorFranja.js)
+  // Horizontal strip evaluation is shared by geometry, reporting and inventory planning.
   // ═══════════════════════════════════════════════════════════════
   var _franjaModule = null;
   if (typeof require === 'function') {
@@ -36,23 +36,16 @@
     if (NestingTextil.calcularLargoMaximoUsado && NestingTextil.calcularLargoMaximoUsado !== calcularLargoMaximoUsado) {
       return NestingTextil.calcularLargoMaximoUsado(sheet);
     }
-    var canvasWidth = (sheet && sheet.canvas && (sheet.canvas.ancho || sheet.canvas.width)) || 1500;
-    if (sheet && sheet.resultado && typeof sheet.resultado.largo_usado === 'number') {
-      return sheet.resultado.largo_usado;
-    }
-    return canvasWidth;
+    throw new Error('El evaluador geométrico de la franja no está disponible.');
   }
 
-  function evaluarFranja30Porciento(sheet, anchoRolloMm) {
+  function evaluarFranja30Porciento(sheet, anchoRolloMm, config) {
     var fn = getFranja().evaluarFranja30Porciento;
-    if (fn) return fn(sheet, anchoRolloMm);
+    if (fn) return fn(sheet, anchoRolloMm, config);
     if (NestingTextil.evaluarFranja30Porciento && NestingTextil.evaluarFranja30Porciento !== evaluarFranja30Porciento) {
-      return NestingTextil.evaluarFranja30Porciento(sheet, anchoRolloMm);
+      return NestingTextil.evaluarFranja30Porciento(sheet, anchoRolloMm, config);
     }
-    var w = (sheet && sheet.canvas && (sheet.canvas.ancho || sheet.canvas.width)) || 1500;
-    var h = (sheet && sheet.canvas && (sheet.canvas.alto || sheet.canvas.height)) || 2500;
-    var u = calcularLargoMaximoUsado(sheet), s = Math.max(0, w - u), p = (s / w) * 100, a = (s * h) / 1e6, c = p >= 30 && s >= 15;
-    return { largo_lienzo_mm: w, largo_usado_mm: u, franja_sobrante_mm: s, franja_pct: Number(p.toFixed(1)), area_franja_m2: Number(a.toFixed(4)), corte_30: c, punto_corte_mm: c ? u : null, area_devuelta_m2: c ? Number(a.toFixed(4)) : 0, area_espacio_relleno_franja_m2: c ? 0 : Number(a.toFixed(4)), espacio_relleno_incluye_franja: !c };
+    throw new Error('El evaluador geométrico de la franja no está disponible.');
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -119,7 +112,6 @@
       var materialId=telaConf.material_id,mat=catalog[materialId];
       if(!mat||!(mat.densidad_kg_m2>0)||!Number.isFinite(mat.precio_por_m2)||mat.precio_por_m2<0)throw new Error('Faltan datos del material registrado para '+fabricId+'.');
       var anchoRolloMm=mat.ancho_rollo || telaConf.ancho;
-      var anchoRolloMm = mat.ancho_rollo || (telaConf.alto || 1500);
       var anchoRolloM = anchoRolloMm / 1000;
       var densidad = mat.densidad_kg_m2 ?? 0;
       var precioM2 = mat.precio_por_m2 ?? 0;
@@ -147,7 +139,8 @@
         var canvasHeight = (sh.canvas && (sh.canvas.alto || sh.canvas.height)) || telaConf.alto;
 
         var areaLienzoUnitM2 = (canvasWidth * canvasHeight) / 1000000;
-        var evalFranja = evaluarFranja30Porciento(sh, anchoRolloMm);
+        var combinedLayout = sh.resultado_relleno && sh.resultado_relleno.resultado_combinado;
+        var evalFranja = sh.evaluacion_franja || evaluarFranja30Porciento(Object.assign({},sh,{resultado:combinedLayout || sh.resultado}), anchoRolloMm);
 
         var areaDevueltaUnitM2 = evalFranja.area_devuelta_m2;
         var areaDevueltaLoteM2 = areaDevueltaUnitM2 * reps;
@@ -165,7 +158,7 @@
         var pctUso = (sh.resultado && typeof sh.resultado.porcentaje_uso === 'number') 
           ? sh.resultado.porcentaje_uso 
           : (1 - (sh.waste_percent ?? 100) / 100);
-        var areaPiezasUnitM2 = areaLienzoUnitM2 * pctUso;
+        var areaPiezasUnitM2 = Number.isFinite(sh.resultado?.area_piezas_mm2) ? sh.resultado.area_piezas_mm2/1e6 : areaLienzoUnitM2 * pctUso;
         var areaPiezasLoteM2 = areaPiezasUnitM2 * reps;
         areaPiezasColocadasM2 += areaPiezasLoteM2;
 
@@ -277,6 +270,7 @@
           },
 
           evaluacion_franja: {
+            umbral_devolucion_pct: evalFranja.umbral_devolucion_pct,
             franja_sobrante_mm: evalFranja.franja_sobrante_mm,
             franja_pct: evalFranja.franja_pct,
             corte_30: evalFranja.corte_30,

@@ -82,7 +82,7 @@ function renderPlans(index){
   try{drawing.append(document.importNode(parseSvg(t.svg),true));}catch(e){drawing.append(el('p','report-note',e.message));}
   const caption=el('div','report-plan-caption'),label=el('div','',number(t.width_mm/10)+' × '+number(t.height_mm/10)+' cm');label.append(el('small','','Vista proporcional · SVG en milímetros'));
   const exportButton=button('↓ Descargar SVG',async()=>{exportButton.disabled=true;try{const path=await HistoryService.export(r.row.id,'svg',index);notice('SVG guardado en '+path);await updateFiles(r);}catch(e){notice(String(e.message||e),true);}finally{exportButton.disabled=false;}});exportButton.disabled=!t.svg;
-  caption.append(label,exportButton);target.append(drawing,caption,el('p','report-explanation','Gris: piezas principales. Verde claro: piezas de rescate, si se utilizaron. Las líneas verdes señalan bordes de corte compartido.'),specs(templateRows(t)));
+  caption.append(label,exportButton);target.append(drawing,caption,el('p','report-explanation','P1 · Principal: gris y contorno continuo. P2 · Rescate: verde y contorno discontinuo. Las líneas verdes continuas señalan el corte compartido.'),specs(templateRows(t)));
 }
 function renderRules(){
   const target=$('panelRules'),r=detail;target.replaceChildren();

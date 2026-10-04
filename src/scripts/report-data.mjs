@@ -31,7 +31,8 @@ export function ruleRows(data) {
     ['Borde recto mínimo',c.r15_min_edge_length_mm==null?'No registrado':number(c.r15_min_edge_length_mm)+' mm'],
     ['Acoplamiento en cascada',bool(c.r15_activar_cascada)],['R15 en rescate',bool(c.r15_relleno_activo)],
     ['Rotaciones de la prenda principal',rotations(c.rotations)],['Rotaciones del rescate',rotations(c.rotacionesRelleno)],
-    ['Búsqueda de rescate',data.requests?.every(r=>r.priority!==2)?'Desactivada':c.buscarMaximoRelleno==null?'No registrada':c.buscarMaximoRelleno?'Máxima capacidad':'Cantidad fija: '+number(c.cantidadFijaRelleno,0)]
+    ['Búsqueda de rescate',data.requests?.every(r=>r.priority!==2)?'Desactivada':c.buscarMaximoRelleno==null?'No registrada':c.buscarMaximoRelleno?'Máxima capacidad':'Cantidad fija: '+number(c.cantidadFijaRelleno,0)],
+    ['Devolución de franja al rollo',c.franja_devolucion_min_pct==null?'No registrada':number(c.franja_devolucion_min_pct)+'% mínimo']
   ];
 }
 export function canvasRows(c) {
@@ -52,7 +53,8 @@ export function rulesTable(data) {
     'Extiende el corte compartido a las prendas de rescate.',
     'Giros posibles, sujetos también al sentido del hilo de cada tela.',
     'Giros permitidos para ocupar espacios con la prenda de rescate.',
-    'Añade otra prenda en los huecos del acomodo principal.'
+    'Añade otra prenda en los huecos del acomodo principal.',
+    c.franja_devolucion_min_pct===0?'Conserva en el rollo cualquier franja horizontal libre después del corte.':'Porcentaje mínimo del largo útil para devolver una franja horizontal libre al rollo.'
   ];
   rows[3][0]='Completar capas';rows[4][0]='Compartir bordes de corte';rows[6][0]='Agrupar piezas consecutivas';rows[7][0]='Compartir bordes en rescate';
   const disabledRescue=data.requests?.every(r=>r.priority!==2);

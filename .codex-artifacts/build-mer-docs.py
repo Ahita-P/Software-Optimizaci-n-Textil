@@ -236,6 +236,7 @@ def dictionary(tables, rels):
     lines = ['# Diccionario de la base instalada', '',
              'Extraído el 3 de octubre de 2026 en modo de solo lectura. Tipos y valores predeterminados son los de SQLite.', '',
              'PK = clave primaria; FK = clave foránea. Las FK no crean filas automáticamente. Los campos JSON son columnas TEXT.', '',
+             'La nulabilidad refleja el DDL. SQLite asigna un ID al insertar NULL en una PK INTEGER; una PK TEXT sin NOT NULL puede admitir NULL en una tabla rowid.', '',
              '## Relaciones verificadas', '',
              '| Código | Clave foránea real | Referencia | Padre por fila hija | Hijas por padre | Borrado del padre |',
              '|---|---|---|---|---|---|']
@@ -250,7 +251,7 @@ def dictionary(tables, rels):
         fks = {f['from']: f for f in info['foreign_keys']}
         for c in info['columns']:
             key = 'PK' if c['pk'] else ('FK → ' + fks[c['name']]['table'] if c['name'] in fks else '—')
-            nullable = 'No' if c['pk'] or c['notnull'] else 'Sí'
+            nullable = 'No' if c['notnull'] or (c['pk'] and c['type'].upper() == 'INTEGER') else 'Sí'
             default = '—' if c['default'] is None else '`' + str(c['default']).replace('|', '\\|') + '`'
             lines.append(f'| `{c["name"]}` | `{c["type"]}` | {nullable} | {key} | {default} |')
         unique = [i for i in info['indexes'] if i['unique']]
@@ -263,6 +264,32 @@ def dictionary(tables, rels):
     return '\n'.join(lines)
 
 
+def field_changes():
+    lines = ['# Cambios de campos del esquema', '',
+             'Comparación obtenida del DDL archivado y de la base instalada el 3 de octubre de 2026.', '',
+             '«Añadido» y «retirado» comparan nombres. No presuponen que el campo sea nuevo conceptualmente ni que exista una conversión automática entre campos renombrados.', '']
+    for key, title in [('initial_to_current', 'Propuesta inicial → instalada'), ('v2_to_current', 'V2 → instalada')]:
+        lines += ['## ' + title, '']
+        for name in ORDER:
+            diff = DATA[key][name]
+            if not diff.get('new_table') and not any(diff.get(k) for k in ['added', 'removed', 'changed', 'foreign_keys_changed', 'indexes_changed']):
+                continue
+            lines += ['### ' + name, '']
+            if diff.get('new_table'):
+                lines += ['Tabla nueva. Campos: ' + ', '.join('`' + c + '`' for c in diff['columns']) + '.', '']
+                continue
+            for k, label in [('added', 'Añadidos'), ('removed', 'Retirados'), ('changed', 'Mismo nombre; tipo, nulabilidad, valor predeterminado o clave modificados')]:
+                if diff[k]:
+                    lines += ['- **' + label + ':** ' + ', '.join('`' + c + '`' for c in diff[k]) + '.']
+            if diff['foreign_keys_changed']:
+                lines += ['- Cambia la declaración de FK o su política de actualización/borrado; consultar el diccionario y los SQL.']
+            if diff['indexes_changed']:
+                lines += ['- Cambian los índices, incluidos algunos únicos/parciales.']
+            lines += ['']
+    lines += ['La tabla técnica `_sqlx_migrations` se excluye de los cambios de entidades de la aplicación.', '']
+    return '\n'.join(lines)
+
+
 all_rels = {version: render(version) for version in ['initial', 'v2', 'current']}
 current = DATA['versions']['current']
 for version, rels in all_rels.items():
@@ -270,6 +297,7 @@ for version, rels in all_rels.items():
     (OUT / ('MER-' + {'initial': 'INICIAL', 'v2': 'V2', 'current': 'ACTUAL'}[version] + '.mmd')).write_text(
         mermaid(tables, rels), encoding='utf-8')
 (OUT / 'DICCIONARIO-ACTUAL.md').write_text(dictionary(current['tables'], all_rels['current']), encoding='utf-8')
+(OUT / 'CAMBIOS-DE-CAMPOS.md').write_text(field_changes(), encoding='utf-8')
 ddl = ['-- DoliOp Studio: esquema instalado, extraído en modo de solo lectura el 2026-10-03.',
        '-- Documento de consulta, no es una migración. No contiene datos ni instrucciones INSERT.',
        '-- Incluye la tabla técnica _sqlx_migrations; sqlite_sequence queda fuera del MER.', '']
@@ -282,5 +310,5 @@ for kind in ['indexes', 'views']:
             ddl += [f'-- {name}', sql + ';', '']
 (OUT / 'ESQUEMA-ACTUAL.sql').write_text('\n'.join(ddl), encoding='utf-8')
 print(json.dumps({'documents': [p.name for p in OUT.iterdir()],
-                  'relationships': all_rels['current'], 'initial_to_current': DATA['initial_to_current'],
-                  'v2_to_current': DATA['v2_to_current']}, ensure_ascii=False, indent=2))
+                  'relationships': len(all_rels['current']),
+                  'application_tables': len(current['tables'])-len(TECHNICAL)}, ensure_ascii=False))

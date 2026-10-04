@@ -28,7 +28,11 @@ async function collect(dir) {
   return files;
 }
 
-await fs.rm(outputRoot, { recursive: true, force: true });
+const resolvedOutput = path.resolve(outputRoot);
+if (!resolvedOutput.startsWith(path.resolve(project, 'demo-resources') + path.sep) || resolvedOutput === path.resolve(sourceRoot)) {
+  throw new Error('El destino de recursos generados queda fuera de demo-resources.');
+}
+await fs.rm(resolvedOutput, { recursive: true, force: true });
 const sourceFiles = await collect(sourceRoot);
 let bytes = 0;
 for (const sourceFile of sourceFiles) {

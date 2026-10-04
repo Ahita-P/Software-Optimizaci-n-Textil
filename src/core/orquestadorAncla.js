@@ -57,7 +57,7 @@ NestingTextil.buscarCapacidadMaxima = _realBuscarCapacidad || buscarCapacidadMax
 
 /**
  * Orquestador de ancla textil:
- * 1. INTENTO DIRECTO PRIMERO: Si el pedido cabe en 1 lienzo (ej. 10 gorros), termina en 1 pasada (~1 seg).
+ * 1. Intento directo: conserva el acomodo si todo el pedido cabe en un lienzo.
  * 2. Si excede 1 lienzo, busca capacidad máxima con tope en cantidadTotal y genera multi-lienzo.
  */
 NestingTextil.calcularPlantillasAncla = function(params) {
@@ -137,7 +137,7 @@ NestingTextil.calcularPlantillasAncla = function(params) {
     var areaLienzo = canvas.ancho * canvas.alto;
     var areaUnidad = NestingTextil.calcularAreaPorUnidad(moldesProducto);
     var areaTotalPedido = areaUnidad * cantidadTotal;
-    var factorMaximoDirecto = 0.80; // Si el pedido ocupa más del 80% del lienzo, matemáticamente requiere multi-lienzo
+    var factorMaximoDirecto = 1; // Only area exceeding the sheet rules out a direct complete order.
 
     function ejecutarBusquedaMultiLienzo() {
       var promCapacidad;
@@ -258,7 +258,10 @@ NestingTextil.calcularPlantillasAncla = function(params) {
 
           motor.nestear(piezasResidualFinal, canvas, { claveCache: claveResidual, iteracionesMax: iteracionesMotor })
             .then(function(resResidual) {
-              if (!resResidual.fitsCompletely) throw new Error('La plantilla residual no contiene todas las prendas pendientes. Amplía el lienzo o las iteraciones.');
+              if (!resResidual.fitsCompletely) {
+                // The confirmed standard already proves that any complete subset fits.
+                resResidual=NestingTextil.retenerUnidades(layoutResult,moldesProducto,sobrantePrendas);
+              }
               // R15: Desempaquetar Super-Moldes y calcular métricas
               resResidual = aplicarDesempaquetadoR15(resResidual, r15Residual.superMoldesMap);
               if (r15Residual.metricas) resResidual.metricas_r15_pre = r15Residual.metricas;

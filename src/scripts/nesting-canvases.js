@@ -22,7 +22,9 @@
   }
   function buildInput(state, fabrics, catalog, includeSecondary) {
     var result = { telas: {}, materialCatalog: Object.assign({}, catalog) };
-    (includeSecondary ? ['principal', 'secundaria'] : ['principal']).forEach(function(key) {
+    var keys=Array.isArray(includeSecondary)?[...new Set(includeSecondary)]:(includeSecondary ? ['principal', 'secundaria'] : ['principal']);
+    if(!keys.length || keys.some(function(k){return !['principal','secundaria'].includes(k);}))throw new Error('Faltan destinos de corte activos.');
+    keys.forEach(function(key) {
       var config = state[key];
       var error = validate(config);
       if (error) throw new Error(error);
@@ -31,7 +33,8 @@
       var useful = geometry(config);
       var widthMm = Number((useful.ancho * 10).toFixed(6));
       var heightMm = Number((useful.largo * 10).toFixed(6));
-      result.telas[key] = { material_id: fabric.material_id, ancho: widthMm, alto: heightMm, largo_lienzo: heightMm };
+      result.telas[key] = { material_id: fabric.material_id, ancho: widthMm, alto: heightMm, largo_lienzo: heightMm,
+        ancho_bruto_mm:config.ancho*10,margen_largo_mm:(config.largo-useful.largo)*10 };
       var previous = result.materialCatalog[fabric.material_id] || {};
       result.materialCatalog[fabric.material_id] = Object.assign({}, previous, {
         nombre: fabric.nombre,

@@ -1,8 +1,7 @@
 /**
  * src/engines/deepnest/adapter.js — Adaptador para el motor Deepnest
  * 
- * Traduce entre el contrato común PieceInput/NestResult y el motor Deepnest
- * (con soporte en navegador vía Minkowski JS y soporte en Node.js vía bindings).
+ * Usa el contrato PieceInput/NestResult con la configuración SVGnest para huecos.
  */
 
 (function(root) {
@@ -11,41 +10,6 @@
   var Registry = (typeof require !== 'undefined' && typeof module !== 'undefined' && module.exports)
     ? require('../registry')
     : (root.NestingTextil && root.NestingTextil.EngineRegistry ? root.NestingTextil.EngineRegistry : null);
-
-  /**
-   * Convierte una lista de PieceInput en polígonos normalizados para Deepnest.
-   */
-  function prepararPiezasDeepnest(pieces, canvas) {
-    var width = canvas.width || canvas.ancho || 1500;
-    var height = canvas.height || canvas.alto || 2500;
-
-    var listaPiezas = [];
-    for (var i = 0; i < pieces.length; i++) {
-      var p = pieces[i];
-      var qty = p.quantity || p.cantidad_total || 1;
-      var pathD = p.svg_path || p.svgPath;
-      var pieceId = p.id || p.molde_id || ('piece_' + i);
-      var color = p.color || '#9b59b6';
-      var rotaciones = p.rotaciones_permitidas || p.allowed_rotations || p.allowed_rotations_deg || [0, 180];
-      var mirror = !!p.allow_mirror;
-
-      listaPiezas.push({
-        id: pieceId,
-        molde_id: pieceId,
-        nombre: p.nombre || pieceId,
-        cantidad_total: qty,
-        svgPath: pathD,
-        color: color,
-        rotaciones_permitidas: rotaciones,
-        permitir_espejo: mirror
-      });
-    }
-
-    return {
-      piezas: listaPiezas,
-      canvas: { ancho: width, alto: height, width: width, height: height }
-    };
-  }
 
   /**
    * Implementación de nestOnce para Deepnest cumpliendo el contrato común.
@@ -57,8 +21,6 @@
    */
   async function nestOnce(pieces, canvas, options) {
     options = options || {};
-
-    var prep = prepararPiezasDeepnest(pieces, canvas);
 
     // Si tenemos el adaptador SVGnest base disponible en el entorno del navegador,
     // Deepnest utiliza la configuración de alta densidad de Minkowski para procesar

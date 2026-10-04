@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1825" viewBox="0 0 1760 1825">
+<title>Modelo entidad relación de DoliOp Studio</title>
+<desc>Relaciones verificadas en SQLite. El diccionario adjunto contiene todos los atributos.</desc>
+<rect x="0" y="0" width="1760" height="1825" rx="0" fill="#f6f8f7" stroke="none"/>
+<text x="60" y="57" font-family="Segoe UI,Arial,sans-serif" font-size="32" font-weight="700" fill="#172321">MER INICIAL</text>
+<text x="60" y="92" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="400" fill="#64716b">Propuesta SQL archivada · 18 de septiembre de 2026</text>
+<text x="60" y="127" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="400" fill="#172321">11 tablas de la aplicación · 67 columnas · 11 claves foráneas</text>
+<text x="60" y="160" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#64716b">1 = vínculo obligatorio · 0..1 = opcional · 0..N = varios · Rxx = relación del diccionario</text>
+<text x="60" y="202" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" fill="#64716b">CATÁLOGO</text>
+<text x="660" y="202" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" fill="#64716b">EJECUCIÓN Y PRODUCCIÓN</text>
+<text x="1260" y="202" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" fill="#64716b">MATERIALES Y RESULTADOS</text>
+<polyline points="500,300.0 530,300.0 530,1010 500,1010" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="519.5" y="267.0" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="525.5" y="286.0" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="509.0" y="977" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="515.0" y="996" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="510.0" y="642.0" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="516.0" y="661.0" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R01</text>
+<polyline points="280.0,725 280.0,910" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="303.5" y="738" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="309.5" y="757" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="293.0" y="871" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="299.0" y="890" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="260.0" y="804.5" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="266.0" y="823.5" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R02</text>
+<polyline points="280.0,1095 280.0,1265" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="303.5" y="1108" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="309.5" y="1127" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="293.0" y="1226" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="299.0" y="1245" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="260.0" y="1167.0" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="266.0" y="1186.0" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R03</text>
+<polyline points="1480.0,430 1480.0,565" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="1503.5" y="443" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1509.5" y="462" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="1493.0" y="526" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1499.0" y="545" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="1460.0" y="484.5" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1466.0" y="503.5" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R04</text>
+<polyline points="880.0,480 880.0,910" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="903.5" y="493" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="909.5" y="512" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="893.0" y="871" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="899.0" y="890" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="860.0" y="682.0" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="866.0" y="701.0" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R05</text>
+<polyline points="500,1065 660,1065" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="519.5" y="1032" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="525.5" y="1051" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="604.0" y="1032" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="610.0" y="1051" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="560.0" y="1052.0" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="566.0" y="1071.0" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R06</text>
+<polyline points="1100,345 1180,345 1180,1040 1260,1040" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="1119.5" y="312" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1125.5" y="331" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="1204.0" y="1007" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1210.0" y="1026" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="1160.0" y="679.5" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1166.0" y="698.5" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R07</text>
+<polyline points="1480.0,800 1480.0,945" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="1503.5" y="813" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1509.5" y="832" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="1493.0" y="906" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1499.0" y="925" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="1460.0" y="859.5" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1466.0" y="878.5" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R08</text>
+<polyline points="1260,1120 1220,1120 1220,1360 1100,1360" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="1214.5" y="1087" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1220.5" y="1106" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="1109.0" y="1327" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1115.0" y="1346" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="1200.0" y="1227.0" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1206.0" y="1246.0" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R09</text>
+<polyline points="500,1420 660,1420" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="519.5" y="1387" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="525.5" y="1406" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="604.0" y="1387" width="42.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="610.0" y="1406" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..N</text>
+<rect x="560.0" y="1407.0" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="566.0" y="1426.0" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R10</text>
+<polyline points="1100,425 1140,425 1140,1505 1260,1505" fill="none" stroke="#94a39d" stroke-width="2"/>
+<rect x="1119.5" y="392" width="21.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1125.5" y="411" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">1</text>
+<rect x="1206.0" y="1472" width="38.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1212.0" y="1491" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">0..1</text>
+<rect x="1120.0" y="952.0" width="40.0" height="27" rx="4" fill="#f6f8f7" stroke="none"/>
+<text x="1126.0" y="971.0" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#64716b">R11</text>
+<rect x="60" y="220" width="440" height="160" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="60" y="220" width="5" height="160" rx="0" fill="#596c62" stroke="none"/>
+<text x="82" y="260" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">Producto</text>
+<text x="82" y="286" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="82,298 478,298" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="82" y="323" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="125" y="325" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idProducto</text>
+<text x="82" y="348" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="125" y="350" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">nomProd</text>
+<text x="82" y="369" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">Todos los atributos mostrados</text>
+<rect x="60" y="565" width="440" height="160" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="60" y="565" width="5" height="160" rx="0" fill="#596c62" stroke="none"/>
+<text x="82" y="605" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">Talla</text>
+<text x="82" y="631" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="82,643 478,643" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="82" y="668" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="125" y="670" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idTalla</text>
+<text x="82" y="693" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="125" y="695" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">numTalla</text>
+<text x="82" y="714" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">Todos los atributos mostrados</text>
+<rect x="60" y="910" width="440" height="185" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="60" y="910" width="5" height="185" rx="0" fill="#596c62" stroke="none"/>
+<text x="82" y="950" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">ProductoTalla</text>
+<text x="82" y="976" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="82,988 478,988" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="82" y="1013" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="125" y="1015" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idProdTalla</text>
+<text x="82" y="1038" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="125" y="1040" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idTalla</text>
+<text x="82" y="1063" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="125" y="1065" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idProducto</text>
+<text x="82" y="1084" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">Todos los atributos mostrados</text>
+<rect x="60" y="1265" width="440" height="235" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="60" y="1265" width="5" height="235" rx="0" fill="#596c62" stroke="none"/>
+<text x="82" y="1305" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">Molde</text>
+<text x="82" y="1331" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="82,1343 478,1343" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="82" y="1368" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="125" y="1370" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idMolde</text>
+<text x="82" y="1393" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="125" y="1395" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idProductoTalla</text>
+<text x="82" y="1418" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="125" y="1420" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">Cantidad</text>
+<text x="82" y="1443" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="125" y="1445" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">Ancho</text>
+<text x="82" y="1468" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="125" y="1470" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">Alto</text>
+<text x="82" y="1489" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">+ 3 atributos en el diccionario completo</text>
+<rect x="1260" y="220" width="440" height="210" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="1260" y="220" width="5" height="210" rx="0" fill="#596c62" stroke="none"/>
+<text x="1282" y="260" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">Material</text>
+<text x="1282" y="286" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="1282,298 1678,298" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="1282" y="323" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="1325" y="325" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idMaterial</text>
+<text x="1282" y="348" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="350" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">nombre</text>
+<text x="1282" y="373" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="375" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">gramaje</text>
+<text x="1282" y="398" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="400" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">Costo_M</text>
+<text x="1282" y="419" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">Todos los atributos mostrados</text>
+<rect x="1260" y="565" width="440" height="235" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="1260" y="565" width="5" height="235" rx="0" fill="#596c62" stroke="none"/>
+<text x="1282" y="605" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">Rollo</text>
+<text x="1282" y="631" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="1282,643 1678,643" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="1282" y="668" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="1325" y="670" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idRollo</text>
+<text x="1282" y="693" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="1325" y="695" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idMaterial</text>
+<text x="1282" y="718" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="720" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">anchoRollo</text>
+<text x="1282" y="743" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="745" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">restante</text>
+<text x="1282" y="768" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="770" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">longRollo</text>
+<text x="1282" y="789" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">+ 1 atributos en el diccionario completo</text>
+<rect x="660" y="220" width="440" height="260" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="660" y="220" width="5" height="260" rx="0" fill="#596c62" stroke="none"/>
+<text x="682" y="260" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">Ejecucion</text>
+<text x="682" y="286" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="682,298 1078,298" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="682" y="323" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="725" y="325" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idEjecucion</text>
+<text x="682" y="348" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="725" y="350" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">motorMent</text>
+<text x="682" y="373" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="725" y="375" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">iterMotor</text>
+<text x="682" y="398" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="725" y="400" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">logRedondeo</text>
+<text x="682" y="423" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="725" y="425" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">porcentajeReciclado</text>
+<text x="682" y="448" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="725" y="450" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">metrosCReciclado</text>
+<text x="682" y="469" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">Todos los atributos mostrados</text>
+<rect x="660" y="910" width="440" height="235" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="660" y="910" width="5" height="235" rx="0" fill="#596c62" stroke="none"/>
+<text x="682" y="950" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">SolEjec</text>
+<text x="682" y="976" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="682,988 1078,988" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="682" y="1013" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="725" y="1015" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idSolEjec</text>
+<text x="682" y="1038" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="725" y="1040" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idEjecucion</text>
+<text x="682" y="1063" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="725" y="1065" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idProductoTalla</text>
+<text x="682" y="1088" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="725" y="1090" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">prioridad</text>
+<text x="682" y="1113" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="725" y="1115" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">cantidadSol</text>
+<text x="682" y="1134" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">Todos los atributos mostrados</text>
+<rect x="1260" y="945" width="440" height="310" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="1260" y="945" width="5" height="310" rx="0" fill="#596c62" stroke="none"/>
+<text x="1282" y="985" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">Lienzo</text>
+<text x="1282" y="1011" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="1282,1023 1678,1023" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="1282" y="1048" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="1325" y="1050" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idLienzo</text>
+<text x="1282" y="1073" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="1325" y="1075" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idEjecucion</text>
+<text x="1282" y="1098" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="1325" y="1100" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idRollo</text>
+<text x="1282" y="1123" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1125" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">Ancho_Li</text>
+<text x="1282" y="1148" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1150" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">Alto_Li</text>
+<text x="1282" y="1173" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1175" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">Metros_ut</text>
+<text x="1282" y="1198" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1200" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">sepFx</text>
+<text x="1282" y="1223" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1225" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">lngSupMoldea</text>
+<text x="1282" y="1244" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">Todos los atributos mostrados</text>
+<rect x="660" y="1265" width="440" height="235" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="660" y="1265" width="5" height="235" rx="0" fill="#596c62" stroke="none"/>
+<text x="682" y="1305" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">DetalleCorte</text>
+<text x="682" y="1331" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="682,1343 1078,1343" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="682" y="1368" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="725" y="1370" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idCorte</text>
+<text x="682" y="1393" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="725" y="1395" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idMolde</text>
+<text x="682" y="1418" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="725" y="1420" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idLienzo</text>
+<text x="682" y="1443" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="725" y="1445" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">etapa</text>
+<text x="682" y="1468" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="725" y="1470" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">cantidad</text>
+<text x="682" y="1489" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">+ 1 atributos en el diccionario completo</text>
+<rect x="1260" y="1400" width="440" height="310" rx="8" fill="#ffffff" stroke="#cbd4cf"/>
+<rect x="1260" y="1400" width="5" height="310" rx="0" fill="#596c62" stroke="none"/>
+<text x="1282" y="1440" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#172321">Registro</text>
+<text x="1282" y="1466" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#64716b">Atributos principales</text>
+<polyline points="1282,1478 1678,1478" fill="none" stroke="#e4e9e6" stroke-width="1"/>
+<text x="1282" y="1503" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">PK</text>
+<text x="1325" y="1505" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">id_registro</text>
+<text x="1282" y="1528" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">FK</text>
+<text x="1325" y="1530" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">idEjecucion</text>
+<text x="1282" y="1553" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1555" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">Fecha</text>
+<text x="1282" y="1578" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1580" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">Hora</text>
+<text x="1282" y="1603" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1605" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">porcentajeUtil</text>
+<text x="1282" y="1628" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1630" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">kgUtil</text>
+<text x="1282" y="1653" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1655" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">gananciaUtil</text>
+<text x="1282" y="1678" font-family="Consolas" font-size="15" font-weight="400" fill="#64716b">·</text>
+<text x="1325" y="1680" font-family="Consolas" font-size="18" font-weight="400" fill="#172321">porcentajeRecuperado</text>
+<text x="1282" y="1699" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#64716b">+ 9 atributos en el diccionario completo</text>
+<text x="60" y="1805" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#64716b">Configuración y migraciones de datos no tienen FK. Las vistas SQL no son tablas adicionales.</text>
+</svg>

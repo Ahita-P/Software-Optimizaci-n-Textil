@@ -1,5 +1,7 @@
 import { catalogReady } from './sqlite-catalog-sync.js';
 import { ProductoService } from '../services/db.js';
+import './nesting-job-ui.js';
+import '../styles/nesting-jobs.css';
 
 const header = document.querySelector('.desktop-topbar');
 const viewport = document.querySelector('.canvas-inner-body > :is(main, .main-viewport, .dashboard-viewport, .report-main)');

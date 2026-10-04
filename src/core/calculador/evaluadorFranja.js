@@ -32,26 +32,39 @@
   function calcularLargoMaximoUsado(sheet) {
     var height = sheet.canvas.alto || sheet.canvas.height;
     var box = calcularBoundingBoxGlobalPiezas(sheet);
-    return box ? Math.min(height, Math.max(0, Math.ceil((box.maxY + (sheet.resultado.spacing_mm || 0) + 0.1) * 1000) / 1000)) : height;
+    return box ? Math.min(height, Math.max(0, Math.ceil((box.maxY + (sheet.resultado.spacing_mm || 0)) * 1000) / 1000)) : height;
   }
-  function evaluarFranja30Porciento(sheet) {
-    var width = sheet.canvas.ancho || sheet.canvas.width;
-    var height = sheet.canvas.alto || sheet.canvas.height;
-    var used = calcularLargoMaximoUsado(sheet);
+  function validarUmbralDevolucion(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) throw new Error('El umbral de devolución debe estar entre 0% y 100%.');
+    return value;
+  }
+  function calcularDevolucionFranja(width, height, used, threshold) {
+    threshold = validarUmbralDevolucion(threshold ?? 0);
+    if (![width,height].every(function(n) { return Number.isFinite(n) && n > 0; }) || !Number.isFinite(used) || used < 0 || used > height) throw new Error('Dimensiones inválidas para evaluar la franja de tela.');
     var remaining = Math.max(0, height - used);
     var percent = remaining / height * 100;
     var area = remaining * width / 1e6;
-    var cut = remaining >= 15 && percent >= 30;
+    var cut = remaining > 0 && percent >= threshold;
     return {
       eje_corte: 'y', largo_lienzo_mm: height, largo_usado_mm: used,
       franja_sobrante_mm: remaining, franja_pct: Number(percent.toFixed(2)),
-      area_franja_m2: area, corte_30: cut, punto_corte_mm: cut ? used : null,
+      area_franja_m2: area, umbral_devolucion_pct:threshold, corte_devolucion:cut,
+      corte_30: cut, punto_corte_mm: cut ? used : null,
       area_devuelta_m2: cut ? area : 0,
       area_espacio_relleno_franja_m2: cut ? 0 : area,
-      espacio_relleno_incluye_franja: !cut && remaining >= 15
+      espacio_relleno_incluye_franja: !cut && remaining > 0
     };
   }
-  var api = { calcularBoundingBoxGlobalPiezas: calcularBoundingBoxGlobalPiezas, calcularLargoMaximoUsado: calcularLargoMaximoUsado, evaluarFranja30Porciento: evaluarFranja30Porciento };
+  function evaluarFranjaDevolucion(sheet, config) {
+    config = config || {};
+    return calcularDevolucionFranja(sheet.canvas.ancho || sheet.canvas.width, sheet.canvas.alto || sheet.canvas.height,
+      calcularLargoMaximoUsado(sheet), config.franja_devolucion_min_pct ?? 0);
+  }
+  // Keep the saved-plan field and legacy API compatible; their names do not fix the threshold.
+  function evaluarFranja30Porciento(sheet, anchoRolloMm, config) { return evaluarFranjaDevolucion(sheet,config); }
+  var api = { calcularBoundingBoxGlobalPiezas: calcularBoundingBoxGlobalPiezas, calcularLargoMaximoUsado: calcularLargoMaximoUsado,
+    validarUmbralDevolucion:validarUmbralDevolucion, calcularDevolucionFranja:calcularDevolucionFranja,
+    evaluarFranjaDevolucion:evaluarFranjaDevolucion, evaluarFranja30Porciento: evaluarFranja30Porciento };
   Object.assign(nt, api); nt.evaluadorFranja = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

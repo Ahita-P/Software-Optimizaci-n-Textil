@@ -1,12 +1,5 @@
 /**
- * src/core/ancla/buscadorCapacidad.js — Búsqueda Exponencial y Binaria Adaptativa O(log N)
- * 
- * Determina la capacidad máxima de prendas completas que caben en un lienzo:
- * - Estimación inicial por área geométrica
- * - Salto suave adaptativo (x1.3) con tope estricto en limitePedido
- * - Búsqueda binaria acotada
- * - Pre-acoplamiento R15 con Super-Moldes
- * - Circuit breaker por límite de iteraciones
+ * Busca capacidades confirmadas por el solver; un fallo heurístico no prueba imposibilidad.
  */
 
 (function(root) {
@@ -30,7 +23,7 @@
     var config = params.config || {};
     var onLog = params.onProgreso || function() {};
 
-    var canvasKey = canvas.ancho + 'x' + canvas.alto;
+    var canvasKey = NestingTextil.layoutCacheInput(moldesProducto, canvas, fabricId, Object.assign({},motor.configuracion,config)) + '|' + limitePedido;
 
     // R15: Configuración de Super-Moldes Previo a la Búsqueda
     var r15Activo = config.r15_activo !== undefined ? !!config.r15_activo : false;
@@ -56,29 +49,15 @@
     // 1. Consultar caché
     if (cache) {
       var capCacheada = cache.obtenerCapacidad(productoId + sufijoR15, canvasKey);
-      if (capCacheada === null || capCacheada === undefined) {
-        capCacheada = cache.obtenerCapacidad(productoId, canvasKey);
-      }
-      if (capCacheada !== null && capCacheada !== undefined) {
-        var capFinal = Math.min(capCacheada, limitePedido);
-        onLog('⚡ Capacidad obtenida de caché: C = ' + capFinal + ' sets completos.');
-        var claveLayoutCache = cache.generarClaveProducto(productoId, capFinal, fabricId + sufijoR15);
-        var layoutCacheado = cache.obtener(claveLayoutCache);
-        if (!layoutCacheado) {
-          claveLayoutCache = cache.generarClaveProducto(productoId, capFinal, fabricId);
-          layoutCacheado = cache.obtener(claveLayoutCache);
-        }
-        return Promise.resolve({
-          capacidad: capFinal,
-          resultadoLayout: layoutCacheado,
-          superMoldesMap: (layoutCacheado && layoutCacheado.superMoldesMap) || null
-        });
+      if (capCacheada && capCacheada.resultadoLayout && capCacheada.resultadoLayout.fitsCompletely) {
+        onLog('⚡ Capacidad y acomodo confirmados de caché: C = ' + capCacheada.capacidad + '.');
+        return Promise.resolve(capCacheada);
       }
     }
 
     // 2. Estimación inicial por área
     var areaLienzo = canvas.ancho * canvas.alto;
-    var areaPorUnidad = NestingTextil.calcularAreaPorUnidad ? NestingTextil.calcularAreaPorUnidad(moldesProducto) : 100000;
+    var areaPorUnidad = NestingTextil.calcularAreaPorUnidad(moldesProducto);
     var factorEmpaquetado = config.factorEmpaquetado !== undefined ? config.factorEmpaquetado : 0.70;
 
     var estimacionInicial = Math.floor(areaLienzo / (areaPorUnidad / factorEmpaquetado));
@@ -96,8 +75,8 @@
 
     var quickNestConfig = {
       rotations: config.rotations || 2,
-      populationSize: 6,
-      mutationRate: 10,
+      ...(config.populationSize !== undefined ? { populationSize:config.populationSize } : {}),
+      ...(config.mutationRate !== undefined ? { mutationRate:config.mutationRate } : {}),
       iteracionesMax: iteracionesMotor
     };
 
@@ -129,20 +108,21 @@
       var ultimoMetricasR15 = null;
 
       function finalizar(capacidadFinal, resultadoLayoutFinal) {
-        onLog('🎯 Capacidad máxima confirmada: C = ' + capacidadFinal + ' sets completos por lienzo (en ' + iteraciones + ' pruebas rápidas).');
-        if (cache && capacidadFinal > 0) {
-          cache.guardarCapacidad(productoId + sufijoR15, canvasKey, capacidadFinal);
-        }
+        onLog('🎯 Capacidad confirmada: C = ' + capacidadFinal + ' sets completos por lienzo (en ' + iteraciones + ' pruebas).');
         if (resultadoLayoutFinal && ultimoSuperMoldesMap) {
           resultadoLayoutFinal.superMoldesMap = ultimoSuperMoldesMap;
           if (ultimoMetricasR15) resultadoLayoutFinal.metricas_r15_pre = ultimoMetricasR15;
         }
-        resolve({
+        var confirmed = {
           capacidad: capacidadFinal,
           resultadoLayout: resultadoLayoutFinal,
           superMoldesMap: ultimoSuperMoldesMap,
           metricasR15: ultimoMetricasR15
-        });
+        };
+        if (cache && capacidadFinal > 0 && resultadoLayoutFinal && resultadoLayoutFinal.fitsCompletely) {
+          cache.guardarCapacidad(productoId + sufijoR15, canvasKey, confirmed);
+        }
+        resolve(confirmed);
       }
 
       function ejecutarBinaria(rangoLo, rangoHi) {

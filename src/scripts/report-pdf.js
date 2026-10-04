@@ -62,6 +62,7 @@ export async function createReportPdf(report) {
   table(orderComparison(report));
   if(report.templates.length){section('Cómo se completa el corte');table(productionTable(report));text('Una plantilla puede repetirse varias veces. Si la prenda usa dos telas, cada tela aporta partes de las mismas prendas: sus totales no se suman.',{size:9,color:90});}
   rows([['Tiempo de cálculo',report.row.duracion_ms==null?'No registrado':number(report.row.duracion_ms/1000)+' s']]);
+  text('Aprovechamiento neto = área de piezas principales y de rescate / área útil cortada. Las repeticiones se ponderan por su área. Se excluyen los márgenes y la franja que permanece en el rollo.',{size:9,color:90});
   if(report.row.error_mensaje)text(report.row.error_mensaje,{size:10});
   if(report.row.estado==='EN_CURSO')text('No hay un cierre registrado. La ejecución pudo quedar interrumpida antes de guardar su resultado.');
   if(report.legacy)text('Registro anterior: se incluyen únicamente los datos conservados en la base de datos. Los campos ausentes se identifican como no registrados.',{size:9,color:90});
@@ -137,7 +138,11 @@ export async function createReportPdf(report) {
       }
       pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(95);
       pdf.text('Vista proporcional en A4. Para cortar a tamaño real, utiliza el SVG en milímetros.',margin,pageHeight-22);
-      pdf.text('Gris: prenda principal. Verde claro: rescate. Líneas verdes: corte compartido.',margin,pageHeight-17);
+      pdf.setFillColor(217,221,224);pdf.setDrawColor(55,67,76);pdf.setLineWidth(.3);pdf.rect(margin,pageHeight-20,5,3,'FD');
+      pdf.setTextColor(75);pdf.text('P1 Principal: continuo',margin+7,pageHeight-17);
+      pdf.setFillColor(182,223,201);pdf.setDrawColor(33,101,74);pdf.setLineDashPattern([1,.6],0);pdf.rect(margin+57,pageHeight-20,5,3,'FD');pdf.setLineDashPattern([],0);
+      pdf.text('P2 Rescate: discontinuo',margin+64,pageHeight-17);
+      pdf.text('Verde: corte compartido',margin+123,pageHeight-17);
     }
   }
   const pages=pdf.getNumberOfPages();

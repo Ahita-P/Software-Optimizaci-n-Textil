@@ -74,6 +74,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 			r.rotation = paths[i].rotation;
 			r.source = paths[i].source;
 			r.id = paths[i].id;
+			r.nfp_id = paths[i].nfp_id;
 			if (paths[i].allowed_rotations) r.allowed_rotations = paths[i].allowed_rotations;
 			rotated.push(r);
 		}
@@ -95,7 +96,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 				path = paths[i];
 				
 				// inner NFP
-				key = JSON.stringify({A:-1,B:path.id,inside:true,Arotation:0,Brotation:path.rotation});
+				key = JSON.stringify({A:-1,B:path.nfp_id ?? path.id,inside:true,Arotation:0,Brotation:path.rotation});
 				var binNfp = self.nfpCache[key];
 				
 				// part unplaceable, skip
@@ -106,7 +107,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 				// ensure all necessary NFPs exist
 				var error = false;
 				for(j=0; j<placed.length; j++){			
-					key = JSON.stringify({A:placed[j].id,B:path.id,inside:false,Arotation:placed[j].rotation,Brotation:path.rotation});
+					key = JSON.stringify({A:placed[j].nfp_id ?? placed[j].id,B:path.nfp_id ?? path.id,inside:false,Arotation:placed[j].rotation,Brotation:path.rotation});
 					nfp = self.nfpCache[key];
 										
 					if(!nfp || nfp.length === 0){
@@ -154,7 +155,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 				
 				
 				for(j=0; j<placed.length; j++){			
-					key = JSON.stringify({A:placed[j].id,B:path.id,inside:false,Arotation:placed[j].rotation,Brotation:path.rotation});
+					key = JSON.stringify({A:placed[j].nfp_id ?? placed[j].id,B:path.nfp_id ?? path.id,inside:false,Arotation:placed[j].rotation,Brotation:path.rotation});
 					nfp = self.nfpCache[key];
 										
 					if(!nfp || nfp.length === 0){

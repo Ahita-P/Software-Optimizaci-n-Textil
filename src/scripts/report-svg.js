@@ -15,7 +15,11 @@ export function parseSvg(source) {
   const stroke=view?.[2]>0?Math.max(view[2]/650,.3):1;
   for(const piece of svg.querySelectorAll('[data-molde], [data-piece-id]')){
     if(['path','polygon','rect'].includes(piece.localName)){
-      piece.setAttribute('stroke','#394442');piece.setAttribute('stroke-width',String(stroke));
+      const rescue=piece.getAttribute('data-layer')==='rescue'||piece.getAttribute('data-priority')==='2';
+      piece.setAttribute('data-priority',rescue?'2':'1');
+      piece.setAttribute('fill',piece.classList.contains('hole')?'#ffffff':rescue?'#b6dfc9':'#d9dde0');
+      piece.setAttribute('stroke',rescue?'#21654a':'#37434c');piece.setAttribute('stroke-width',String(stroke));
+      if(rescue)piece.setAttribute('stroke-dasharray',`${stroke*5} ${stroke*3}`);else piece.removeAttribute('stroke-dasharray');
     }
   }
   return svg;

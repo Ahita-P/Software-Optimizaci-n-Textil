@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {normalize,number,templateRows,materialStory,outcome} from '../src/scripts/report-data.mjs';
+import {normalize,number,templateRows,materialStory,outcome,rulesTable} from '../src/scripts/report-data.mjs';
 test('dos telas cuentan prendas una sola vez y mantienen las repeticiones de sus planos',()=>{
   const templates=['principal','secundaria'].flatMap(fabric=>[{fabric,kind:'estandar',repetitions:33,units:3},{fabric,kind:'residual',repetitions:1,units:1}]);
   const r=normalize({row:{id:1,estado:'COMPLETADO',solicitadas:100,producidas:100},data:{templates,snapshot:{rescueUnits:4}},files:[]});
@@ -22,4 +22,10 @@ test('explica el beneficio real del rescate y distingue el consumo bruto del ár
 });
 test('la explicación no afirma completar un pedido si falta su cantidad',()=>{
   assert.equal(outcome({row:{estado:'COMPLETADO',producidas:null,solicitadas:null}}).title,'Resultado conservado');
+});
+test('reportes conservan el umbral elegido sin reinterpretar reglas antiguas',()=>{
+  const current=rulesTable({config:{franja_devolucion_min_pct:0}});
+  assert.equal(current.rows.at(-1)[1],'0% mínimo');assert.match(current.rows.at(-1)[2],/cualquier franja horizontal/);
+  assert.equal(rulesTable({config:{franja_devolucion_min_pct:30}}).rows.at(-1)[1],'30% mínimo');
+  assert.equal(rulesTable({config:{}}).rows.at(-1)[1],'No registrada');
 });

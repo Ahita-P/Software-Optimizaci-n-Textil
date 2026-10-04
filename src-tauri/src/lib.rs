@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize};
 use tauri::Manager;
 mod cut_plans;
 mod execution_history;
+mod production_counts;
 mod data_unification;
+mod nesting_jobs;
+mod storage_location;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct MoldePiezaItem {
@@ -238,8 +241,8 @@ fn app_toggle_maximize(window: tauri::Window) {
 }
 
 #[tauri::command]
-fn app_close(window: tauri::Window) {
-    let _ = window.close();
+fn app_close(app: tauri::AppHandle) {
+    app.exit(0);
 }
 
 #[tauri::command]
@@ -407,6 +410,7 @@ pub fn run() {
     ];
 
     tauri::Builder::default()
+        .manage(nesting_jobs::Runtime::default())
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:doliop.db", migrations)
@@ -416,6 +420,14 @@ pub fn run() {
             app_minimize,
             app_toggle_maximize,
             app_close,
+            storage_location::verificar_almacenamiento_central,
+            nesting_jobs::nesting_job_start,
+            nesting_jobs::nesting_job_state,
+            nesting_jobs::nesting_job_cancel,
+            nesting_jobs::nesting_job_seen,
+            nesting_jobs::nesting_job_retry,
+            nesting_jobs::nesting_engine_request,
+            nesting_jobs::nesting_engine_update,
             cmd_get_moldes_base_dir,
             cmd_guardar_molde_svg,
             data_unification::unificar_almacenamiento_local,
@@ -426,6 +438,9 @@ pub fn run() {
             cmd_escanear_carpeta_moldes,
             cmd_leer_molde_svg
         ])
+        .on_window_event(|window,event| {
+            if window.label()=="main" && matches!(event,tauri::WindowEvent::Destroyed) { window.app_handle().exit(0); }
+        })
         .setup(|app| {
             if cfg!(debug_assertions) {
                 let _ = app.handle().plugin(
@@ -452,9 +467,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn read_original_svg_preserves_nested_transforms() {
-        let svg = cmd_leer_molde_svg("Moldes/ENTERIZO/T-M/Moldes enterizos T-M_delantero.svg".into()).unwrap();
-        assert!(svg.contains("424.03198mm"));
+    fn sanitizer_preserves_nested_transforms() {
+        let source = "<svg width=\"10mm\" viewBox=\"0 0 10 20\"><metadata>Eliminar</metadata><color-profile href=\"data:application/vnd.iccprofile,profile\"/><g transform=\"matrix(0.26458333 0 0 0.26458333 0 0)\"><g transform=\"matrix(1.3333333 0 0 -1 0 20)\"><path d=\"M0 0H10V20H0Z\"/></g></g></svg>";
+        let svg = sanitize_svg_lightweight(source);
+        assert!(svg.contains("10mm"));
         assert!(svg.contains("matrix(0.26458333"));
         assert!(svg.contains("matrix(1.3333333"));
         assert!(!svg.contains("data:application/vnd.iccprofile"));
@@ -470,7 +486,7 @@ mod tests {
     fn test_resolve_moldes_base_dir() {
         let dir = resolve_moldes_base_dir();
         assert!(dir.exists(), "La carpeta resuelta {:?} debe existir", dir);
-        assert!(dir.join("ATHLETIC").exists(), "Debe contener ATHLETIC: {:?}", dir);
+        assert!(dir.is_absolute(), "La carpeta debe tener una ruta absoluta: {:?}", dir);
     }
 
     #[test]

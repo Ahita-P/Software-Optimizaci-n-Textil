@@ -1,11 +1,10 @@
-/* Persist only completed UI results. Packing engines and their geometry stay untouched. */
+/* Maps stored execution results into the dashboard without altering SVG geometry. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DoliopResults = api;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
-  const STORAGE_KEY = 'doliop_dashboard_results_v1';
   const empty = () => ({ version: 1, totalRuns: 0, best: null, recent: [] });
   const finite = (value) => typeof value === 'number' && Number.isFinite(value);
 

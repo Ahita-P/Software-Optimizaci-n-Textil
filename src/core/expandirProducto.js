@@ -56,6 +56,7 @@ NestingTextil.expandirOrden = function(definicionesProductos, orden) {
     for (var j = 0; j < definicion.moldes.length; j++) {
       var molde = definicion.moldes[j];
       if (!Number.isSafeInteger(molde.qty_per_unit) || molde.qty_per_unit < 1) throw new Error('Cantidad por prenda inválida: ' + molde.id);
+      if (!Number.isSafeInteger(item.cantidad * molde.qty_per_unit)) throw new Error('La cantidad de paneles excede el rango numérico seguro: '+molde.id);
       if (!molde.svgPath && !(molde.poligono && molde.poligono.length >= 3)) throw new Error('Falta geometría de corte: ' + molde.id);
 
       resultado.push({

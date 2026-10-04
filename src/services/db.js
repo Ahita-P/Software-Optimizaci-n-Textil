@@ -33,9 +33,20 @@ export async function getDb() {
 
   if (isTauri()) {
     _dbOpening = (async () => { try {
+      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+      const centralPath = await invoke('verificar_almacenamiento_central');
       const Database = (await import('@tauri-apps/plugin-sql')).default;
-      _dbInstance = await Database.load(DB_PATH);
-      console.log('✅ SQLite conectado vía Tauri:', DB_PATH);
+      const connection = await Database.load(DB_PATH);
+      try {
+        const physicalPath = (await connection.select('PRAGMA database_list')).find(row => row.name === 'main')?.file;
+        const normalize = value => String(value || '').replace(/^\\\\\?\\/, '').replaceAll('\\', '/').replace(/\/+$/, '');
+        const windowsPath = /^[a-z]:\//i.test(normalize(centralPath));
+        const expected = windowsPath ? normalize(centralPath).toLowerCase() : normalize(centralPath);
+        const actual = windowsPath ? normalize(physicalPath).toLowerCase() : normalize(physicalPath);
+        if (!physicalPath || expected !== actual) throw new Error('SQLite abrió una ubicación diferente de la base central. Abre DoliOp desde su acceso directo.');
+        _dbInstance = connection;
+        console.log('SQLite central conectado:', physicalPath);
+      } catch (error) { await connection.close().catch(() => {}); throw error; }
       return _dbInstance;
     } catch (err) {
       throw new Error('No se pudo conectar SQLite: ' + (err.message || err));

@@ -1,6 +1,11 @@
 /* Small, illustrative explanations next to the actual rule controls. */
 const examples = [
   {
+    control:'inputReturnStripThreshold', title:'La franja horizontal libre permanece en el rollo',
+    description:'El corte cruza todo el ancho sin tocar ninguna pieza. Los huecos internos se aprovechan mediante rescate.',
+    drawing:'<rect class="guide" x="25" y="12" width="155" height="126"/><path class="muted-piece" d="M35 22h55v62H35l10-30Z"/><path class="piece" d="M101 22h66v62h-66l10-30Z"/><path class="highlight" d="M25 92h155" stroke-dasharray="4 3"/><rect class="muted-piece" x="26" y="94" width="153" height="43"/><path class="guide" d="M184 92h20m-20 26h20"/><text x="210" y="89">Corte horizontal</text><text x="210" y="122">Vuelve al rollo</text>'
+  },
+  {
     control: 'chkR15', title: 'Dos piezas comparten un borde recto',
     description: 'Un borde compartido permite cortar las dos piezas en un mismo recorrido.',
     drawing: '<text x="72" y="18" text-anchor="middle">Separadas</text><text x="271" y="18" text-anchor="middle">Borde compartido</text><path class="muted-piece" d="M22 42H64V108H22L32 80Z"/><path class="muted-piece" d="M80 42H122L112 80L122 108H80Z"/><path class="guide" d="M148 75h32m-6-5 6 5-6 5"/><path class="piece" d="M225 42H267V108H225L235 80Z"/><path class="piece" d="M267 42H309L299 80L309 108H267Z"/><path class="highlight" d="M267 42V108"/><text x="267" y="132" text-anchor="middle">Un solo corte</text>'

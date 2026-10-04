@@ -1,8 +1,4 @@
-/**
- * acopladorSuperMoldes.js — Algoritmo Greedy de emparejamiento y cascada para Super-Moldes
- * 
- * Submódulo de src/core/alineadorBordes.js
- */
+// Emparejamiento de bordes compartidos y cascada, conservando instancias de corte.
 
 (function(root) {
   'use strict';
@@ -13,12 +9,14 @@
   var det = null;
   var col = null;
   var des = null;
+  var generatePairs = null;
 
   if (typeof require === 'function') {
     try { geom = require('./geometriaSvg'); } catch(e) {}
     try { det = require('./detectorBordes'); } catch(e) {}
     try { col = require('./validadorColisiones'); } catch(e) {}
     try { des = require('./desempaquetadorSuperMoldes'); } catch(e) {}
+    try { generatePairs = require('./paresBordes'); } catch(e) {}
   }
 
   function getGeom() { return geom || NestingTextil.geometriaSvg || {}; }
@@ -47,62 +45,9 @@
     var sonParalelos = (getGeom().sonParalelos) || NestingTextil.geometriaSvg.sonParalelos;
     var rotP = (getGeom().rotarPunto) || NestingTextil.rotarPunto;
 
-    var bordesPorPieza = [];
-    for (var i = 0; i < piezasExpandidas.length; i++) {
-      var p = piezasExpandidas[i];
-      var bordes = extraerBordes(p.svgPath, minEdge);
-      bordesPorPieza.push({
-        pieza: p,
-        indice: i,
-        bordes: bordes
-      });
-    }
-
-    var pares = [];
-
-    for (var a = 0; a < bordesPorPieza.length; a++) {
-      for (var b = a + 1; b < bordesPorPieza.length; b++) {
-        var infoA = bordesPorPieza[a];
-        var infoB = bordesPorPieza[b];
-
-        for (var ea = 0; ea < infoA.bordes.length; ea++) {
-          for (var eb = 0; eb < infoB.bordes.length; eb++) {
-            var bordeA = infoA.bordes[ea];
-            var bordeB = infoB.bordes[eb];
-
-            var minL = Math.min(bordeA.longitud, bordeB.longitud);
-            var maxL = Math.max(bordeA.longitud, bordeB.longitud);
-            if (maxL > 0 && (minL / maxL) < minRatio) continue;
-
-            var rotacionesB = infoB.pieza.rotaciones_permitidas || [0, 180];
-
-            for (var r = 0; r < rotacionesB.length; r++) {
-              var rotB = rotacionesB[r];
-              var anguloB_rotado = bordeB.angulo_deg + rotB;
-
-              if (sonParalelos(bordeA.angulo_deg, anguloB_rotado, tolAngle)) {
-                var nB_rot = rotP(bordeB.normal.x, bordeB.normal.y, rotB);
-                var dotNormal = (bordeA.normal.x * nB_rot.x) + (bordeA.normal.y * nB_rot.y);
-                if (dotNormal > -0.85) continue;
-
-                pares.push({
-                  indice_pieza_a: a,
-                  indice_pieza_b: b,
-                  borde_a: bordeA,
-                  borde_b: bordeB,
-                  rotacion_b_deg: rotB,
-                  longitud_compartida: minL,
-                  angulo_alineacion_deg: bordeA.angulo_deg
-                });
-              }
-            }
-          }
-        }
-      }
-    }
-
-    pares.sort(function(a, b) { return b.longitud_compartida - a.longitud_compartida; });
-    return pares;
+    return (generatePairs || NestingTextil.generateBorderPairs)(piezasExpandidas, {
+      min_edge_length_mm:minEdge, tolerance_angle_deg:tolAngle, min_edge_ratio:minRatio
+    }, {extract:extraerBordes,parallel:sonParalelos,rotate:rotP});
   }
 
   /**
@@ -129,16 +74,19 @@
     return bordes;
   }
 
-  /**
-   * Crea Super-Moldes a partir de una lista de piezas individuales expandidas.
-   */
+  // Acopla instancias completas; mantiene sus transformaciones para desempaquetarlas.
   function crearSuperMoldes(piezas, canvas, config) {
     config = config || {};
     var minEdge = config.min_edge_length_mm || CONFIG_DEFAULT.min_edge_length_mm;
     var activarCascada = config.activar_cascada !== undefined ? config.activar_cascada : CONFIG_DEFAULT.activar_cascada;
     var prefijoId = config.prefijo_id || (config.producto_id ? ('SM_' + config.producto_id + '_') : 'SM_');
 
-    var parseVerts = (getGeom().parsearVerticesSvg) || NestingTextil.parsearVerticesSvg;
+    var parseOriginal = (getGeom().parsearVerticesSvg) || NestingTextil.parsearVerticesSvg;
+    var verticesPorGeometria = new Map();
+    var parseVerts = function(path) {
+      if (!verticesPorGeometria.has(path)) verticesPorGeometria.set(path, parseOriginal(path));
+      return verticesPorGeometria.get(path);
+    };
     var rotP = (getGeom().rotarPunto) || NestingTextil.rotarPunto;
     var sonParalelos = (getGeom().sonParalelos) || NestingTextil.geometriaSvg.sonParalelos;
     var interRot = (getGeom().interseccionRotaciones) || NestingTextil.geometriaSvg.interseccionRotaciones;
@@ -272,6 +220,7 @@
           }
         ],
         lineas_compartidas: [{
+          componentes: [piezaA.id_unico,piezaB.id_unico],
           inicio: pInicioComp,
           fin: pFinComp,
           longitud: minL
@@ -385,6 +334,7 @@
             var halfLCas = minLCas / 2;
 
             smActual.lineas_compartidas.push({
+              componentes: smActual.componentes.map(function(c){return c.id_unico;}),
               inicio: { x: cAxCas - uxCas * halfLCas, y: cAyCas - uyCas * halfLCas },
               fin: { x: cAxCas + uxCas * halfLCas, y: cAyCas + uyCas * halfLCas },
               longitud: minLCas
