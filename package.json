@@ -1,13 +1,13 @@
 {
   "name": "proyecto-practicas-pre",
-  "version": "0.3.8",
+  "version": "0.3.19",
   "description": "",
   "main": "index.js",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/dashboard-data.test.cjs tests/dashboard-startup.test.cjs tests/nesting-canvases.test.cjs tests/nesting-rules.test.cjs tests/engine-duration.test.cjs tests/engine-performance.test.cjs tests/return-strip.test.cjs tests/rollos-data.test.cjs tests/svg-normalizer.test.cjs tests/nesting-results.test.cjs tests/nesting-plan-storage.test.cjs tests/report-data.test.mjs tests/garment-preview.test.cjs tests/sqlite-unification.test.cjs tests/storage-location.test.cjs",
+    "test": "node --test tests/dashboard-data.test.cjs tests/dashboard-startup.test.cjs tests/nesting-canvases.test.cjs tests/nesting-rules.test.cjs tests/engine-duration.test.cjs tests/engine-performance.test.cjs tests/engine-adapter.test.cjs tests/return-strip.test.cjs tests/rollos-data.test.cjs tests/svg-normalizer.test.cjs tests/nesting-results.test.cjs tests/nesting-plan-storage.test.cjs tests/report-data.test.mjs tests/garment-preview.test.cjs tests/sqlite-unification.test.cjs tests/storage-location.test.cjs tests/nesting-workspace.test.mjs tests/inventory-alerts.test.cjs tests/session-lifecycle.test.cjs tests/native-event-scope.test.mjs tests/nesting-inventory.test.cjs tests/nesting-presentation.test.cjs tests/nesting-process-log.test.mjs tests/nesting-orientation.test.cjs",
     "check:engine": "node scripts/check-engine-quality.mjs",
     "test:browser": "node tests/browser-engine.cjs",
     "test:desktop": "node tests/desktop-smoke.cjs",
@@ -19,7 +19,15 @@
     "tauri": "tauri",
     "tauri:desktop": "tauri dev --no-dev-server --no-watch",
     "tauri:open": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/open-desktop.ps1",
-    "prepare:ui": "node scripts/sync-desktop-shell.mjs"
+    "prepare:ui": "node scripts/sync-desktop-shell.mjs",
+    "test:desktop:engines": "node tests/desktop-engines.cjs",
+    "test:desktop:inventory": "node tests/desktop-inventory.cjs",
+    "test:desktop:session": "node tests/desktop-session.cjs",
+    "test:desktop:roll-sync": "node tests/desktop-roll-sync.cjs",
+    "test:desktop:ui": "node tests/desktop-ui-quality.cjs",
+    "test:desktop:canvas": "node tests/desktop-canvas-preview.cjs",
+    "test:desktop:progress": "node tests/desktop-nesting-progress.cjs",
+    "test:process-log": "node --test tests/nesting-process-log.test.mjs"
   },
   "repository": {
     "type": "git",

@@ -22,7 +22,7 @@
       return [p.id ?? p.molde_id, p.quantity ?? p.cantidad_total ?? p.cantidad ?? 1, p.qty_per_unit ?? 1,
         p.svg_path ?? p.svgPath, p.poligono, p.ancho_mm ?? p.ancho, p.alto_mm ?? p.alto,
         p.rotaciones_permitidas ?? p.allowed_rotations_deg ?? p.allowed_rotations,
-        !!p.permitir_espejo, p.color, p.fabric_id];
+        !!p.permitir_espejo, p.color, p.fabric_id, p.fixedPosition];
     });
   }
   nt.crearCacheLayouts = function(options) {

@@ -33,6 +33,7 @@ async function initialize() {
 function applyTheme(theme) {
   if(!['light','dark','warm','cold'].includes(theme))throw new Error('Tema no válido.');
   document.documentElement.dataset.theme=theme;
+  window.name='doliop-paint:'+theme;
   document.querySelectorAll('.theme-chip-btn').forEach(b=>{
     const selected=b.dataset.themeVal===theme;b.classList.toggle('active',selected);b.setAttribute('aria-checked',String(selected));b.tabIndex=selected?0:-1;
   });

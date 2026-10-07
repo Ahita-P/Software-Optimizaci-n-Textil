@@ -15,6 +15,7 @@ class Element {
   focus(){}
 }
 async function start(label,{empty=false}={}){
+  const {engineLabel}=await import('../src/scripts/engine-description.mjs');
   const ids=new Map(),get=id=>{if(!ids.has(id))ids.set(id,new Element());return ids.get(id);};
   const bell=new Element('a');bell.setAttribute('aria-label',label);bell.setAttribute('href','#');
   const windowEvents={},calls={catalog:0,history:0},products=empty?[]:[{id:11,name:'Prenda de prueba',category:'Categoría de prueba',sizes:['T-M'],moldesPorTalla:{'T-M':[{svgPath:'M0 0H10V20H0Z',width_cm:1,height_cm:2}]}}];
@@ -29,7 +30,7 @@ async function start(label,{empty=false}={}){
   const scope={document,window,console,Intl,Date,Number,Set,Blob,URL:{createObjectURL:()=>'/test.svg',revokeObjectURL(){}},
     Option:class extends Element{constructor(text,value){super('option');this.textContent=text;this.value=value;}},
     DOMParser:class{parseFromString(){return {documentElement:new Element('svg')};}},
-    DoliopResults:results,HistoryService:{async dashboard(){calls.history++;return history;}},catalogReady:Promise.resolve(products),
+    DoliopResults:results,engineLabel,HistoryService:{async dashboard(){calls.history++;return history;}},catalogReady:Promise.resolve(products),
     DoliOpDB:{async getProducts(){calls.catalog++;return products;}},parseSvg(){const svg=new Element('svg');svg.setAttribute('viewBox','0 0 100 200');return svg;}};
   await vm.runInNewContext('(async()=>{'+source+'\n})()',scope);
   await new Promise(resolve=>setImmediate(resolve));

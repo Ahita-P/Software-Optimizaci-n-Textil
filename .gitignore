@@ -8,7 +8,9 @@ node_modules/
 
 # Compilaciones y esquemas generados de Tauri/Rust
 /src-tauri/target/
+/target/
 /src-tauri/gen/schemas/
+*.rs.bk
 
 # Distribuciones, exportaciones y evidencia generada
 /output/
@@ -16,11 +18,14 @@ node_modules/
 !/Demos/*.md
 /demo-resources/
 /demo-portable/
+/portable/
 *.exe
 *.msi
 *.msix
 *.msixbundle
 *.pdb
+*.dmp
+*.stackdump
 
 # Datos locales del usuario y respaldos; las migraciones .sql se versionan
 /_backups/

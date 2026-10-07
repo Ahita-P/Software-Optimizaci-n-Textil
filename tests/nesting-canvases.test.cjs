@@ -15,9 +15,9 @@ test('editing the secondary canvas leaves primary settings unchanged', () => {
   state.active = 'secundaria';
   const input = canvases.buildInput(state, fabrics, {}, true);
   assert.deepEqual(state.principal, primary);
-  assert.deepEqual(input.telas.principal, { material_id: 'algodon_24_1', ancho: 1540, alto: 2440, largo_lienzo: 2440, ancho_bruto_mm:1600, margen_largo_mm:60 });
-  assert.deepEqual(input.telas.secundaria, { material_id: 'poliester_dryfit', ancho: 1740, alto: 3010, largo_lienzo: 3010, ancho_bruto_mm:1800, margen_largo_mm:90 });
-  assert.equal(canvases.geometry(state.secundaria).area, 5.2374);
+  assert.deepEqual(input.telas.principal, { material_id: 'algodon_24_1', tipo:'rollo', ancho: 1600, alto: 2500, largo_lienzo: 2500, ancho_bruto_mm:1620, margen_largo_mm:20,rollo_id:null,ancho_rollo_mm:1600,longitud_disponible_rollo_mm:2500 });
+  assert.deepEqual(input.telas.secundaria, { material_id: 'poliester_dryfit', tipo:'fijo', ancho: 1800, alto: 3100, largo_lienzo: 3100, ancho_bruto_mm:1830, margen_largo_mm:90,rollo_id:null,ancho_rollo_mm:1500,longitud_disponible_rollo_mm:2200 });
+  assert.equal(canvases.geometry(state.secundaria).area, 5.58);
 });
 
 test('zero margins are valid and disabling selvedges only removes lateral margins', () => {
@@ -58,8 +58,13 @@ test('the same fabric can use different dimensions on both canvases', () => {
   state.secundaria.largo = 320;
   const input = canvases.buildInput(state, fabrics, {}, true);
   assert.equal(input.telas.principal.material_id, input.telas.secundaria.material_id);
-  assert.equal(input.telas.principal.alto, 2440);
-  assert.equal(input.telas.secundaria.alto, 3140);
+  assert.equal(input.telas.principal.alto, 2500);
+  assert.equal(input.telas.secundaria.alto, 3200);
+});
+test('150 × 250 útiles con 2 cm totales por eje requieren 152 × 252 de tela',()=>{
+  const canvas=canvases.createState().principal;
+  assert.deepEqual(canvases.geometry(canvas),{ancho:150,largo:250,area:3.75});
+  assert.deepEqual(canvases.gross(canvas),{ancho:152,largo:252});
 });
 
 test('el costo por metro cuadrado no se divide nuevamente por el ancho del rollo',()=>{

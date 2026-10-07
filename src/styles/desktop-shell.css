@@ -1,3 +1,4 @@
+@import './desktop-accessibility.css';
 /* Shared shell tokens keep all five workspaces aligned, including in packaged builds. */
 :root {
   --shell-height: 64px;
@@ -16,7 +17,22 @@
 .desktop-topbar [hidden] { display: none !important; }
 .desktop-brand { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
 .desktop-brand a { font-size: 15px; font-weight: 750; letter-spacing: -.55px; color: var(--text-main); text-decoration: none; white-space: nowrap; }
-.desktop-module-label { width: 68px; border-left: 1px solid var(--studio-stroke); padding-left: 16px; font-size: 11px; color: var(--text-dim); }
+.desktop-brand-link { display: inline-flex; align-items: center; flex-shrink: 0; }
+.desktop-brand-logo { display: block; width: 186px; aspect-ratio: 466 / 112; }
+.desktop-brand-logo img { display: none; width: 100%; height: 100%; object-fit: contain; }
+.desktop-brand-logo .brand-dark { display: block; }
+html[data-theme="light"] .desktop-brand-logo img,
+html[data-theme="warm"] .desktop-brand-logo img,
+html[data-theme="cold"] .desktop-brand-logo img { display: none; }
+html[data-theme="light"] .desktop-brand-logo .brand-light,
+html[data-theme="warm"] .desktop-brand-logo .brand-warm,
+html[data-theme="cold"] .desktop-brand-logo .brand-cold { display: block; }
+.nesting-sidebar .sidebar-top-box .desktop-brand-symbol {
+  display: block; width: 32px; height: 32px; flex-shrink: 0; background: currentColor;
+  mask: url('../../assets/brand/doliop-studio-simbolo-negro.svg') center / contain no-repeat;
+  -webkit-mask: url('../../assets/brand/doliop-studio-simbolo-negro.svg') center / contain no-repeat;
+}
+.desktop-module-label { width: 80px; flex: 0 0 80px; border-left: 1px solid var(--studio-stroke); padding-left: 16px; font-size: 11px; color: var(--text-dim); }
 .desktop-search { position: relative; display: flex; align-items: center; gap: 9px; height: var(--shell-control); width: 340px; min-width: 180px; max-width: 380px; border: 1px solid var(--studio-stroke); border-radius: var(--shell-radius); padding: 0 12px; background: var(--bg-input); transition: border-color 160ms, box-shadow 160ms; -webkit-app-region: no-drag; }
 .desktop-search:focus-within { border-color: var(--sidebar-accent); box-shadow: 0 0 0 3px var(--studio-accent-soft); }
 .desktop-search > svg { width: 17px; height: 17px; color: var(--text-dim); flex-shrink: 0; }
@@ -50,9 +66,21 @@
 .desktop-search-footer:hover { color: var(--sidebar-accent); }
 .app-canvas > .module-transition-bar { display: none !important; }
 .desktop-workspace { animation: none !important; }
-.desktop-workspace.shell-awaiting { opacity: 0; }
+html, body { background: var(--bg-body) !important; }
+/* The old page remains painted until the next document can replace it. */
+@view-transition { navigation: auto; }
+.desktop-topbar { view-transition-name: desktop-header; }
+.nesting-sidebar { view-transition-name: desktop-sidebar; }
+::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; }
+::view-transition-old(root), ::view-transition-old(desktop-header), ::view-transition-old(desktop-sidebar) { animation: none; }
+::view-transition-new(root) { animation: shell-page-in 180ms var(--shell-ease); }
+::view-transition-new(desktop-header), ::view-transition-new(desktop-sidebar) { animation: none; }
+@keyframes shell-page-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
 @keyframes shell-search-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
 @media (max-width: 1200px) { .app-canvas > .desktop-topbar { gap: 18px; } .desktop-module-label { display: none; } .desktop-search { width: 290px; } }
 @media (max-width: 850px) { .desktop-topbar .desktop-topbar-button { padding: 0 10px; } .desktop-topbar-button span, .desktop-search kbd { display: none; } .desktop-search { flex: 1; width: auto; } }
-@media (max-width: 600px) { .app-canvas > .desktop-topbar { padding: 0 10px; gap: 12px; } .desktop-brand a { font-size: 12px; } .desktop-search { min-width: 100px; } .desktop-window-controls { gap: 0; padding-left: 4px; } .desktop-window-controls button { width: 32px; } }
+@media (max-width: 600px) { .app-canvas > .desktop-topbar { padding: 0 10px; gap: 12px; } .desktop-brand-logo { width: 160px; } .desktop-search { min-width: 100px; } .desktop-window-controls { gap: 0; padding-left: 4px; } .desktop-window-controls button { width: 32px; } }
 @media (prefers-reduced-motion: reduce) { .desktop-topbar *, .desktop-topbar *::before, .desktop-topbar *::after { animation: none !important; transition: none !important; } }

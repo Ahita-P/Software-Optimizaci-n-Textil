@@ -1,20 +1,21 @@
 import { jsPDF } from 'jspdf';
 import 'svg2pdf.js';
 import { parseSvg } from './report-svg.js';
-import { date, number, canvasRows, templateName, fabricName, outcome, orderComparison, productionTable, materialStory, rulesTable } from './report-data.mjs';
+import reportLogo from '../../assets/brand/doliop-studio-logo-negro.svg?raw';
+import { date, number, money, canvasRows, templateName, fabricName, outcome, orderComparison, productionTable, materialStory, rulesTable, consumptionTable } from './report-data.mjs';
 
 // A report is scaled to A4. The separately exported SVG keeps its physical mm dimensions.
 export async function createReportPdf(report) {
   const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
   pdf.setProperties({title:`DoliOp - Ejecución ${report.row.id} - ${report.title}`,author:'DoliOp Studio',subject:'Reporte de optimización textil'});
-  const margin=18, width=174, bottom=275; let y=25;
+  const margin=18, width=174, bottom=275, contentTop=33; let y=contentTop;
   const clean=s=>String(s??'No registrado')
     .replace(/[→↔]/g,' - ').replace(/×/g,'x').replace(/[–—]/g,'-').replace(/•/g,'-')
     // The built-in Helvetica font is WinAnsi. Remove decorative Unicode symbols
     // instead of allowing them to become unreadable sequences in the PDF.
     .replace(/[\u2000-\u206F\u2100-\u2BFF\u{1F000}-\u{1FFFF}]/gu,'')
     .replace(/[^\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF]/g,'');
-  function newPage(){pdf.addPage('a4','portrait');y=25;}
+  function newPage(){pdf.addPage('a4','portrait');y=contentTop;}
   function space(h){if(y+h>bottom)newPage();}
   function text(value,{size=10,bold=false,color=40,gap=4}={}){
     pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(color);
@@ -52,11 +53,14 @@ export async function createReportPdf(report) {
     };
     space(22);draw(model.headers,true);model.rows.forEach((r,i)=>draw(r,false,i));y+=7;
   }
-  text('DOLIOP STUDIO / REPORTE DE PRODUCCIÓN',{size:10,bold:true,color:100,gap:7});
   text(report.title,{size:24,bold:true,gap:5});
   text(`Ejecución #${report.row.id} · ${report.status} · ${date(report.row.fecha)}`,{size:10,color:90});
   rows([['Talla',report.size||'No registrada'],['Motor',report.row.motor],['Vinculación al inventario',report.row.vinculado?'Plan asociado a rollos':'Sin asociación a un rollo']]);
   text('Este documento registra el cálculo del motor. Las cantidades son producción prevista; guardar o exportar el plan no descuenta existencias.',{size:9,color:90});
+  if(report.consumption?.length){
+    section('Corte confirmado / consumo del rollo');table(consumptionTable(report));
+    text('Confirmado el '+date(report.consumption[0].confirmado_en)+'. El consumo incluye todas las capas y sus márgenes. No se vuelve a descontar al abrir o exportar este reporte.',{size:9,color:90});
+  }else if(report.row.estado==='COMPLETADO')text('Corte pendiente: todavía no se ha registrado un descuento de tela para esta ejecución.',{size:10,bold:true});
   section('01 / Lo que obtuviste');
   const result=outcome(report);text(result.title,{size:16,bold:true});text(result.text,{size:11,color:90});
   table(orderComparison(report));
@@ -91,7 +95,7 @@ export async function createReportPdf(report) {
     else text('No se activó el rescate de tela para este pedido.',{size:9,color:90});
     text(story.returnNote,{size:10});if(story.shared)text(story.shared,{size:10});
   }
-  for(const r of report.data.records||[])rows([['Tela',fabricName(r.fabric_id)],['Prendas previstas',number(r.prendas_producidas,0)],['Área útil',number(r.area_util_m2,3)+' m²'],['Merma',number(r.area_desperdicio_m2,3)+' m²'],['Aprovechamiento',number(r.porcentaje_util)+' %'],['Costo útil (USD)',number(r.costo_util_usd)],['Costo de merma (USD)',number(r.costo_desperdicio_usd)]]);
+  for(const r of report.data.records||[])rows([['Tela',fabricName(r.fabric_id)],['Prendas previstas',number(r.prendas_producidas,0)],['Área útil',number(r.area_util_m2,3)+' m²'],['Merma',number(r.area_desperdicio_m2,3)+' m²'],['Aprovechamiento',number(r.porcentaje_util)+' %'],['Costo útil',money(r.costo_util_usd)],['Costo de merma',money(r.costo_desperdicio_usd)]]);
   if(report.templates.length){
     for(const t of report.templates){
       // Every distinct template gets a dedicated A4 sheet. Repetitions remain
@@ -100,11 +104,11 @@ export async function createReportPdf(report) {
       const pageWidth=pdf.internal.pageSize.getWidth(),pageHeight=pdf.internal.pageSize.getHeight();
       const drawingWidth=pageWidth-margin*2;
       pdf.setFont('helvetica','bold');pdf.setFontSize(9);pdf.setTextColor(100);
-      pdf.text(`05 / LIENZO ${t.index+1} DE ${report.templates.length}`,margin,23);
+      pdf.text(`05 / LIENZO ${t.index+1} DE ${report.templates.length}`,margin,contentTop);
       pdf.setFontSize(14);pdf.setTextColor(30);
-      const title=pdf.splitTextToSize(clean(`${t.name} · ${templateName(t)}`),drawingWidth);
-      pdf.text(title,margin,31,{lineHeightFactor:1.15});
-      const metadataY=31+title.length*5.7;
+      const title=pdf.splitTextToSize(clean(`${fabricName(t.fabric)} · ${t.name} · ${templateName(t)}`),drawingWidth);
+      pdf.text(title,margin,contentTop+8,{lineHeightFactor:1.15});
+      const metadataY=contentTop+8+title.length*5.7;
       pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.setTextColor(75);
       const cutNote=t.gross_width_cm>0&&t.gross_cut_cm>0
         ?`Corte con márgenes: ${number(t.gross_width_cm)} x ${number(t.gross_cut_cm)} cm`:'';
@@ -121,7 +125,9 @@ export async function createReportPdf(report) {
       if(t.svg){
         const svg=parseSvg(t.svg);
         if(!(t.width_mm>0&&t.height_mm>0))throw new Error('No se puede representar el plano sin dimensiones válidas.');
-        const scale=Math.min(drawingWidth/t.width_mm,availableH/t.height_mm),w=t.width_mm*scale,h=t.height_mm*scale;
+        const frame=svg.hasAttribute('data-margin-frame')?svg.getAttribute('viewBox').split(/[ ,]+/).map(Number).slice(2):[t.width_mm,t.height_mm];
+        if(!frame.every(n=>Number.isFinite(n)&&n>0))throw Error('El marco físico del SVG no tiene dimensiones válidas.');
+        const scale=Math.min(drawingWidth/frame[0],availableH/frame[1]),w=frame[0]*scale,h=frame[1]*scale;
         const x=margin+(drawingWidth-w)/2, drawingY=top+(availableH-h)/2;
         // Explicit px viewport prevents CSS mm conversion from changing the viewBox ratio.
         svg.setAttribute('width',String(w));svg.setAttribute('height',String(h));
@@ -149,7 +155,16 @@ export async function createReportPdf(report) {
   for(let i=1;i<=pages;i++){
     pdf.setPage(i);pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(110);
     const pageWidth=pdf.internal.pageSize.getWidth(),pageHeight=pdf.internal.pageSize.getHeight();
-    pdf.text(`DoliOp Studio · Ejecución #${report.row.id}`,margin,12);pdf.text(`${i} / ${pages}`,pageWidth-margin,pageHeight-10,{align:'right'});
+    const logo=parseSvg(reportLogo),logoWidth=48,logoHeight=logoWidth*112/466;
+    logo.setAttribute('width',String(logoWidth));logo.setAttribute('height',String(logoHeight));
+    pdf.saveGraphicsState();
+    await pdf.svg(logo,{x:margin,y:7,width:logoWidth,height:logoHeight});
+    pdf.restoreGraphicsState();
+    pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(95);
+    pdf.text('REPORTE DE PRODUCCIÓN',pageWidth-margin,12,{align:'right'});
+    pdf.text(`Ejecución #${report.row.id}`,pageWidth-margin,17,{align:'right'});
+    pdf.setLineWidth(.2);pdf.setDrawColor(225);pdf.line(margin,23,pageWidth-margin,23);
+    pdf.text(`${i} / ${pages}`,pageWidth-margin,pageHeight-10,{align:'right'});
     pdf.text('Reporte de cálculo · Archivo de producción',margin,pageHeight-10);
   }
   return new Uint8Array(pdf.output('arraybuffer'));

@@ -45,7 +45,7 @@ NestingTextil.calcularCompletitud = function(definicionesProductos, orden, todos
       var molde = definicion.moldes[j];
       var totalUbicado = 0;
       todosLosSheets.forEach(function(sheet) {
-        if (sheet.fabric_id !== (molde.fabric_id || 'principal') || !sheet.resultado) return;
+        if (!(molde.fabric_ids||[molde.fabric_id||'principal']).includes(sheet.fabric_id) || !sheet.resultado) return;
         var counts = 0, svg = sheet.resultado.svg_element;
         if (svg && typeof svg.querySelectorAll === 'function') {
           Array.from(svg.querySelectorAll('[data-piece-id], [data-molde]')).forEach(function(piece) {

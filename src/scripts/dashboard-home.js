@@ -1,6 +1,7 @@
 import { HistoryService } from '../services/history.js';
 import { catalogReady } from './sqlite-catalog-sync.js';
 import { parseSvg } from './report-svg.js';
+import { engineLabel } from './engine-description.mjs';
 
 await catalogReady;
 
@@ -176,7 +177,7 @@ function renderResults() {
     const row = make(run.reportId ? 'a' : 'div', 'home-recent-row');
     if (run.reportId) row.href = 'doliop-reportes.html?id=' + encodeURIComponent(run.reportId);
     const copy = make('div');
-    const detail = [dateLabel(run.createdAt), statusLabel(run.status), Number.isFinite(run.produced) ? run.produced + ' prendas' : run.fabric, run.engine].filter(Boolean).join(' · ');
+    const detail = [dateLabel(run.createdAt), statusLabel(run.status), Number.isFinite(run.produced) ? run.produced + ' prendas' : run.fabric, run.engine?engineLabel({engine:run.engine,engine_info:run.engineInfo}):''].filter(Boolean).join(' · ');
     copy.append(make('strong', '', run.product + (run.size ? ' · ' + run.size : '')), make('p', '', detail));
     const score = make('div', 'home-recent-usage', Number.isFinite(run.utilization) ? number(run.utilization) + '%' : '—');
     score.append(make('small', '', Number.isFinite(run.utilization) ? 'aprovechamiento' : 'sin resultado'));
@@ -232,7 +233,6 @@ function applyTheme(theme) {
   window.DoliopPreferences?.setTheme(theme).catch(console.error);
 }
 document.querySelectorAll('.theme-chip-btn').forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.themeVal)));
-applyTheme(document.documentElement.dataset.theme || 'dark');
 for (const id of ['btnNuevoProcesoTop', 'btnSidebarNestingLauncher']) $(id).addEventListener('click', () => { location.href = 'doliop-nesting.html'; });
 for (const id of ['btnExportarTop', 'sidebarBtnPdf']) {
   $(id).setAttribute('aria-label', 'Historial y reportes PDF');

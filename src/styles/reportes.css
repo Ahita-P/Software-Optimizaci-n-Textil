@@ -34,4 +34,14 @@ html body .desktop-app-frame{padding:0}html body .desktop-app-frame>.app-canvas{
 @media(min-width:1300px){.report-list-pane{position:sticky;top:0}.report-record-list{max-height:calc(100vh - 440px);min-height:210px;overflow:auto!important;scrollbar-width:thin!important}}
 @media(max-width:1100px){.report-workspace{grid-template-columns:minmax(300px,.9fr) minmax(360px,1.2fr)}.report-main{padding:20px 18px}.report-filter-row{grid-template-columns:1fr 1fr}.report-filter-row label:first-child{grid-column:1/-1}.report-stats{gap:8px}.report-stat{padding:12px}.report-record{grid-template-columns:1fr auto}.report-record-number{display:none}.report-top-label{display:none}}
 @media(max-width:820px){.report-workspace{grid-template-columns:1fr}.report-stats{grid-template-columns:1fr 1fr}.report-heading h1{font-size:25px}.report-heading{align-items:flex-start}.report-record-list{max-height:320px;overflow:auto!important;scrollbar-width:thin!important}}
+/* Both panes retain their place while the selected report is read. */
+@media(min-width:821px){
+  html .report-main{overflow:hidden!important;gap:16px;}
+  html .report-workspace{grid-template-columns:minmax(300px,.72fr) minmax(430px,1.4fr);align-items:stretch;overflow:hidden;}
+  html .report-list-pane{position:static;height:100%;min-height:0;}
+  html .report-record-list{flex:1;min-height:0;max-height:none;overflow:auto!important;scrollbar-width:thin!important;}
+  html #reportDetail{height:100%;min-height:0;overflow:auto;scrollbar-width:thin;}
+  html .report-pagination,html .report-filters,html .report-list-meta{flex-shrink:0;}
+  html .report-tabs{position:sticky;top:0;z-index:2;background:var(--bg-card);}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -5,6 +5,7 @@ const {distribuir,conciliarRescate}=require('../src/core/ancla/cuotaRescate.js')
 const {elegirSincronizacion,roundedTarget}=require('../src/core/ancla/sincronizacionCapacidades.js');
 const preflight=require('../src/scripts/nesting-preflight.js');
 const canvases=require('../src/scripts/nesting-canvases.js');
+const {prepararDestinosRescate}=require('../src/core/ancla/destinosRescate.js');
 const template=(cap,repeats,kind='estándar')=>({tipo:kind,repeticiones:repeats,resultado_relleno:{unidades_colocadas_por_lienzo:cap}});
 
 test('rescue explores more than fifteen complete sets with a logarithmic number of solver calls',async()=>{
@@ -71,4 +72,17 @@ test('run rotations respect both stored mold permissions and destination grain',
   assert.deepEqual(preflight.rotations([0,90,180,270],{respetarHilo:false},[0,180]),[0,180]);
   assert.deepEqual(preflight.rotations([0,90,180,270],{respetarHilo:true,hilo:'ancho'},[90,270]),[90,270]);
   assert.throws(()=>preflight.rotations([0,180],{respetarHilo:true,hilo:'ancho'},[0,180]),/hilo/);
+});
+test('rescue evaluates the grain separately for every compatible destination',()=>{
+  const def={moldes:[{id:'a',fabric_id:'principal',rotaciones_permitidas:[0,180]}]};
+  prepararDestinosRescate(def,{principal:{material_id:1},secundaria:{material_id:1}}, {},
+    {principal:{respetarHilo:true,hilo:'ancho'},secundaria:{respetarHilo:true,hilo:'largo'}},preflight.rotations);
+  assert.deepEqual(def.moldes[0].fabric_ids,['principal','secundaria']);
+  assert.deepEqual(def.moldes[0].rotaciones_por_lienzo,{principal:[],secundaria:[0,180]});
+});
+test('a sole secondary canvas can rescue complete garments without configuring an unused primary canvas',()=>{
+  const def={moldes:[{id:'a',fabric_id:'principal',rotaciones_permitidas:[0,180]}]};
+  prepararDestinosRescate(def,{secundaria:{material_id:12}}, {}, {},preflight.rotations);
+  assert.deepEqual(def.moldes[0].fabric_ids,['secundaria']);
+  assert.deepEqual(def.moldes[0].rotaciones_por_lienzo,{secundaria:[0,180]});
 });

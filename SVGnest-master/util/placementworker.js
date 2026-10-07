@@ -75,6 +75,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 			r.source = paths[i].source;
 			r.id = paths[i].id;
 			r.nfp_id = paths[i].nfp_id;
+			if(paths[i].fixed_position)r.fixed_position=paths[i].fixed_position;
 			if (paths[i].allowed_rotations) r.allowed_rotations = paths[i].allowed_rotations;
 			rotated.push(r);
 		}
@@ -85,12 +86,22 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 		var fitness = 0;
 		var binarea = Math.abs(GeometryUtil.polygonArea(self.binPolygon));
 		var key, nfp;
+		var policy = {edge:self.config.placementOrientation || 'auto',objective:self.config.placementObjective || 'legacy'};
+		var legacy = policy.objective === 'legacy';
+		var binBounds = GeometryUtil.getPolygonBounds(self.binPolygon), totalPaths = paths.length;
 		
 		while(paths.length > 0){
 			
 			var placed = [];
 			var placements = [];
+			var placedBounds = null, sheetWidth = null;
 			fitness += 1; // add 1 for each new bin opened (lower fitness is better)
+			paths=paths.filter(function(p){
+				if(!p.fixed_position)return true;
+				var f=p.fixed_position;placed.push(p);placements.push({x:f.x,y:f.y,id:p.id,rotation:p.rotation});
+				placedBounds=NestingOrientation.merge(placedBounds,NestingOrientation.bounds(GeometryUtil.getPolygonBounds(p),f.x,f.y));
+				return false;
+			});
 
 			for(i=0; i<paths.length; i++){
 				path = paths[i];
@@ -122,11 +133,15 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 				}
 				
 				var position = null;
+				var pathBounds = GeometryUtil.getPolygonBounds(path), bestScore = null, chosenBounds = null;
 				if(placed.length == 0){
-					// first placement, put it on the left
 					for(j=0; j<binNfp.length; j++){
 						for(k=0; k<binNfp[j].length; k++){
-							if(position === null || binNfp[j][k].x-path[0].x < position.x ){
+							var firstX=binNfp[j][k].x-path[0].x, firstY=binNfp[j][k].y-path[0].y;
+							var firstBounds=NestingOrientation.bounds(pathBounds,firstX,firstY);
+							var firstScore=legacy?[firstX]:NestingOrientation.score(firstBounds,binBounds,policy);
+							if(NestingOrientation.better(firstScore,bestScore)){
+								bestScore=firstScore;chosenBounds=firstBounds;
 								position = {
 									x: binNfp[j][k].x-path[0].x,
 									y: binNfp[j][k].y-path[0].y,
@@ -139,6 +154,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 					
 					placements.push(position);
 					placed.push(path);
+					placedBounds=chosenBounds;
 					
 					continue;
 				}
@@ -213,12 +229,6 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 				}
 				finalNfp = f;
 				
-				// choose placement that results in the smallest bounding box
-				// could use convex hull instead, but it can create oddly shaped nests (triangles or long slivers) which are not optimal for real-world use
-				// todo: generalize gravity direction
-				var minwidth = null;
-				var minarea = null;
-				var minx = null;
 				var nf, area, shiftvector;
 
 				for(j=0; j<finalNfp.length; j++){
@@ -228,13 +238,6 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 					}
 					
 					for(k=0; k<nf.length; k++){
-						var allpoints = [];
-						for(m=0; m<placed.length; m++){
-							for(n=0; n<placed[m].length; n++){
-								allpoints.push({x:placed[m][n].x+placements[m].x, y: placed[m][n].y+placements[m].y});
-							}
-						}
-						
 						shiftvector = {
 							x: nf[k].x-path[0].x,
 							y: nf[k].y-path[0].y,
@@ -243,31 +246,26 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 							nfp: combinedNfp
 						};
 						
-						for(m=0; m<path.length; m++){
-							allpoints.push({x: path[m].x+shiftvector.x, y:path[m].y+shiftvector.y});
-						}
-						
-						var rectbounds = GeometryUtil.getPolygonBounds(allpoints);
-						
-						// weigh width more, to help compress in direction of gravity
-						area = rectbounds.width*2 + rectbounds.height;
-						
-						if(minarea === null || area < minarea || (GeometryUtil.almostEqual(minarea, area) && (minx === null || shiftvector.x < minx))){
-							minarea = area;
-							minwidth = rectbounds.width;
+						var rectbounds = NestingOrientation.merge(placedBounds,NestingOrientation.bounds(pathBounds,shiftvector.x,shiftvector.y));
+						var candidateScore=legacy?[rectbounds.width*2+rectbounds.height,shiftvector.x]:NestingOrientation.score(rectbounds,binBounds,policy);
+						if(NestingOrientation.better(candidateScore,bestScore)){
+							bestScore=candidateScore;chosenBounds=rectbounds;
+							sheetWidth = rectbounds.width;
 							position = shiftvector;
-							minx = shiftvector.x;
 						}
 					}
 				}
 				if(position){
 					placed.push(path);
 					placements.push(position);
+					placedBounds=chosenBounds;
 				}
 			}
 			
-			if(minwidth){
-				fitness += minwidth/binarea;
+			if(legacy && sheetWidth){
+				fitness += sheetWidth/binarea;
+			} else if(!legacy && placedBounds){
+				fitness += NestingOrientation.fitness(placedBounds,binBounds,policy,totalPaths);
 			}
 			
 			for(i=0; i<placed.length; i++){
@@ -286,7 +284,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 		}
 		
 		// there were parts that couldn't be placed
-		fitness += 2*paths.length;
+		fitness += (legacy ? 2 : totalPaths+1)*paths.length;
 		
 		return {placements: allplacements, fitness: fitness, paths: paths, area: binarea };
 	};

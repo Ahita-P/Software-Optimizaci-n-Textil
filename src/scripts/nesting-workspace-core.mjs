@@ -1,0 +1,41 @@
+// Serialize writes so an older draft cannot overwrite a newer one during navigation.
+export function createDraftWriter(capture, persist) {
+  let chain=Promise.resolve(), pending=false;
+  return {
+    dirty(){pending=true;},
+    flush(){
+      chain=chain.catch(()=>{}).then(async()=>{
+        while(pending){
+          pending=false;
+          try{await persist(capture());}catch(error){pending=true;throw error;}
+        }
+      });
+      return chain;
+    }
+  };
+}
+export function validSelections(draft, products, fabrics, molds) {
+  const next=structuredClone(draft);
+  const g=next.globals||{};
+  for(const key of ['_productoActivoKey','_productoRellenoKey','_ultimoProductoRellenoKey']){
+    if(!products.includes(g[key]))g[key]='';
+  }
+  if(g._productoActivoKey===g._productoRellenoKey)g._productoRellenoKey='';
+  g._moldesSecundariosIds=(g._moldesSecundariosIds||[]).filter(id=>molds.includes(id));
+  next.globals=g;
+  for(const key of ['principal','secundaria']){
+    if(next.canvases?.[key]&&!fabrics.includes(next.canvases[key].telaId))next.canvases[key].telaId='';
+  }
+  next.phase=Number.isInteger(next.phase)&&next.phase>=1&&next.phase<=5?next.phase:1;
+  if(!g._productoActivoKey&&next.phase<5)next.phase=1;
+  return next;
+}
+export function selectedSizes(draft, available) {
+  const sizes={...draft.sizes},g=draft.globals||{};
+  for(const [field,product] of [
+    ['containerTallaPillsFase1Select',g._prioridadSeleccionActiva===2?g._productoRellenoKey:g._productoActivoKey],
+    ['containerTallaPillsSelect',g._fase2TabActiva==='p2'?g._productoRellenoKey:g._productoActivoKey],
+    ['selTallaRelleno',g._productoRellenoKey]
+  ])if(product&&!sizes[product]&&draft.fields?.[field])sizes[product]=draft.fields[field].value;
+  return Object.fromEntries(Object.entries(sizes).filter(([product,size])=>available[product]?.includes(size)));
+}

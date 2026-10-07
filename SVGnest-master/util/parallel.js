@@ -84,7 +84,16 @@
 		this.operation.resolve(null, this.data);
 		this.requiredScripts = [];
 		this.requiredFunctions = [];
+		this._workers = new Set();
+		this._cancelled = false;
 	}
+	Parallel.prototype.cancel = function () {
+		this._cancelled = true;
+		this._workers.forEach(function (worker) { worker.terminate(); });
+		this._workers.clear();
+		var error = new Error('Optimización cancelada.'); error.name = 'AbortError';
+		this.operation.resolve(error, null);
+	};
 
 	// static method
 	Parallel.isSupported = function () { return _supports; }
@@ -136,6 +145,7 @@
 	};
 
 	Parallel.prototype._spawnWorker = function (cb, env) {
+		if (this._cancelled) { var error = new Error('Optimización cancelada.'); error.name = 'AbortError'; throw error; }
 		var wrk;
 		var src = this.getWorkerSource(cb, env);
 		if (isNode) {
@@ -173,10 +183,14 @@
 				}
 			} catch (e) {
 				// En caso de restricción de seguridad o CORS en local, fallback síncrono
+				if (url) URL.revokeObjectURL(url);
 				return undefined;
 			}
 		}
 
+		var workers = this._workers, terminate = wrk.terminate.bind(wrk);
+		workers.add(wrk);
+		wrk.terminate = function () { workers.delete(wrk); terminate(); if (url) { URL.revokeObjectURL(url); url = null; } };
 		return wrk;
 	};
 
@@ -287,6 +301,9 @@
 		var doneOps = 0;
 		function done(err, wrk) {
 			if (err) {
+				that._cancelled = true;
+				that._workers.forEach(function (worker) { worker.terminate(); });
+				that._workers.clear();
 				newOp.resolve(err, null);
 			} else if (++doneOps === that.data.length) {
 				newOp.resolve(null, that.data);

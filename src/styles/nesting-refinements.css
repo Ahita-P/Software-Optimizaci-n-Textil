@@ -133,3 +133,13 @@ html body .desktop-app-frame > .app-canvas > .ambient-glow-wrapper { border-radi
   .summary-assignment { flex-wrap: wrap; gap: 6px; }
   .summary-assignment .canvas-summary-edit { margin-left: 0; }
 }
+.canvas-roll-binding { margin: 0 18px 16px; padding: 14px; background: var(--bg-input); border: 1px solid var(--border-subtle); }
+.canvas-roll-binding label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
+.canvas-roll-binding select { width: 100%; min-height: 38px; }
+.canvas-roll-binding p { font-size: 12px; line-height: 1.5; margin: 8px 0 0; color: var(--text-dim); }
+.canvas-roll-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: 12px; }
+.canvas-roll-actions button { min-height: 36px; }
+.canvas-roll-actions a { color: var(--text-main); text-decoration: underline; text-underline-offset: 3px; }
+.canvas-roll-binding .canvas-stock-warning { padding: 10px; border-left: 2px solid var(--sidebar-accent); color: var(--text-main); }
+.fabric-card-meta { flex-wrap: wrap; }
+.summary-fabric-subline { white-space: normal; overflow-wrap: anywhere; }

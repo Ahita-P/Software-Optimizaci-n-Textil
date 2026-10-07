@@ -20,7 +20,7 @@
                     <div id="cutViewport" tabindex="0" aria-label="Plano a escala proporcional; desplázate para ver el detalle"><div class="cut-paper-space"><div class="cut-paper"><span id="cutWidth" class="cut-width"></span><span id="cutHeight" class="cut-height"></span><div id="cutSheet"></div></div></div></div>
                     <div class="cut-legend"><span><i></i>Principal</span><span><i class="rescue"></i>Rescate</span><span class="cut-scale-note">Medidas del área útil · geometría en mm · vista proporcional</span></div><p id="cutDescription" class="cut-description"></p>
         </section></div><details class="cut-materials"><summary>Consumo y balance por tela</summary><div id="cutBalances"></div></details></div></div><script src="../src/scripts/nesting-results.js"></script>
-<script src="../src/scripts/nesting-results-view.js"></script>
+<script src="../src/scripts/currency.js"></script><script src="../src/scripts/nesting-results-view.js"></script>
 <script src="../src/scripts/nesting-preflight.js"></script>
 <script src="../SVGnest-master/util/pathsegpolyfill.js"></script>
 <script src="../SVGnest-master/util/matrix.js"></script>
@@ -30,6 +30,7 @@
 <script src="../SVGnest-master/util/geometryutil.js"></script>
 <script src="../SVGnest-master/util/placementworker.js"></script>
 <script src="../SVGnest-master/svgparser.js"></script>
+<script src="../src/motor/orientacion.js"></script>
 <script src="../SVGnest-master/svgnest.js"></script>
 <script src="../src/engines/registry.js"></script>
 <script src="../src/engines/svgnest/adapter.js"></script>
@@ -56,10 +57,12 @@
 <script src="../src/core/ancla/buscadorCapacidad.js"></script>
 <script src="../src/core/ancla/busquedaConfirmada.js"></script>
 <script src="../src/core/ancla/subconjuntoValido.js"></script>
+<script src="../src/core/ancla/destinosRescate.js"></script>
 <script src="../src/core/ancla/cuotaRescate.js"></script>
 <script src="../src/core/ancla/salidaGrupo.js"></script>
 <script src="../src/core/ancla/sincronizacionCapacidades.js"></script>
 <script src="../src/core/ancla/orquestadorRelleno.js"></script>
+<script src="../src/core/ancla/anclaFija.js"></script>
 <script src="../src/core/orquestadorAncla.js"></script>
 <script src="../src/core/validarPlano.js"></script>
-<script src="../src/core/orquestador.js"></script><script src="nesting-browser.js"></script></body></html>
+<script src="../src/core/orquestador.js"></script><script src="nesting-orientation-browser.js"></script><script src="nesting-browser.js"></script></body></html>

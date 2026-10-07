@@ -80,7 +80,7 @@ test('failed searches remain retryable, cached successes honor cancellation and 
   let calls=0, nextFits=false, lastOptions;
   const nt={crearCacheLayouts:layouts.create,createGeometryMemo,
     async nestOnce(pieces,canvas,options) { calls++;lastOptions=options;return {fitsCompletely:nextFits,placements:[]}; }};
-  vm.runInNewContext(fs.readFileSync(require.resolve('../src/motor/nestearUnaVez.js'),'utf8'),{NestingTextil:nt,performance});
+  vm.runInNewContext(fs.readFileSync(require.resolve('../src/motor/nestearUnaVez.js'),'utf8'),{NestingTextil:nt,performance,NestingOrientation:require('../src/motor/orientacion')});
   const motor=nt.crearMotorNesting({iteracionesMax:2,configSvgNest:{populationSize:12}});
   const piece={id:'a',svgPath:'M0 0H10V10H0Z'}, canvas={ancho:100,alto:100};
   await motor.nestear([piece],canvas);

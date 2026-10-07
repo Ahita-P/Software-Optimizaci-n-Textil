@@ -1,5 +1,5 @@
 //! One engine webview owns the calculation independently of the visible module.
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -23,10 +23,30 @@ impl Job {
         matches!(self.state.as_str(), "running" | "saving")
     }
 }
+fn allow_next(job: Option<&Job>, uid: &str) -> Result<(), String> {
+    if let Some(job) = job {
+        if job.active() { return Err("Ya existe un cálculo activo. Puedes seguirlo desde la campana.".into()); }
+        if job.state == "save_error" { return Err("Guarda primero el resultado pendiente desde la campana.".into()); }
+        if job.uid == uid { return Err("Este pedido ya fue procesado. Inicia una nueva ejecución.".into()); }
+    }
+    Ok(())
+}
 #[derive(Default)]
 struct Inner {
     job: Option<Job>,
     request: Option<Value>,
+    logs: Vec<ProcessLog>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct ProcessLog {
+    ms: u64,
+    message: String,
+}
+#[derive(Clone, Serialize)]
+pub struct LogBatch {
+    uid: String,
+    start: usize,
+    entries: Vec<ProcessLog>,
 }
 #[derive(Default)]
 pub struct Runtime(Mutex<Inner>);
@@ -49,6 +69,29 @@ fn owner(window: &tauri::Window) -> Result<(), String> {
 #[tauri::command]
 pub fn nesting_job_state(runtime: tauri::State<Runtime>) -> Result<Option<Job>, String> {
     Ok(runtime.0.lock().map_err(|e| e.to_string())?.job.clone())
+}
+#[tauri::command]
+pub fn nesting_job_logs(runtime: tauri::State<Runtime>, uid: String) -> Result<Option<LogBatch>, String> {
+    let inner = runtime.0.lock().map_err(|e| e.to_string())?;
+    Ok(inner.job.as_ref().filter(|job| job.uid == uid).map(|_| LogBatch {
+        uid, start: 0, entries: inner.logs.clone(),
+    }))
+}
+#[tauri::command]
+pub fn nesting_engine_log(
+    app: tauri::AppHandle,
+    window: tauri::Window,
+    runtime: tauri::State<Runtime>,
+    uid: String,
+    entries: Vec<ProcessLog>,
+) -> Result<(), String> {
+    owner(&window)?;
+    let mut inner = runtime.0.lock().map_err(|e| e.to_string())?;
+    let job = inner.job.as_ref().filter(|job| job.uid == uid && job.active())
+        .ok_or("El cálculo ya no está activo.")?;
+    let batch = LogBatch { uid: job.uid.clone(), start: inner.logs.len(), entries };
+    inner.logs.extend(batch.entries.iter().cloned());
+    app.emit("doliop-job-log", batch).map_err(|e| e.to_string())
 }
 #[tauri::command]
 pub async fn nesting_job_start(
@@ -83,12 +126,8 @@ pub async fn nesting_job_start(
     };
     {
         let mut inner = runtime.0.lock().map_err(|e| e.to_string())?;
-        if inner.job.as_ref().is_some_and(Job::active) {
-            return Err("Ya existe un cálculo activo. Puedes seguirlo desde la campana.".into());
-        }
-        if inner.job.as_ref().is_some_and(|j| j.state == "save_error") {
-            return Err("Guarda primero el resultado pendiente desde la campana.".into());
-        }
+        allow_next(inner.job.as_ref(), uid)?;
+        inner.logs.clear();
         inner.job = Some(job.clone());
         inner.request = Some(request);
     }
@@ -250,6 +289,9 @@ mod tests {
         for state in ["done", "cancelled", "error", "save_error"] {
             job.state = state.into();
             assert!(!job.active());
+            assert!(allow_next(Some(&job), "id").is_err());
+            assert_eq!(allow_next(Some(&job), "next").is_ok(), state != "save_error");
         }
+        assert!(allow_next(None, "first").is_ok());
     }
 }

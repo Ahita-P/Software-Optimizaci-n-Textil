@@ -6,8 +6,10 @@
     if(!c)throw new Error('Genera un nuevo plan para vincularlo al inventario.');
     return [...new Set(model.entries.map(e=>e.fabric))].map(fabric=>{
       const canvas=c.canvases[fabric], entries=model.entries.filter(e=>e.fabric===fabric);
-      const margin=canvas.largo-entries[0].height/10;
-      return {fabric,material:c.materials[fabric],width_cm:canvas.ancho,margin_cm:margin,
+      const useful=canvas.measurement==='useful';
+      const margin=useful?canvas.superior+canvas.inferior:canvas.largo-entries[0].height/10;
+      const width=useful?canvas.ancho+(canvas.usarOrillos?canvas.lateral:0):canvas.ancho;
+      return {fabric,material:c.materials[fabric],width_cm:width,margin_cm:margin,
         meters:entries.reduce((n,e)=>n+(e.cutHeight/10+margin)*e.repeats/100,0)};
     });
   }
@@ -25,9 +27,9 @@
   }
   function resultPayload(model,snapshot) {
     const c=model.context.persistence,needs=requirements(model);
-    return {uid:c.uid,engine:model.context.engine,iterations:c.iterations,spacing_mm:c.spacing_mm,rounded:c.rounded,r15:c.r15,
+    return {uid:c.uid,engine:model.context.engine,...(model.context.engine_info?{engine_info:model.context.engine_info}:{}),...(c.config?{config:c.config}:{}),iterations:c.iterations,spacing_mm:c.spacing_mm,rounded:c.rounded,r15:c.r15,
       elapsed_ms:model.result.tiempo_total_ms||0,requested:model.requested,produced:model.produced,requests:c.requests,
-      templates:model.entries.map(e=>{
+      templates:c.templates?c.templates.map(t=>({...t})):model.entries.map(e=>{
         const n=needs.find(n=>n.fabric===e.fabric);
         return {fabric:e.fabric,kind:e.template.tipo==='residual'?'residual':'estandar',width_mm:e.width,height_mm:e.height,
           gross_width_cm:n.width_cm,gross_cut_cm:e.cutHeight/10+n.margin_cm,cut_mm:e.cutHeight,repetitions:e.repeats,
@@ -44,13 +46,19 @@
   const $=id=>document.getElementById(id);
   const fmt=n=>Number(n).toLocaleString('es-PE',{maximumFractionDigits:3});
   const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
+  api.clear=()=>{model=null;snapshot=null;savedId=null;choices=[];root.DoliopCutInventory?.reset();
+    for(const id of ['cutSaveDialog','cutHistoryDialog'])$(id)?.close();
+    if($('cutSavePlan')){$('cutSavePlan').disabled=true;$('cutSavePlan').textContent='Vincular rollos';$('cutSaveStatus').textContent='';}};
   api.setModel=next=>{
     model=next;snapshot=root.DoliopNestingResults.snapshot(model);savedId=null;
-    if($('cutSavePlan')){$('cutSavePlan').disabled=false;$('cutSavePlan').textContent='Guardar plan';$('cutSaveStatus').textContent='';}
+    root.DoliopCutInventory?.reset();
+    if($('cutSavePlan')){$('cutSavePlan').disabled=false;$('cutSavePlan').textContent='Vincular rollos';$('cutSaveStatus').textContent='';}
   };
   function markSaved(id) {
-    savedId=id;$('cutSavePlan').textContent='Plan guardado';$('cutSavePlan').disabled=true;
-    $('cutSaveStatus').textContent='Plan #'+id+' en SQLite · '+model.entries.length+' plantillas · inventario sin descontar.';
+    savedId=id;$('cutSavePlan').textContent='Rollos vinculados';$('cutSavePlan').disabled=true;
+    $('cutSaveStatus').textContent='Rollos vinculados al plan. Puedes revisar y confirmar el corte.';
+    root.DoliopCutInventory?.bind(id);
+    root.DoliopWorkspace?.result(id).catch(console.error);
   }
   function restore(p,id,options={linked:true}) {
     const groups=new Map(), parse=text=>{
@@ -75,11 +83,14 @@
       cuota_rescate:p.snapshot.rescueQuota||null,sincronizacion_mcm:p.snapshot.synchronization||null};
     const fabrics=Object.fromEntries((p.bindings||[]).map(b=>[b.fabric,b.material.name]));
     for(const [key,material] of Object.entries(p.materials||{}))fabrics[key]=material.name;
-    const context={product:p.snapshot.product,size:p.snapshot.size,engine:p.engine,warnings:p.snapshot.warnings||[],fabrics,
-      persistence:{uid:p.uid,iterations:p.iterations,spacing_mm:p.spacing_mm,rounded:p.rounded,r15:p.r15,requests:p.requests,canvases:p.canvases,materials:p.materials}};
-    root.DoliopNestingView.render(result,context);if(options.linked)markSaved(id);
+    const context={product:p.snapshot.product,size:p.snapshot.size,engine:p.engine,engine_info:p.engine_info,warnings:p.snapshot.warnings||[],fabrics,
+      persistence:{uid:p.uid,iterations:p.iterations,spacing_mm:p.spacing_mm,rounded:p.rounded,r15:p.r15,config:p.config,requests:p.requests,canvases:p.canvases,materials:p.materials,templates:p.templates}};
+    root.DoliopNestingView.render(result,context);snapshot=p.snapshot;if(options.linked)markSaved(id);
     root._resultadoNestingActual=result;root._contextoResultadoActual=context;
-    $('cutRunStatus').textContent='Plan #'+id+' recuperado de SQLite';$('cutHistoryDialog').close();
+    $('cutRunStatus').textContent='Resultado disponible';
+    $('cutHistoryStatus').textContent='Guardado en Historial · ejecución #'+id;
+    $('cutHistoryLink').href='doliop-reportes.html?id='+id;$('cutHistoryDialog').close();
+    root.DoliopWorkspace?.result(id).catch(console.error);
   }
   api.restore=restore;
   async function history() {
@@ -87,7 +98,7 @@
     try {
       const rows=await root.DoliOpDBService.NestingResultService.getPlanesGuardados();
       $('cutHistoryList').replaceChildren();
-      if(!rows.length)$('cutHistoryList').textContent='Todavía no has guardado planes en SQLite.';
+      if(!rows.length)$('cutHistoryList').textContent='Todavía no has guardado planes de corte.';
       rows.forEach(row=>{
         const button=node('button','#'+row.idEjecucion+' · '+(row.producto||'Plan de corte')+' · '+row.prendas+' prendas · '+row.fecha_hora);
         button.type='button';button.className='cut-history-item';
@@ -118,6 +129,9 @@
           const option=node('option',(r.lot||'Rollo '+(r.sql_id||r.key))+' · '+fmt(r.width_cm)+' cm · '+fmt(r.remaining_m)+' m'+(valid?'':' · insuficiente'));
           option.value=i;option.disabled=!valid;select.append(option);
         });
+        const selectedRoll=model.context.persistence.canvases[n.fabric].rollId;
+        const preferred=options.findIndex(o=>String(o.roll.sql_id)===String(selectedRoll));
+        if(preferred>=0&&!select.options[preferred+1].disabled)select.value=String(preferred);
         section.append(label,node('p','Necesitas '+fmt(n.meters)+' m, incluidos márgenes y repeticiones. Ancho mínimo: '+fmt(n.width_cm)+' cm.'),select);
         if(!options.length)section.append(node('p','No hay rollos de esta tela. Regístralo en Rollos y vuelve a abrir esta ventana.'));
         $('cutSaveOptions').append(section);return {fabric:n.fabric,options,select};

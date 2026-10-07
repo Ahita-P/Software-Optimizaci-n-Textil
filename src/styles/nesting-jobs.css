@@ -1,11 +1,26 @@
 .job-bell { position:relative; }
 .job-bell .notif-badge-dot { display:none; }
+.job-bell[data-stock-unread="true"] .notif-badge-dot { display:block;background:#dc9869; }
 .job-bell-ring { display:none;position:absolute;inset:3px;border:2px solid currentColor;border-right-color:transparent;border-bottom-color:transparent;border-radius:50%;pointer-events:none; }
 .job-bell[data-job-state="running"] .job-bell-ring { display:block;animation:job-ring 1.2s linear infinite; }
 .job-bell:is([data-job-state="done"],[data-job-state="error"],[data-job-state="cancelled"],[data-job-state="save_error"]) .notif-badge-dot { display:block;background:#58c294; }
 .job-bell:is([data-job-state="error"],[data-job-state="save_error"]) .notif-badge-dot { background:#dc9869; }
 .job-dialog { position:fixed;inset:auto auto 28px 90px;width:min(360px,calc(100vw - 110px));margin:0;padding:22px;border:1px solid var(--studio-stroke);border-radius:12px;background:var(--bg-card);color:var(--text-main);font:12px/1.7 'Plus Jakarta Sans',sans-serif;box-shadow:0 16px 50px #0004;z-index:500; }
 .job-dialog[open] { display:block; }
+.job-dialog {max-height:calc(100vh - 90px);overflow-y:auto;}
+.job-inventory {margin-top:20px;padding-top:14px;border-top:1px solid var(--studio-stroke);}
+.job-inventory h3 {margin:0 0 10px;font-size:13px;}
+.job-stock-alert {padding:12px;margin-top:9px;background:var(--bg-input);border:1px solid var(--studio-stroke);border-radius:7px;}
+.job-stock-alert p {margin:3px 0;color:var(--text-muted);}
+.job-stock-alert .job-action {margin-top:7px;}
+.cut-consumption-scroll {overflow-x:auto;margin:20px 0;}
+.cut-consumption-table {border-collapse:collapse;width:100%;font-size:12px;}
+.cut-consumption-table :is(th,td) {padding:10px 8px;border-bottom:1px solid var(--studio-stroke);text-align:right;white-space:nowrap;}
+.cut-consumption-table :is(th,td):first-child {text-align:left;white-space:normal;}
+#cutCommitCut {background:var(--sidebar-accent);color:var(--studio-on-accent);border-color:var(--sidebar-accent);font-weight:700;}
+.stock-threshold-form label {display:flex;align-items:center;gap:8px;font-size:11px;}
+.stock-threshold-form input {width:75px;min-width:0;}
+.stock-threshold-form button {margin:8px 0 14px;padding:6px 12px;background:var(--bg-input);color:var(--text-main);border:1px solid var(--border-subtle);border-radius:6px;cursor:pointer;}
 .job-head { display:flex;align-items:center;justify-content:space-between;gap:14px; }
 .job-head h2 { font-size:16px;letter-spacing:-.4px;margin:0; }
 .job-close { border:0;background:transparent;color:var(--text-muted);font-size:22px;cursor:pointer; }

@@ -1,4 +1,5 @@
 import { catalogReady } from './sqlite-catalog-sync.js';
+import { InventoryService } from '../services/inventory.js';
 await catalogReady;
 const db = window.DoliOpRollosDB;
 const $ = id => document.getElementById(id);
@@ -11,9 +12,10 @@ const iconRoll = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" str
 let materials = [], rolls = [], activeTab = 'rolls', status = 'all';
 let editingRoll = null, editingMaterial = null, detailId = null, rollAfterMaterial = false;
 let toastTimer;
+let lowThreshold=await InventoryService.threshold();
 const statusOf = roll => Number(roll.longDisponible) <= 0 ? 'agotado' : roll.estado;
 const available = roll => statusOf(roll) === 'agotado' ? 0 : Math.max(0, Number(roll.longDisponible) || 0);
-const low = roll => available(roll) > 0 && available(roll) < 15;
+const low = roll => available(roll) > 0 && available(roll) <= lowThreshold;
 const materialOf = roll => materials.find(m => m.id === roll.material_id);
 const materialName = roll => materialOf(roll)?.nombre || 'Material sin referencia';
 const statusNames = { disponible: 'Disponible', en_uso: 'En uso', agotado: 'Agotado' };
@@ -158,9 +160,10 @@ let refreshRevision = 0;
 async function refresh() {
   const revision = ++refreshRevision;
   try {
-    const data = await Promise.all([db.getMaterials(), db.getRolls()]);
+    const data = await Promise.all([db.getMaterials(), db.getRolls(),InventoryService.threshold()]);
     if (revision !== refreshRevision) return;
-    [materials, rolls] = data;
+    [materials, rolls,lowThreshold] = data;
+    $('lowStockThreshold').value=lowThreshold;
     const selected = $('inventoryMaterial').value;
     $('inventoryMaterial').replaceChildren(new Option('Todos los materiales',''));
     materials.forEach(mat => $('inventoryMaterial').append(new Option(mat.nombre,mat.id)));
@@ -243,6 +246,7 @@ async function saveForm(event, kind) {
     }
     $(roll ? 'modalRollForm' : 'modalMaterialForm').close();
     await refresh();
+    window.dispatchEvent(new Event('doliop:inventory-changed'));
     notify(roll ? 'Rollo guardado en tu inventario.' : 'Material guardado en tu catálogo.');
     if (!roll && rollAfterMaterial) { rollAfterMaterial = false; await openRoll(); }
   } catch(error) { errorAt(errorId, error); }
@@ -257,12 +261,12 @@ for (const kind of ['Roll','Material']) {
 }
 $('deleteRoll').addEventListener('click', async () => {
   if (!editingRoll || !confirm('¿Eliminar este rollo del inventario? Esta acción no se puede deshacer.')) return;
-  try { await db.deleteRoll(editingRoll); $('modalRollForm').close(); await refresh(); notify('Rollo eliminado.'); }
+  try { await db.deleteRoll(editingRoll); $('modalRollForm').close(); await refresh();window.dispatchEvent(new Event('doliop:inventory-changed')); notify('Rollo eliminado.'); }
   catch(error) { errorAt('rollFormError',error); }
 });
 $('deleteMaterial').addEventListener('click', async () => {
   if (!editingMaterial || !confirm('¿Eliminar este material del catálogo? Esta acción no se puede deshacer.')) return;
-  try { await db.deleteMaterial(editingMaterial); $('modalMaterialForm').close(); await refresh(); notify('Material eliminado.'); }
+  try { await db.deleteMaterial(editingMaterial); $('modalMaterialForm').close(); await refresh();window.dispatchEvent(new Event('doliop:inventory-changed')); notify('Material eliminado.'); }
   catch(error) { errorAt('materialFormError',error); }
 });
 $('closeRollDetail').addEventListener('click', () => $('rollDetailDialog').close());
@@ -312,9 +316,13 @@ $('exportInventory').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(row=>row.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a'); link.href = url; link.download = 'doliop-inventario-rollos.csv'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
-window.addEventListener('storage',event => { if ([db.STORAGE_KEY_ROLLS,db.STORAGE_KEY_MATERIALS,null].includes(event.key)) refresh(); });
+window.addEventListener('doliop:inventory-changed',refresh);
+$('stockThresholdForm').onsubmit=async event=>{
+  event.preventDefault();try{await InventoryService.setThreshold($('lowStockThreshold').valueAsNumber);notify('Umbral de aviso guardado.');}
+  catch(error){notify(String(error.message||error));}
+};
 window.addEventListener('pageshow', refresh);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('dialog[open]')) refresh(); });
 const query = new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('search');
 if (query) $('rollsSearchInput').value = query;
-refresh();
+refresh().then(()=>{const params=new URLSearchParams(location.search),rollId=params.get('rollo');if(rollId&&rolls.some(r=>String(r.id)===rollId))openDetail(rollId);else if(params.get('crear')==='material')openMaterial();});

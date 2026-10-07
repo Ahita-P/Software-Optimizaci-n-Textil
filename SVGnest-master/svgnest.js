@@ -35,7 +35,9 @@
 			populationSize: 10,
 			mutationRate: 10,
 			useHoles: false,
-			exploreConcave: false
+			exploreConcave: false,
+			placementOrientation: 'auto',
+			placementObjective: 'legacy'
 		};
 		
 		this.working = false;
@@ -43,6 +45,7 @@
 		var GA = null;
 		var best = null;
 		var workerTimer = null;
+		var activeParallels = new Set();
 		var progress = 0;
 		
 		this.parsesvg = function(svgstring){
@@ -117,6 +120,8 @@
 			if('exploreConcave' in c){
 				config.exploreConcave = !!c.exploreConcave;
 			}
+			config.placementOrientation = NestingOrientation.normalize(c.placementOrientation);
+			config.placementObjective = c.placementObjective || 'legacy';
 			
 			SvgParser.config({ tolerance: config.curveTolerance});
 			
@@ -295,10 +300,15 @@
 			
 			var placelist = individual.placement;
 			var rotations = individual.rotation;
+			if(placelist.some(function(p){return !!p.fixed_position;})){
+				var ordered=placelist.map(function(p,i){return {part:p,angle:rotations[i]};}).sort(function(a,b){return Number(!!b.part.fixed_position)-Number(!!a.part.fixed_position);});
+				placelist=ordered.map(function(p){return p.part;});rotations=ordered.map(function(p){return p.angle;});
+			}
 			
 			var ids = [];
 			for(i=0; i<placelist.length; i++){
 				ids.push(placelist[i].id);
+				if(placelist[i].fixed_position)rotations[i]=placelist[i].fixed_position.rotation;
 				placelist[i].rotation = rotations[i];
 			}
 			
@@ -351,6 +361,7 @@
 			});
 			
 			p.require('/SVGnest-master/util/matrix.js');
+			activeParallels.add(p);
 			p.require('/SVGnest-master/util/geometryutil.js');
 			p.require('/SVGnest-master/util/placementworker.js');
 			p.require('/SVGnest-master/util/clipper.js');
@@ -543,6 +554,7 @@
 				
 				return {key: pair.key, value: nfp};
 			}).then(function(generatedNfp){
+				activeParallels.delete(p);
                 if ((self._generation || 0) !== generation) return;
 				if(geometryMemo) geometryMemo.noteStage('nfp', performance.now()-nfpStarted);
 				if(generatedNfp){
@@ -569,12 +581,15 @@
 				});
 				
 				p2.require('/SVGnest-master/util/json.js');
+				activeParallels.add(p2);
 				p2.require('/SVGnest-master/util/clipper.js');
 				p2.require('/SVGnest-master/util/matrix.js');
 				p2.require('/SVGnest-master/util/geometryutil.js');
+				p2.require('/src/motor/orientacion.js');
 				p2.require('/SVGnest-master/util/placementworker.js');
 				
 				p2.map(worker.placePaths).then(function(placements){
+					activeParallels.delete(p2);
                     if ((self._generation || 0) !== generation) return;
 					if(geometryMemo) geometryMemo.noteStage('placement', performance.now()-placementStarted);
 					if(!placements || placements.length == 0){
@@ -613,10 +628,12 @@
 					}
 					self.working = false;
 				}, function (err) {
+					activeParallels.delete(p2);
 					if ((self._generation || 0) !== generation) return;
                     self.working = false; displayCallback(null,0,0,0,err);
 				});
 			}, function (err) {
+				activeParallels.delete(p);
 				if ((self._generation || 0) !== generation) return;
                 self.working = false; displayCallback(null,0,0,0,err);
 			});
@@ -638,6 +655,8 @@
 				if(poly && poly.length > 2 && Math.abs(GeometryUtil.polygonArea(poly)) > config.curveTolerance*config.curveTolerance){
 					poly.source = i;
                     poly.instance_id = paths[i].getAttribute && paths[i].getAttribute('data-instance-id');
+                    var fixed = paths[i].getAttribute && paths[i].getAttribute('data-fixed-position');
+                    if(fixed){poly.fixed_position=JSON.parse(fixed);poly.fixed_position.x-=config.spacing/2;poly.fixed_position.y-=config.spacing/2;}
 					var rotStr = null;
 					if (paths[i].getAttribute) rotStr = paths[i].getAttribute('data-rotations');
 					if (!rotStr && paths[i].querySelector) {
@@ -855,9 +874,12 @@
 		
 		this.stop = function(){
             this._generation = (this._generation || 0) + 1;
+			activeParallels.forEach(function (parallel) { parallel.cancel(); });
+			activeParallels.clear();
 			this.working = false;
 			if(workerTimer){
 				clearInterval(workerTimer);
+				workerTimer = null;
 			}
 		};
 	}
@@ -883,6 +905,7 @@
 	
 	// returns a random angle of insertion
 	GeneticAlgorithm.prototype.randomAngle = function(part){
+		if(part && part.fixed_position)return part.fixed_position.rotation;
 		
 		var angleList = [];
 		if (part && part.allowed_rotations && part.allowed_rotations.length > 0) {
@@ -930,6 +953,7 @@
 					var temp = clone.placement[i];
 					clone.placement[i] = clone.placement[j];
 					clone.placement[j] = temp;
+					var angle=clone.rotation[i];clone.rotation[i]=clone.rotation[j];clone.rotation[j]=angle;
 				}
 			}
 			

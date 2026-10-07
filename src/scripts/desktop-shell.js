@@ -1,6 +1,8 @@
 import { catalogReady } from './sqlite-catalog-sync.js';
 import { ProductoService } from '../services/db.js';
 import './nesting-job-ui.js';
+import './nesting-workspace.js';
+import './nesting-cut-confirmation.js';
 import '../styles/nesting-jobs.css';
 
 const header = document.querySelector('.desktop-topbar');
@@ -11,14 +13,11 @@ const routeName = url => url.pathname.split('/').pop();
 let leaving = false;
 
 function reveal() {
-  viewport?.classList.remove('shell-awaiting');
-  if (viewport && !reducedMotion.matches) viewport.animate([
-    { opacity: 0, transform: 'translateY(8px)' },
-    { opacity: 1, transform: 'translateY(0)' },
-  ], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' });
+  viewport?.removeAttribute('aria-busy');
 }
-viewport?.classList.add('desktop-workspace', 'shell-awaiting');
-catalogReady.then(reveal, reveal);
+viewport?.classList.add('desktop-workspace');
+viewport?.setAttribute('aria-busy', 'true');
+Promise.all([catalogReady,window.DoliopWorkspace?.ready]).then(reveal,reveal);
 window.addEventListener('pageshow', event => { if (event.persisted) { leaving = false; reveal(); } });
 
 async function navigate(target) {
@@ -27,13 +26,9 @@ async function navigate(target) {
   if (destination.origin !== location.origin || !routes.has(routeName(destination))) return;
   if (destination.href === location.href) return;
   leaving = true;
-  if (viewport && !reducedMotion.matches) {
-    const animation = viewport.animate([
-      { opacity: 1, transform: 'translateY(0)' },
-      { opacity: 0, transform: 'translateY(-8px)' },
-    ], { duration: 160, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-    await animation.finished.catch(() => {});
-  }
+  try { await window.DoliopWorkspace?.flush(); }
+  catch(error) { leaving=false;console.error('No se guardó la preparación:',error);return; }
+  await window.DoliopJobs?.dispose();
   location.assign(destination.href);
 }
 window.DoliopDesktop = Object.freeze({ navigate });
@@ -49,7 +44,7 @@ document.addEventListener('click', event => {
   if (command) {
     event.preventDefault(); event.stopImmediatePropagation();
     const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
-    if (invoke) invoke(command).catch(error => console.error('Control de ventana:', error));
+    if (invoke) (async()=>{if(command==='app_close')await window.DoliopWorkspace?.flush();await invoke(command);})().catch(error => console.error('Control de ventana:', error));
     return;
   }
   // In Historial this control exports the selected report; its module owns that action.
@@ -57,8 +52,8 @@ document.addEventListener('click', event => {
   let target = control.getAttribute('href');
   if (control.id === 'btnNuevoProcesoTop' || control.id === 'btnSidebarNestingLauncher') {
     event.preventDefault(); event.stopImmediatePropagation();
-    if (header.dataset.shellModule === 'nesting') window.irAFase?.(1);
-    else navigate('doliop-nesting.html');
+    if (header.dataset.shellModule === 'nesting') {if(control.id==='btnNuevoProcesoTop')window.DoliopWorkspace?.newDraft().catch(console.error);}
+    else navigate(control.id==='btnNuevoProcesoTop'?'doliop-nesting.html?nuevo=1':'doliop-nesting.html');
     return;
   }
   if (control.id === 'sidebarBtnPdf') target = 'doliop-reportes.html';

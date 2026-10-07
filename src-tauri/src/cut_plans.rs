@@ -8,6 +8,8 @@ const MAX_SAFE_COUNT: i64 = 9_007_199_254_740_991;
 pub struct Plan {
     pub uid: String,
     pub engine: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine_info: Option<serde_json::Value>,
     pub iterations: i64,
     pub spacing_mm: f64,
     pub rounded: bool,
@@ -59,6 +61,8 @@ pub struct Mold {
     pub key: String,
     pub name: String,
     pub fabric: String,
+    #[serde(default,skip_serializing_if="Vec::is_empty")]
+    pub fabrics: Vec<String>,
     pub quantity: i64,
     pub width_cm: f64,
     pub height_cm: f64,
@@ -235,10 +239,15 @@ impl Plan {
                         && positive(m.height_cm),
                     "Hay moldes sin geometría o cantidades válidas.",
                 )?;
+                if r.priority==2&&!m.fabrics.is_empty(){
+                    let materials:HashSet<_>=self.bindings.iter().filter(|b|m.fabrics.contains(&b.fabric))
+                        .map(|b|(b.material.sql_id,b.material.key.as_str())).collect();
+                    require(materials.len()<=1,"El rescate no puede intercambiar materiales diferentes.")?;
+                }
             }
         }
-        let rescued=crate::production_counts::validate_rescue(
-            self.requests.iter().filter(|r|r.priority==2).flat_map(|r|r.molds.iter().map(|m|m.fabric.as_str())),
+        let rescued=crate::production_counts::validate_rescue_destinations(
+            self.requests.iter().filter(|r|r.priority==2).flat_map(|r|r.molds.iter().map(|m|if m.fabrics.is_empty(){vec![m.fabric.as_str()]}else{m.fabrics.iter().map(String::as_str).collect()})),
             self.templates.iter().map(|t|(t.fabric.as_str(),t.rescue,t.repetitions)),
             self.requests.iter().find(|r|r.priority==2&&r.quantity>0).map(|r|r.quantity),self.snapshot["rescueUnits"].as_i64(),
         )?;
@@ -360,7 +369,7 @@ async fn save_inner(tx: &mut Transaction<'_, Sqlite>, p: &Plan) -> Result<SavedP
             .execute(&mut **tx).await.map_err(sql_error)?;
         for (mid, priority, m) in &molds {
             let units = if *priority == 1 { t.units } else { t.rescue };
-            if m.fabric == t.fabric && units > 0 {
+            if (m.fabric == t.fabric || (*priority==2&&m.fabrics.contains(&t.fabric))) && units > 0 {
                 sqlx::query(
                     "INSERT INTO DetalleCorte(idLienzo,idMolde,etapa,cantidad) VALUES(?,?,?,?)",
                 )
@@ -452,6 +461,24 @@ mod tests {
                 {"fabric":"principal","kind":"residual","width_mm":1540,"height_mm":2440,"gross_width_cm":160,"gross_cut_cm":106,"cut_mm":1000,"repetitions":1,"units":1,"rescue":0,"area_m2":0.04,"efficiency":2.5974,
                 "svg":"<svg width=\"1540mm\" height=\"2440mm\" viewBox=\"0 0 1540 2440\"><path d=\"M0 0H100V200H0Z\"/></svg>"}],"snapshot":{"version":1}
         })).unwrap()
+    }
+    #[test]
+    fn preserves_backend_metadata_in_sqlite_and_keeps_legacy_plans_compatible() {
+        tauri::async_runtime::block_on(async {
+            let db = database().await;
+            let mut p = plan();
+            assert!(p.engine_info.is_none());
+            assert!(serde_json::to_value(&p).unwrap().get("engine_info").is_none());
+            p.engine = "deepnest".into();
+            p.engine_info = Some(serde_json::json!({"adapter":"deepnest","backend":"svgnest-js","native":false,"use_holes":true,"display_name":"SVGnest · con huecos"}));
+            let saved = persist(&db, &p).await.unwrap();
+            let json: String = sqlx::query_scalar("SELECT plan_json FROM Ejecucion WHERE idEjecucion=?")
+                .bind(saved.id).fetch_one(&db).await.unwrap();
+            let restored: Plan = serde_json::from_str(&json).unwrap();
+            assert_eq!(restored.engine_info, p.engine_info);
+            assert_eq!(restored.engine, "deepnest");
+            assert_eq!(persist(&db, &restored).await.unwrap().id, saved.id);
+        });
     }
     #[test]
     fn saves_two_templates_with_repetitions_and_preserves_stock() {

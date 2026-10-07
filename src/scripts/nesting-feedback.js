@@ -10,6 +10,15 @@
     return null;
   }
   var state='idle', timer=null, started=0;
+  var descriptions={
+    'Preparando moldes y telas':'Revisamos los contornos y las medidas de tu pedido.',
+    'Uniendo los bordes de corte compartido':'Buscamos costuras rectas que puedan compartir un recorrido de corte.',
+    'Acomodando prendas completas':'Comparamos posiciones y giros para confirmar cuántas prendas caben por capa.',
+    'Separando la franja que vuelve al rollo':'Calculamos el largo de corte y la tela que puede permanecer en el rollo.',
+    'Buscando espacio para prendas de rescate':'Probamos conjuntos completos de prioridad 2 en los espacios disponibles.',
+    'Comprobando medidas y cantidades':'Verificamos contornos, límites y que estén presentes todos los moldes del pedido.',
+    'Guardando tu resultado en el historial':'Conservamos tus planos, cantidades y reglas en SQLite.'
+  };
   function $(id) { return root.document && root.document.getElementById(id); }
   function render(next, title, description) {
     state=next;
@@ -32,6 +41,8 @@
     if($('dockProcessElapsed')) $('dockProcessElapsed').textContent='Tiempo transcurrido · '+label;
   }
   var api={
+    reset:function(){clearInterval(timer);timer=null;render('idle','Prepara tu corte','Elige una prenda, su cantidad y las reglas de acomodo.');
+      if($('dockProcessElapsed'))$('dockProcessElapsed').textContent='';},
     messageForLog:messageForLog,
     start:function() {
       clearInterval(timer);started=performance.now();
@@ -40,9 +51,9 @@
     },
     ingest:function(message) {
       if(state!=='running')return;
-      var title=messageForLog(String(message));
+      var title=descriptions[message]?message:messageForLog(String(message));
       if(title && $('dockProcessTitle') && $('dockProcessTitle').textContent!==title) $('dockProcessTitle').textContent=title;
-      var description='Respetamos las medidas, el hilo y las reglas que elegiste.';
+      var description=descriptions[title]||'Respetamos las medidas, el hilo y las reglas que elegiste.';
       if($('dockProcessMessage') && $('dockProcessMessage').textContent!==description) $('dockProcessMessage').textContent=description;
     },
     saving:function() { if(state==='running' && $('dockProcessTitle')) $('dockProcessTitle').textContent='Guardando tu resultado en el historial'; },
@@ -55,9 +66,9 @@
   if(typeof module!=='undefined' && module.exports)module.exports={messageForLog:messageForLog};
   if(!root.document)return;
   root.document.addEventListener('DOMContentLoaded',function() {
-    var button=$('openProcessLog'),dialog=$('processLogDialog');
-    if(button && dialog) {
-      button.onclick=function(){dialog.showModal();};
+    var dialog=$('processLogDialog');
+    if(dialog) {
+      ['openProcessLog','cutProcessLog'].forEach(function(id){var button=$(id);if(button)button.onclick=function(){dialog.showModal();};});
       $('closeProcessLog').onclick=function(){dialog.close();};
     }
   });

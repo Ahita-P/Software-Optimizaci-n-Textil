@@ -256,7 +256,7 @@ NestingTextil.calcularPlantillasAncla = function(params) {
 
           var claveResidual = cache ? cache.generarClaveProducto(productoId, sobrantePrendas, fabricId + (r15Activo ? '_r15' : '')) : null;
 
-          motor.nestear(piezasResidualFinal, canvas, { claveCache: claveResidual, iteracionesMax: iteracionesMotor })
+          motor.nestear(piezasResidualFinal, canvas, { claveCache: claveResidual, iteracionesMax: iteracionesMotor, orientacion_acomodo:config.orientacion_acomodo })
             .then(function(resResidual) {
               if (!resResidual.fitsCompletely) {
                 // The confirmed standard already proves that any complete subset fits.
@@ -307,7 +307,7 @@ NestingTextil.calcularPlantillasAncla = function(params) {
           var piezasEstandarFinal = r15Estandar.piezasParaMotor;
 
           var claveEstandar = cache ? cache.generarClaveProducto(productoId, capacidadC, fabricId + (r15Activo ? '_r15' : '')) : null;
-          motor.nestear(piezasEstandarFinal, canvas, { claveCache: claveEstandar, iteracionesMax: iteracionesMotor })
+          motor.nestear(piezasEstandarFinal, canvas, { claveCache: claveEstandar, iteracionesMax: iteracionesMotor, orientacion_acomodo:config.orientacion_acomodo })
             .then(function(resEstandar) {
               // R15: Desempaquetar y anexar métricas
               resEstandar = aplicarDesempaquetadoR15(resEstandar, r15Estandar.superMoldesMap);
@@ -342,7 +342,7 @@ NestingTextil.calcularPlantillasAncla = function(params) {
 
       var claveDirecta = cache ? cache.generarClaveProducto(productoId, cantidadTotal, fabricId + (r15Activo ? '_r15' : '')) : null;
 
-      motor.nestear(piezasDirectasFinal, canvas, { claveCache: claveDirecta, iteracionesMax: iteracionesMotor })
+      motor.nestear(piezasDirectasFinal, canvas, { claveCache: claveDirecta, iteracionesMax: iteracionesMotor, orientacion_acomodo:config.orientacion_acomodo })
         .then(function(resDirecto) {
           if (resDirecto.fitsCompletely) {
             // R15: Desempaquetar Super-Moldes y calcular métricas

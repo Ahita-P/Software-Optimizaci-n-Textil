@@ -331,12 +331,15 @@ function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
         if (defRelleno.moldes) {
           for (var mr = 0; mr < defRelleno.moldes.length; mr++) {
             var dmr = defRelleno.moldes[mr];
-            if ((dmr.fabric_id || 'principal') === grupo.fabric_id) {
-              moldesRellenoCompletos.push(dmr);
+            if (NestingTextil.destinosMolde(dmr).includes(grupo.fabric_id)) {
+              var effective=dmr.rotaciones_por_lienzo?.[grupo.fabric_id]||dmr.rotaciones_permitidas;
+              moldesRellenoCompletos.push(Object.assign({},dmr,{rotaciones_permitidas:effective}));
             }
           }
         }
 
+        var blocked=moldesRellenoCompletos.some(function(m){return !m.rotaciones_permitidas.length;});
+        if(blocked){log('Rescate omitido en '+grupo.fabric_id+': los giros de sus moldes no respetan el hilo de este lienzo.');finalizarGrupo(resultadoAncla,null);return;}
         NestingTextil.ejecutarEtapaRelleno({
           plantillas: resultadoAncla.plantillas,
           productoAnclaId: productoAncla,

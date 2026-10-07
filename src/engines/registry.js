@@ -14,7 +14,7 @@
    * Registra un nuevo adaptador de motor.
    * @param {string} engineId - Identificador único (ej: 'svgnest', 'deepnest')
    * @param {Object} adapter - Objeto que implementa { nestOnce: function(pieces, canvas, options) }
-   *   Opcionalmente puede incluir: metadata: { relative_speed, supports_holes, supports_concave, ideal_for, warnings }
+   *   Puede incluir metadata con backend, capacidades y configuración predeterminada.
    */
   function registerEngine(engineId, adapter) {
     if (!engineId || typeof engineId !== 'string') {
@@ -80,13 +80,26 @@
     return result;
   }
 
+  function describeExecution(engineId, options) {
+    var engine = getEngine(engineId), meta = engine.metadata || {};
+    var holes = options?.useHoles ?? meta.default_use_holes;
+    return {
+      adapter: engine.engineId || engineId,
+      backend: meta.backend || null,
+      native: meta.native ?? null,
+      use_holes: holes ?? null,
+      display_name: meta.backend === 'svgnest-js' ? (holes ? 'SVGnest · con huecos' : 'SVGnest · estándar') : (engine.name || engineId)
+    };
+  }
+
   var EngineRegistry = {
     ENGINES: ENGINES,
     registerEngine: registerEngine,
     getEngine: getEngine,
     getAvailableEngines: getAvailableEngines,
     getEngineMetadata: getEngineMetadata,
-    getAllEnginesMetadata: getAllEnginesMetadata
+    getAllEnginesMetadata: getAllEnginesMetadata,
+    describeExecution: describeExecution
   };
 
   // Soporte para CommonJS (Node.js) y Navegador (window.NestingTextil)

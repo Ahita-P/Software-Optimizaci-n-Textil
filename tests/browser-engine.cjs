@@ -14,6 +14,7 @@ const output=path.resolve(process.env.DOLIOP_QA_OUTPUT||'output/verification/v'+
   const status=await page.locator('#status').textContent();
   fs.mkdirSync(output,{recursive:true});
   fs.writeFileSync(path.join(output,'browser-engine-performance.txt'),status+'\n'+JSON.stringify(errors));
+  fs.writeFileSync(path.join(output,'orientation-geometry.json'),JSON.stringify(await page.evaluate(()=>window.orientationTestResults||[]),null,2));
   console.log(status);console.log({errors});
   if(!status.includes('COMPLETADO:')||status.includes('FAIL')||errors.length)process.exitCode=1;
  }finally{await browser.close();}

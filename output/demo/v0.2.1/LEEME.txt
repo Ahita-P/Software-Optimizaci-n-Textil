@@ -1,5 +1,0 @@
-DoliOp Studio Demo v0.2.1
-
-Instalación: ejecuta DoliOp-Studio-Demo-v0.2.1-setup.exe.
-Prueba sin instalar: abre portable\DoliOp Studio.exe y conserva la carpeta _up_ a su lado.
-Los datos de productos, moldes, rollos e historial se guardan en SQLite dentro del perfil de la aplicación.

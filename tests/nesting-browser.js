@@ -69,7 +69,7 @@ document.getElementById('run').onclick=async function(){
     var r15=await run(input(2,false,false,true));check(r15.completitud_productos[0].completable===2,'R15 conserva las dos piezas originales a escala');
     var curved=molde('curva','principal',400,675);curved.svgPath='m0 0c0 -100 400 -100 400 0v600h-400z';
     DoliopPreflight.product({moldes:[curved]});check(true,'Preflight interpreta Bézier relativa con altura exacta de 675 mm');
-    var ci=input(1);ci.definicionesProductos.test.moldes=[curved];var cr=await run(ci,'deepnest');check(cr.completitud_productos[0].completable===1,'Adaptador Deepnest ejecuta curva real sin alterar dimensiones');
+    var ci=input(1);ci.definicionesProductos.test.moldes=[curved];var cr=await run(ci,'deepnest');check(cr.completitud_productos[0].completable===1,'El perfil SVGnest con ID histórico deepnest ejecuta curvas sin alterar dimensiones');
     var rescue=input(1);rescue.definicionesProductos.fill={prioridad:2,moldes:[molde('rescate','principal',120,120)]};rescue.productoRelleno={producto:'fill'};rescue.config.buscarMaximoRelleno=false;rescue.config.cantidadFijaRelleno=1;var rr=await run(rescue);check(rr.gruposPorTela[0].plantillas[0].resultado_relleno.unidades_colocadas_por_lienzo===1,'Rescate fijo conserva el ancla y añade una prenda');
     function primaryGroups(result){return Array.from(result.svg_element.children).filter(g=>g.localName==='g').map(g=>g.outerHTML).sort();}
     function fixedPrimary(t){var combined=t.resultado_relleno?.resultado_combinado;if(!combined)return true;var expected=primaryGroups(t.resultado);return expected.every(g=>primaryGroups(combined).includes(g));}
@@ -128,6 +128,24 @@ document.getElementById('run').onclick=async function(){
     var ring=input(1);ring.definicionesProductos.test.moldes=[molde('aro','principal',500,500)];ring.definicionesProductos.test.moldes[0].svgPath='M0 0H500V500H0Z M100 100H400V400H100Z';var ringResult=await run(ring);check(ringResult.completitud_productos[0].completable===1 && Math.abs(ringResult.gruposPorTela[0].plantillas[0].resultado.area_piezas_mm2-160000)<1,'Molde con abertura conserva contorno, hueco y conteo');
     var rotated=await nt.crearMotorNesting({engine:'svgnest',iteracionesMax:1}).nestear([{molde_id:'giro',cantidad_total:1,svgPath:'M0 0H600V400H0Z',rotaciones_permitidas:[90]}],{ancho:500,alto:700});nt.validarPlano(rotated,{ancho:500,alto:700});check(Math.abs(rotated.placements[0].rotation_deg-90)<.01,'Respeta el giro de 90° y mantiene el molde de 600 × 400 mm');
     var inside=await nt.crearMotorNesting({engine:'deepnest',iteracionesMax:2,configSvgNest:{spacing:2,useHoles:true}}).nestear([{molde_id:'marco',cantidad_total:1,svgPath:'M0 0H500V500H0Z M100 100H400V400H100Z',rotaciones_permitidas:[0]},{molde_id:'interior',cantidad_total:1,svgPath:'M0 0H100V100H0Z',rotaciones_permitidas:[0]}],{ancho:504.2,alto:504.2});nt.validarPlano(inside,{ancho:504.2,alto:504.2});check(inside.fitsCompletely && Math.abs(inside.area_piezas_mm2-170000)<1,'El motor aprovecha una abertura real sin solapar tela');
+    check(inside.svg_resultados.length===1&&inside.largo_ocupado_mm>0&&inside.svg_resultados[0].getAttribute('width')==='504.2mm','El perfil con huecos conserva todos los SVG y el largo físico calculado');
+    for(var mode of ['svgnest','deepnest']) {
+      var memoMotor=nt.crearMotorNesting({engine:mode,iteracionesMax:1,configSvgNest:{useHoles:mode==='deepnest',populationSize:6}});
+      var reusable={molde_id:'memo_'+mode,cantidad_total:2,svgPath:'M0 0H120V90H0Z',rotaciones_permitidas:[0]};
+      var memoCanvas={ancho:500,alto:500};
+      var firstMemo=await memoMotor.nestear([reusable],memoCanvas),beforeMemo=memoMotor.estadisticas().geometria;
+      var moreCopies=[{...reusable,cantidad_total:3}];
+      var secondMemo=await memoMotor.nestear(moreCopies,memoCanvas),afterMemo=memoMotor.estadisticas().geometria;
+      nt.validarPlano(firstMemo,memoCanvas);nt.validarPlano(secondMemo,memoCanvas);
+      check(firstMemo.piezas_colocadas===2&&secondMemo.piezas_colocadas===3&&secondMemo.area_piezas_mm2===32400,'Ambos pedidos conservan cantidades y contornos reales en '+mode);
+      check(beforeMemo.computed>0&&afterMemo.computed===beforeMemo.computed&&afterMemo.hits>beforeMemo.hits,'Cambiar la cantidad reutiliza NFP sin recalcular geometría en '+mode);
+      secondMemo.svg_element.setAttribute('data-mutated','true');
+      var cachedMemo=await memoMotor.nestear(moreCopies,memoCanvas);
+      check(!cachedMemo.svg_element.hasAttribute('data-mutated')&&cachedMemo.svg_resultados.length===1,'La copia del resultado en caché no hereda cambios del visor en '+mode);
+      out.textContent+='\nMEMO '+mode+' '+JSON.stringify({before:beforeMemo,after:afterMemo});
+    }
+    var rotatedHoles=await nt.crearMotorNesting({engine:'deepnest',iteracionesMax:1,configSvgNest:{useHoles:true}}).nestear([{molde_id:'giro_huecos',cantidad_total:1,svgPath:'M0 0H600V400H0Z',rotaciones_permitidas:[90]}],{ancho:500,alto:700});
+    nt.validarPlano(rotatedHoles,{ancho:500,alto:700});check(Math.abs(rotatedHoles.placements[0].rotation_deg-90)<.01,'El perfil con huecos conserva el giro individual y las dimensiones físicas');
     var controller=new AbortController();var pending=nt.crearMotorNesting({engine:'svgnest',signal:controller.signal}).nestear([{molde_id:'abort',cantidad_total:10,svgPath:'M0 0H40V60H0Z'}],{ancho:100,alto:100});controller.abort();try{await pending;throw Error('No se canceló');}catch(e){check(e.name==='AbortError','Cancelación rechaza el cálculo y permite volver a ejecutar');}
     var restart=await run(input(1));check(restart.completitud_productos[0].completable===1,'Nueva ejecución después de cancelar');
     var finalStripInput=input(1);finalStripInput.config.franja_devolucion_min_pct=50;
@@ -142,6 +160,7 @@ document.getElementById('run').onclick=async function(){
     var rebased={canvas:{ancho:100,alto:100},plantillas:[{resultado:baseP1,resultado_relleno:{resultado_combinado:optimizedP1}}]};
     nt.actualizarSalidaGrupo(rebased,{franja_devolucion_min_pct:0});
     check(rebased.plantillas[0].resultado.svg_element.querySelector('g').getAttribute('transform')==='translate(0 0)'&&rebased.plantillas[0].resultado.area_piezas_mm2===400,'P1 recibe el acomodo más compacto del plan conjunto, sin sumar el área de P2');
+    await window.checkNestingOrientation(check,nt);
     DoliopNestingView.render(hr,{product:'Pedido de 100 prendas',size:'Medidas reales',engine:'svgnest',fabrics:{principal:'Algodón · principal',secundaria:'Forro · secundaria'}});
     var model=DoliopNestingResults.build(four);var exported=DoliopNestingResults.snapshot(model);check(exported.templates.length===4,'Plan descargable incluye las cuatro plantillas');
     document.getElementById('cutTemplateList').lastElementChild.click();check(document.getElementById('cutTemplateTitle').textContent==='Corte residual','Seleccionar residual actualiza el visor');

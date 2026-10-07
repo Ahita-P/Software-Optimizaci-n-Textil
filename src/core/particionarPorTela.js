@@ -57,7 +57,8 @@ NestingTextil.particionarPorTela = function(moldesExpandidos, telas) {
       fabric_id: fid,
       canvas: {
         ancho: telas[fid].ancho,
-        alto: telas[fid].alto
+        alto: telas[fid].alto,
+        tipo: telas[fid].tipo || 'rollo'
       },
       moldes: grupos[fid]
     });

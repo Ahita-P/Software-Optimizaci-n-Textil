@@ -11,7 +11,7 @@ function runtime() {
   const sandbox={console:{log(){}},setTimeout,clearTimeout};sandbox.window=sandbox;sandbox.globalThis=sandbox;
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync('src/motor/cacheLayouts.js','utf8'),sandbox);
-  ['expandirProducto','particionarPorTela','calculador/evaluadorFranja','calculadorMateriales','constructorReporte','ancla/geometriaMatematica','ancla/buscadorCapacidad','ancla/busquedaConfirmada','ancla/subconjuntoValido','ancla/cuotaRescate','ancla/salidaGrupo','ancla/sincronizacionCapacidades','ancla/orquestadorRelleno','orquestadorAncla','orquestador'].forEach(file=>vm.runInContext(fs.readFileSync('src/core/'+file+'.js','utf8'),sandbox));
+  ['expandirProducto','particionarPorTela','calculador/evaluadorFranja','calculadorMateriales','constructorReporte','ancla/geometriaMatematica','ancla/buscadorCapacidad','ancla/busquedaConfirmada','ancla/subconjuntoValido','ancla/destinosRescate','ancla/cuotaRescate','ancla/salidaGrupo','ancla/sincronizacionCapacidades','ancla/orquestadorRelleno','orquestadorAncla','orquestador'].forEach(file=>vm.runInContext(fs.readFileSync('src/core/'+file+'.js','utf8'),sandbox));
   const nt=sandbox.NestingTextil;
   // Geometry is verified separately by the real browser engine suite; these fixtures exercise counts.
   nt.construirSvgEscenario=t=>t.resultado.svg_element.cloneNode(true);
@@ -75,6 +75,54 @@ test('el reporte cuenta moldes colocados, sin asumir que se completó la orden',
 test('cantidades fraccionarias, cero e infinitas son rechazadas',()=>{
   const nt=runtime();for(const q of [0,-1,1.5,Infinity,NaN]) {const f=fixture(q);assert.throws(()=>nt.expandirOrden(f.definicionesProductos,f.orden));}
 });
+
+function rescueFixture(){
+  const input=fixture(5,true,false);
+  input.definicionesProductos.other.moldes.push({...input.definicionesProductos.other.moldes[0],id:'other-back',qty_per_unit:2});
+  input.productoRelleno={producto:'other'};
+  input.config={...input.config,franja_devolucion_min_pct:100,buscarMaximoRelleno:true,spacing:0};
+  return input;
+}
+function rescueMotor(missing=false){return {nestear(pieces,canvas){
+  const primary=pieces.filter(p=>!p.molde_id.startsWith('other'));
+  const rescue=pieces.filter(p=>p.molde_id.startsWith('other'));
+  const fits=primary.reduce((n,p)=>n+p.cantidad_total,0)<=Math.floor(canvas.ancho/40)&&rescue.every(p=>p.cantidad_total<=p.qty_per_unit);
+  const ids=pieces.flatMap(p=>Array.from({length:fits?p.cantidad_total:0},()=>p.molde_id)).filter(id=>!(missing&&id==='other-back'));
+  const area=ids.reduce((n,id)=>n+(id.startsWith('other')?200:2400),0);
+  return Promise.resolve({fitsCompletely:fits,svg_element:svgCounts(ids),area_piezas_mm2:area,porcentaje_uso:area/(canvas.ancho*canvas.alto)});
+}};}
+test('rescue explores standard and residual on both canvases of the same SQL material',async()=>{
+  const nt=runtime(),input=rescueFixture();nt.calcularAreaPorUnidad=molds=>molds[0].id.startsWith('other')?600:2400;
+  nt.prepararDestinosRescate(input.definicionesProductos.other,input.telas,{}, {},preflight.rotations);
+  const result=await nt.ejecutarPipeline(input,rescueMotor(),{onLog(){}});
+  assert.equal(result.cuota_rescate.completas,5);
+  assert.equal(result.completitud_rescate[0].completable,5);
+  assert.equal(result.gruposPorTela.flatMap(g=>g.plantillas).length,4);
+  result.gruposPorTela.forEach(g=>g.plantillas.forEach(t=>assert.equal(t.resultado_relleno.unidades_colocadas_por_lienzo,1)));
+});
+test('a candidate claiming success but missing one panel cannot place any incomplete P2 garment',async()=>{
+  const nt=runtime(),input=rescueFixture();nt.calcularAreaPorUnidad=molds=>molds[0].id.startsWith('other')?600:2400;
+  nt.prepararDestinosRescate(input.definicionesProductos.other,input.telas,{}, {},preflight.rotations);
+  const result=await nt.ejecutarPipeline(input,rescueMotor(true),{onLog(){}});
+  assert.equal(result.cuota_rescate.completas,0);assert.equal(result.completitud_rescate[0].completable,0);
+  assert.equal(result.completitud_productos[0].completable,5);
+});
+test('different SQL materials do not silently receive rescue assigned to the principal material',async()=>{
+  const nt=runtime(),input=rescueFixture();input.telas.secundaria.material_id='another';
+  input.materialCatalog.another={...input.materialCatalog.test,nombre:'Otra tela'};
+  nt.calcularAreaPorUnidad=molds=>molds[0].id.startsWith('other')?600:2400;
+  nt.prepararDestinosRescate(input.definicionesProductos.other,input.telas,{}, {},preflight.rotations);
+  const result=await nt.ejecutarPipeline(input,rescueMotor(),{onLog(){}});
+  assert.equal(result.cuota_rescate.completas,3);
+  assert.ok(result.gruposPorTela.find(g=>g.fabric_id==='secundaria').plantillas.every(t=>!t.resultado_relleno?.unidades_colocadas_por_lienzo));
+});
+test('fixed P2 quantity remains global across compatible canvases and their repetitions',async()=>{
+  const nt=runtime(),input=rescueFixture();input.config.buscarMaximoRelleno=false;input.config.cantidadFijaRelleno=3;
+  nt.calcularAreaPorUnidad=molds=>molds[0].id.startsWith('other')?600:2400;
+  nt.prepararDestinosRescate(input.definicionesProductos.other,input.telas,{}, {},preflight.rotations);
+  const result=await nt.ejecutarPipeline(input,rescueMotor(),{onLog(){}});
+  assert.equal(result.cuota_rescate.completas,3);assert.equal(result.completitud_rescate[0].completable,3);
+});
 test('hilo y giros se intersectan por lienzo, sin agregar rotaciones',()=>{
   assert.deepEqual(preflight.rotations([0,90,180,270],{respetarHilo:true,hilo:'largo'}),[0,180]);
   assert.deepEqual(preflight.rotations([0,90,180,270],{respetarHilo:true,hilo:'ancho'}),[90,270]);
@@ -88,8 +136,13 @@ test('el adaptador conserva polígonos y no inventa cuadrados si falta geometrí
 test('la conversión de lienzos conserva décimas de milímetro y no cambia la tela desconocida',()=>{
   const state=canvases.createState();state.principal.ancho=160.125;
   const fabrics=[{id:state.principal.telaId,material_id:'a',gramaje_g:180,precio_m:0,ancho_m:1.6,ancho_cm:160,largo_cm:250}];
-  assert.equal(canvases.buildInput(state,fabrics,{},false).telas.principal.ancho,1541.25);
+  assert.equal(canvases.buildInput(state,fabrics,{},false).telas.principal.ancho,1601.25);
   state.principal.telaId='missing';assert.throws(()=>canvases.buildInput(state,fabrics,{},false));assert.equal(state.principal.telaId,'missing');
+});
+test('el marco físico agrega márgenes exteriores sin escalar el área útil ni los moldes',()=>{
+  const entry={width:1500,height:2500,cutHeight:1000,margins:{measurement:'useful',lateral:2,superior:1,inferior:1,usarOrillos:true}};
+  assert.deepEqual(results.physicalFrame(entry),{width:1520,height:2520,left:10,top:10,bottom:10,cut:1020});
+  assert.deepEqual(results.physicalFrame({...entry,margins:undefined}),{width:1500,height:2500,left:0,top:0,bottom:0,cut:1000});
 });
 test('un resultado vacío o incompleto nunca se presenta como un corte válido',()=>{
   assert.throws(()=>results.build({gruposPorTela:[]}));

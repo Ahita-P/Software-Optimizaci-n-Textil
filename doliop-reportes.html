@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DoliOp Studio — Historial y reportes</title>
-<script>document.documentElement.dataset.theme="warm";</script>
+<script src="src/scripts/desktop-paint.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/styles/doliop-core.css"><link rel="stylesheet" href="src/styles/nesting-sidebar.css"><link rel="stylesheet" href="src/styles/nesting-appearance.css"><link rel="stylesheet" href="src/styles/reportes.css">
 <script type="module" src="src/scripts/reportes.js"></script><script type="module" src="src/scripts/nesting-sidebar.js"></script>
@@ -11,7 +11,14 @@
   <script type="module" src="src/scripts/desktop-shell.js"></script>
 </head><body><div class="desktop-app-frame"><div class="app-canvas"><header class="topbar desktop-topbar" data-shell-module="reportes">
   <div class="desktop-brand" data-tauri-drag-region>
-    <a href="doliop-bento-dashboard.html" aria-label="DoliOp Studio · Inicio">DoliOp Studio</a>
+    <a class="desktop-brand-link" href="doliop-bento-dashboard.html" aria-label="DoliOp Studio · Inicio">
+      <span class="desktop-brand-logo" aria-hidden="true">
+        <img class="brand-light" src="assets/brand/doliop-studio-logo-negro.svg" alt="" width="466" height="112">
+        <img class="brand-dark" src="assets/brand/doliop-studio-logo-blanco.svg" alt="" width="466" height="112">
+        <img class="brand-warm" src="assets/brand/doliop-studio-logo-calido.svg" alt="" width="466" height="112">
+        <img class="brand-cold" src="assets/brand/doliop-studio-logo-frio.svg" alt="" width="466" height="112">
+      </span>
+    </a>
     <span class="desktop-module-label" data-tauri-drag-region>Historial</span>
   </div>
   <div class="desktop-search" id="topbarSearchContainer">
@@ -41,12 +48,7 @@
           <div class="fused-sidebar-content">
             <!-- Monograma Superior -->
             <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="DoliOp Studio">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-                <path d="M17.5 14v7M14 17.5h7"/>
-              </svg>
+              <span class="desktop-brand-symbol" aria-hidden="true"></span>
               <div class="sidebar-flyout-pill">DoliOp Studio</div>
             </a>
 
@@ -161,7 +163,7 @@
     <section id="reportDetail" class="report-card" aria-label="Detalle de la ejecución" tabindex="-1">
       <div id="reportWelcome" class="report-empty"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="8" y="4" width="29" height="39" rx="5"/><path d="M15 14h15M15 20h10M15 28h6v8h-6zM25 27h6v9h-6z"/></svg><h2>La historia detrás de cada plano</h2><p>Selecciona una ejecución para consultar las cantidades, las reglas aplicadas y cada plantilla de corte.</p></div>
       <div id="reportContent" hidden>
-        <header class="report-detail-head"><div class="report-detail-kicker"><span id="detailId"></span><span id="detailState" class="report-state"></span></div><h2 id="detailTitle"></h2><p id="detailMeta"></p><div class="report-actions"><button id="reportPdf" class="report-btn primary" type="button">↓ Reporte completo · PDF</button><button id="reportJson" class="report-btn" type="button">Datos de la ejecución</button></div><p id="reportNotice" role="status"></p></header>
+        <header class="report-detail-head"><div class="report-detail-kicker"><span id="detailId"></span><span id="detailState" class="report-state"></span></div><h2 id="detailTitle"></h2><p id="detailMeta"></p><div class="report-actions"><button id="reportPdf" class="report-btn primary" type="button">↓ Reporte completo · PDF</button></div><p id="reportNotice" role="status"></p></header>
         <div class="report-tabs" role="tablist" aria-label="Contenido del reporte"><button id="tabSummary" role="tab" aria-selected="true" aria-controls="panelSummary" data-panel="Summary">Resumen</button><button id="tabPlans" role="tab" aria-selected="false" aria-controls="panelPlans" tabindex="-1" data-panel="Plans">Planos de corte</button><button id="tabRules" role="tab" aria-selected="false" aria-controls="panelRules" tabindex="-1" data-panel="Rules">Pedido y reglas</button><button id="tabLogs" role="tab" aria-selected="false" aria-controls="panelLogs" tabindex="-1" data-panel="Logs">Registro y archivos</button></div>
         <div id="panelSummary" class="report-panel" role="tabpanel" aria-labelledby="tabSummary" tabindex="0"></div><div id="panelPlans" class="report-panel" role="tabpanel" aria-labelledby="tabPlans" tabindex="0" hidden></div><div id="panelRules" class="report-panel" role="tabpanel" aria-labelledby="tabRules" tabindex="0" hidden></div><div id="panelLogs" class="report-panel" role="tabpanel" aria-labelledby="tabLogs" tabindex="0" hidden></div>
       </div>

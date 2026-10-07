@@ -13,6 +13,9 @@ for (const [file, module, label] of modules) {
   const source = await readFile(url, 'utf8');
   if (!/<header class="topbar(?: desktop-topbar)?"/.test(source)) throw new Error('Falta la cabecera de ' + file);
   let next = source.replace(/<header class="topbar(?: desktop-topbar)?"[^>]*>[\s\S]*?<\/header>/, fragment.replaceAll('{{module}}', module).replaceAll('{{label}}', label).trim());
+  next = next.replace('<script>document.documentElement.dataset.theme="warm";</script>', '<script src="src/scripts/desktop-paint.js"></script>');
+  next = next.replace(/(<a\b[^>]*class="sidebar-top-box[^\"]*"[^>]*>)\s*(?:<svg\b[\s\S]*?<\/svg>|<span class="desktop-brand-symbol"[^>]*><\/span>)/,
+    '$1\n              <span class="desktop-brand-symbol" aria-hidden="true"></span>');
   if (!next.includes('src/styles/desktop-shell.css')) next = next.replace('</head>', '  <link rel="stylesheet" href="src/styles/desktop-shell.css">\n  <script type="module" src="src/scripts/desktop-shell.js"></script>\n</head>');
   if (next !== source) await writeFile(url, next);
 }

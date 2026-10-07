@@ -38,9 +38,9 @@ pub async fn persist(pool: &SqlitePool, data: &Value, status: &str, message: Opt
         }
         if counts.values().any(|c| c.0 != produced || c.1 > 2) { return Err("Las plantillas no concuerdan con la producción declarada.".into()); }
         let requests=data["requests"].as_array().map(Vec::as_slice).unwrap_or(&[]);
-        let fabrics:Vec<_>=requests.iter().filter(|r|r["priority"]==2).flat_map(|r|r["molds"].as_array().into_iter().flatten())
-            .filter_map(|m|m["fabric"].as_str()).collect();
-        crate::production_counts::validate_rescue(fabrics.into_iter(),
+        let destinations=requests.iter().filter(|r|r["priority"]==2).flat_map(|r|r["molds"].as_array().into_iter().flatten())
+            .map(|m|m["fabrics"].as_array().filter(|a|!a.is_empty()).map(|a|a.iter().filter_map(Value::as_str).collect::<Vec<_>>()).unwrap_or_else(||m["fabric"].as_str().into_iter().collect()));
+        crate::production_counts::validate_rescue_destinations(destinations,
             templates.iter().map(|t|(t["fabric"].as_str().unwrap_or(""),t["rescue"].as_i64().unwrap_or(0),t["repetitions"].as_i64().unwrap_or(0))),
             requests.iter().find(|r|r["priority"]==2&&r["quantity"].as_i64().is_some_and(|n|n>0)).and_then(|r|r["quantity"].as_i64()),data["snapshot"]["rescueUnits"].as_i64())?;
     }

@@ -74,6 +74,7 @@
     var FACTOR_CRECIMIENTO = 1.30;
 
     var quickNestConfig = {
+      orientacion_acomodo:config.orientacion_acomodo,
       rotations: config.rotations || 2,
       ...(config.populationSize !== undefined ? { populationSize:config.populationSize } : {}),
       ...(config.mutationRate !== undefined ? { mutationRate:config.mutationRate } : {}),

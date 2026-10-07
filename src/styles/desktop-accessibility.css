@@ -1,0 +1,8 @@
+/* Selected controls always use the semantic foreground paired with their background. */
+html .app-canvas :is(.catalog-view-btn.active,.filter-category-btn.active .filter-cat-badge) {
+  background: var(--sidebar-accent); color: var(--studio-on-accent);
+}
+html .app-canvas .fabric-card-meta { color: var(--text-muted); }
+html .app-canvas .detail-nav-arrow { width: 32px; height: 32px; background: var(--bg-card); color: var(--text-main); border-color: var(--border-default); }
+html[data-theme="light"] { --accent-danger: #b42318; }
+html .app-canvas :is(button,select,input,a):focus-visible { outline: 2px solid var(--sidebar-accent); outline-offset: 3px; }

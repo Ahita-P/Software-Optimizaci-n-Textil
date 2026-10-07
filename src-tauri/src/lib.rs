@@ -8,6 +8,7 @@ mod production_counts;
 mod data_unification;
 mod nesting_jobs;
 mod storage_location;
+mod roll_consumption;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct MoldePiezaItem {
@@ -406,6 +407,12 @@ pub fn run() {
             description: "legacy_history_identity",
             sql: include_str!("../migrations/05_legacy_history_identity.sql"),
             kind: tauri_plugin_sql::MigrationKind::Up,
+        },
+        tauri_plugin_sql::Migration {
+            version: 6,
+            description: "confirmed_roll_consumption",
+            sql: include_str!("../migrations/06_roll_consumption.sql"),
+            kind: tauri_plugin_sql::MigrationKind::Up,
         }
     ];
 
@@ -423,15 +430,19 @@ pub fn run() {
             storage_location::verificar_almacenamiento_central,
             nesting_jobs::nesting_job_start,
             nesting_jobs::nesting_job_state,
+            nesting_jobs::nesting_job_logs,
             nesting_jobs::nesting_job_cancel,
             nesting_jobs::nesting_job_seen,
             nesting_jobs::nesting_job_retry,
             nesting_jobs::nesting_engine_request,
             nesting_jobs::nesting_engine_update,
+            nesting_jobs::nesting_engine_log,
             cmd_get_moldes_base_dir,
             cmd_guardar_molde_svg,
             data_unification::unificar_almacenamiento_local,
             cut_plans::guardar_plan_corte,
+            roll_consumption::consultar_consumo_corte,
+            roll_consumption::confirmar_corte,
             execution_history::guardar_registro_ejecucion,
             execution_history::exportar_archivo_ejecucion,
             execution_history::mostrar_archivo_ejecucion,

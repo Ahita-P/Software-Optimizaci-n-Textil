@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DoliOp Studio — Inicio</title>
-  <script>document.documentElement.dataset.theme="warm";</script>
+  <script src="src/scripts/desktop-paint.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1533,7 +1533,14 @@
       <!-- ═══ TOPBAR (LIMPIA, SIN PESTAÑAS, NAVEGACIÓN SOLO LATERAL) ═══ -->
       <header class="topbar desktop-topbar" data-shell-module="inicio">
   <div class="desktop-brand" data-tauri-drag-region>
-    <a href="doliop-bento-dashboard.html" aria-label="DoliOp Studio · Inicio">DoliOp Studio</a>
+    <a class="desktop-brand-link" href="doliop-bento-dashboard.html" aria-label="DoliOp Studio · Inicio">
+      <span class="desktop-brand-logo" aria-hidden="true">
+        <img class="brand-light" src="assets/brand/doliop-studio-logo-negro.svg" alt="" width="466" height="112">
+        <img class="brand-dark" src="assets/brand/doliop-studio-logo-blanco.svg" alt="" width="466" height="112">
+        <img class="brand-warm" src="assets/brand/doliop-studio-logo-calido.svg" alt="" width="466" height="112">
+        <img class="brand-cold" src="assets/brand/doliop-studio-logo-frio.svg" alt="" width="466" height="112">
+      </span>
+    </a>
     <span class="desktop-module-label" data-tauri-drag-region>Inicio</span>
   </div>
   <div class="desktop-search" id="topbarSearchContainer">
@@ -1572,12 +1579,7 @@
           <div class="fused-sidebar-content">
             <!-- Monograma Superior -->
             <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="DoliOp Studio">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-                <path d="M17.5 14v7M14 17.5h7"/>
-              </svg>
+              <span class="desktop-brand-symbol" aria-hidden="true"></span>
               <div class="sidebar-flyout-pill">DoliOp Studio</div>
             </a>
 

@@ -10,6 +10,7 @@ async function invoke(command, args) {
   return (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__.invoke)(command, args);
 }
 export const HistoryService = {
+  async byUid(uid){const db=await database();return (await db.select('SELECT idEjecucion AS id,COALESCE(estado_registro,estado) AS state FROM Ejecucion WHERE plan_uid=$1 AND activo=1',[uid]))[0]||null;},
   async list({ query = '', status = '', from = '', to = '', page = 0 } = {}) {
     const db = await database(), values = [], where = [];
     const add = value => { values.push(value); return '$' + values.length; };
@@ -30,7 +31,7 @@ export const HistoryService = {
   async dashboard() {
     const db = await database();
     const totals = await db.select('SELECT COUNT(*) AS total FROM v_reportes');
-    const rows = await db.select('SELECT * FROM v_reportes ORDER BY fecha DESC,id DESC LIMIT 8');
+    const rows = await db.select('SELECT v.*,e.registro_json FROM v_reportes v JOIN Ejecucion e ON e.idEjecucion=v.id ORDER BY v.fecha DESC,v.id DESC LIMIT 8');
     const best = await db.select("SELECT id FROM v_reportes WHERE estado='COMPLETADO' AND aprovechamiento IS NOT NULL ORDER BY aprovechamiento DESC,fecha DESC,id DESC LIMIT 1");
     const bestDetail = best.length ? await this.detail(best[0].id) : null;
     return { total: Number(totals[0]?.total || 0), rows, bestDetail };
@@ -43,12 +44,13 @@ export const HistoryService = {
     const data = JSON.parse(row.registro_json || row.plan_json || 'null');
     const plan = JSON.parse(row.plan_json || 'null');
     const files = await db.select('SELECT * FROM ArchivoEjecucion WHERE idEjecucion=$1 ORDER BY idArchivo DESC', [Number(id)]);
-    if (data) return { row, data, plan, files };
+    const consumption=await db.select('SELECT * FROM MovimientoRollo WHERE idEjecucion=$1 ORDER BY idRollo',[Number(id)]);
+    if (data) return { row, data, plan, files, consumption };
     // Read previous normalized executions without inventing missing configuration.
     const templates = await db.select('SELECT l.*,r.unidades_relleno,m.nombre AS material_nombre,ro.lote FROM Lienzo l LEFT JOIN Registro r ON r.idLienzo=l.idLienzo AND r.activo=1 LEFT JOIN Rollo ro ON ro.idRollo=l.idRollo LEFT JOIN Material m ON m.idMaterial=ro.idMaterial WHERE l.idEjecucion=$1 AND l.activo=1 ORDER BY l.idLienzo', [Number(id)]);
     const requests = await db.select('SELECT p.nomProd AS name,t.numTalla AS size,s.prioridad AS priority,s.cantidadSol AS quantity FROM SolEjec s JOIN ProductoTalla pt ON pt.idProdTalla=s.idProductoTalla JOIN Producto p ON p.idProducto=pt.idProducto JOIN Talla t ON t.idTalla=pt.idTalla WHERE s.idEjecucion=$1 ORDER BY s.prioridad', [Number(id)]);
     const records = await db.select('SELECT * FROM Registro WHERE idEjecucion=$1 AND activo=1 ORDER BY id_registro', [Number(id)]);
-    return { row, files, plan, legacy: true, data: { requests, records, requested: row.solicitadas, produced: row.producidas,
+    return { row, files, plan, consumption, legacy: true, data: { requests, records, requested: row.solicitadas, produced: row.producidas,
       iterations: row.iteraciones, spacing_mm: row.separacion_mm, rounded: Boolean(row.modo_redondeo), r15: Boolean(row.r15_activo), elapsed_ms: row.tiempo_calculo_ms,
       templates: templates.map(t => ({ fabric: t.fabric_id, name: t.material_nombre, kind: t.tipo_plantilla, width_mm: t.ancho_cm*10, height_mm: t.alto_cm*10,
         cut_mm: t.largo_usado_cm == null ? null : t.largo_usado_cm*10, gross_width_cm: t.ancho_bruto_cm, gross_cut_cm: t.largo_bruto_corte_cm,

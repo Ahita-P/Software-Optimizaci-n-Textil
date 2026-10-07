@@ -1,7 +1,7 @@
 import { catalogReady } from './sqlite-catalog-sync.js';
 await catalogReady;
 import { HistoryService } from '../services/history.js';
-import { normalize, states, number, date, templateName, templateRows, canvasRows, fabricName, outcome, orderComparison, productionTable, materialStory, rulesTable } from './report-data.mjs';
+import { normalize, states, number, date, templateName, templateRows, canvasRows, fabricName, outcome, orderComparison, productionTable, materialStory, rulesTable, consumptionTable } from './report-data.mjs';
 import { parseSvg } from './report-svg.js';
 
 const $=id=>document.getElementById(id);
@@ -55,6 +55,8 @@ function renderDetail(){
   $('reportPdf').disabled=false;
   const summary=$('panelSummary');summary.replaceChildren();
   const result=outcome(r),insight=el('div','report-insight');insight.append(el('span','report-eyebrow','LO QUE OBTUVISTE'),el('h3','',result.title),el('p','',result.text));summary.append(insight);
+  if(r.consumption?.length)summary.append(section('Corte confirmado · tela descontada',comparison(consumptionTable(r)),el('p','report-explanation','Confirmado el '+date(r.consumption[0].confirmado_en)+'. Incluye todas las capas y sus márgenes. Reabrir o exportar este reporte no vuelve a descontar tela.')));
+  else if(r.row.estado==='COMPLETADO')summary.append(section('Corte pendiente de confirmación',el('p','report-explanation','El cálculo está guardado sin descontar tela. Abre el plan en Nesting, vincula los rollos y pulsa Confirmar corte cuando vayas a realizarlo.')));
   summary.append(section('Pedido frente al resultado',comparison(orderComparison(r)),el('p','report-explanation','Son prendas completas previstas por el cálculo. La producción física y las existencias del inventario no se modifican al guardar este reporte.')));
   if(r.templates.length)summary.append(section('Cómo se completa el corte',comparison(productionTable(r)),el('p','report-explanation','Cada plantilla se muestra una sola vez: repítela la cantidad indicada. Si una prenda usa dos telas, ambas aportan piezas a las mismas prendas; sus totales no se suman.')));
   if(r.row.error_mensaje)summary.append(el('p','report-note error',r.row.error_mensaje));
@@ -77,7 +79,7 @@ function renderDetail(){
 function renderPlans(index){
   const target=$('panelPlans'),r=detail;target.replaceChildren();
   if(!r.templates.length){empty(target,'Sin planos de corte','Esta ejecución no conserva un resultado completo. Revisa el registro para conocer el motivo.');return;}
-  const nav=el('div','report-templates');r.templates.forEach((t,i)=>{const b=button(templateName(t),()=>renderPlans(i));b.setAttribute('aria-pressed',String(i===index));b.append(el('small','',t.name+' · ×'+t.repetitions));nav.append(b);});target.append(nav);
+  const nav=el('div','report-templates');r.templates.forEach((t,i)=>{const b=button(templateName(t),()=>renderPlans(i));b.setAttribute('aria-pressed',String(i===index));b.append(el('small','',fabricName(t.fabric)+' · '+t.name+' · ×'+t.repetitions));nav.append(b);});target.append(nav);
   const t=r.templates[index],drawing=el('div','report-drawing');
   try{drawing.append(document.importNode(parseSvg(t.svg),true));}catch(e){drawing.append(el('p','report-note',e.message));}
   const caption=el('div','report-plan-caption'),label=el('div','',number(t.width_mm/10)+' × '+number(t.height_mm/10)+' cm');label.append(el('small','','Vista proporcional · SVG en milímetros'));
@@ -111,7 +113,7 @@ $('reportPdf').onclick=async()=>{
   catch(e){if(detail===report)notice('No se pudo exportar el PDF: '+String(e.message||e),true);}
   finally{if(detail===report)$('reportPdf').disabled=false;}
 };
-$('reportJson').onclick=()=>{if(!detail)return;const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({execution:detail.row.id,record:detail.data,inventory:detail.plan?.bindings||[]},null,2)],{type:'application/json'}));a.href=url;a.download=`DoliOp-ejecucion-${detail.row.id}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+window.addEventListener('doliop:inventory-changed',()=>{if(selected)select(selected);});
 $('reportFilters').onsubmit=e=>{e.preventDefault();page=0;refresh();};
 for(const id of ['reportState','reportFrom','reportTo'])$(id).onchange=()=>{page=0;refresh();};
 $('reportSearch').oninput=()=>{clearTimeout(filterTimer);filterTimer=setTimeout(()=>{page=0;refresh();},220);};
@@ -121,7 +123,6 @@ $('reportPrev').onclick=()=>{page--;refresh();};$('reportNext').onclick=()=>{pag
 const tabs=[...document.querySelectorAll('[data-panel]')];tabs.forEach((b,i)=>{b.onclick=()=>switchTab(b.dataset.panel);b.onkeydown=e=>{const next=e.key==='ArrowRight'?(i+1)%tabs.length:e.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:null;if(next!=null){e.preventDefault();switchTab(tabs[next].dataset.panel,true);}};});
 document.querySelectorAll('.theme-chip-btn').forEach(b=>b.onclick=()=>applyTheme(b.dataset.themeVal));
 function applyTheme(theme){document.documentElement.dataset.theme=theme;window.DoliopPreferences.setTheme(theme).catch(console.error);document.querySelectorAll('.theme-chip-btn').forEach(b=>{b.classList.toggle('active',b.dataset.themeVal===theme);b.setAttribute('aria-checked',String(b.dataset.themeVal===theme));});}
-applyTheme(document.documentElement.dataset.theme||'dark');
 $('sidebarBtnPdf').onclick=e=>{e.preventDefault();if(detail)$('reportPdf').click();else $('reportSearch').focus();};
 const initial=Number(new URLSearchParams(location.search).get('id'));if(initial>0)select(initial);
 refresh();

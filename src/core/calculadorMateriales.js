@@ -111,11 +111,11 @@
       var telaConf = fabrics[fabricId] || {};
       var materialId=telaConf.material_id,mat=catalog[materialId];
       if(!mat||!(mat.densidad_kg_m2>0)||!Number.isFinite(mat.precio_por_m2)||mat.precio_por_m2<0)throw new Error('Faltan datos del material registrado para '+fabricId+'.');
-      var anchoRolloMm=mat.ancho_rollo || telaConf.ancho;
+      var anchoRolloMm=telaConf.ancho_rollo_mm ?? mat.ancho_rollo ?? telaConf.ancho_bruto_mm ?? telaConf.ancho;
       var anchoRolloM = anchoRolloMm / 1000;
       var densidad = mat.densidad_kg_m2 ?? 0;
       var precioM2 = mat.precio_por_m2 ?? 0;
-      var maxRolloMm = mat.longitud_maxima_rollo || null;
+      var maxRolloMm = telaConf.longitud_disponible_rollo_mm ?? mat.longitud_maxima_rollo ?? 0;
       var maxRolloM = maxRolloMm / 1000;
 
       var longitudBrutaMm = 0;
@@ -327,12 +327,14 @@
       var pctResiduoBrutoGlobal = areaTotalConsumidaM2 > 0 ? (areaResiduoBrutoGlobalM2 / areaTotalConsumidaM2) * 100 : 0;
       var pctResiduoFinalGlobal = areaTotalConsumidaM2 > 0 ? (areaResiduoFinalGlobalM2 / areaTotalConsumidaM2) * 100 : 0;
 
-      var pctConsumoRollo = (longitudBrutaMm / maxRolloMm) * 100;
+      var pctConsumoRollo = maxRolloMm>0?(longitudBrutaMm / maxRolloMm) * 100:0;
       var longitudRemanenteRolloM = Math.max(0, maxRolloM - longitudTotalConsumidaM);
-      var pctRemanenteRollo = Math.max(0, 100 - pctConsumoRollo);
+      var pctRemanenteRollo = maxRolloMm>0?Math.max(0, 100 - pctConsumoRollo):0;
 
       var advertencia = null;
-      if (pctConsumoRollo > 100) {
+      if(maxRolloMm<=0){
+        advertencia='No hay metraje disponible en un rollo vinculado. Registra o selecciona un rollo antes de confirmar el corte.';
+      } else if (pctConsumoRollo > 100) {
         advertencia = '⚠️ AVISO: El metraje requerido (' + longitudTotalConsumidaM.toFixed(1) + ' m) supera la longitud total del rollo (' + maxRolloM.toFixed(1) + ' m). Se requiere más de 1 rollo de tela.';
       } else if (pctConsumoRollo >= 80) {
         advertencia = 'Consumo de rollo supera el 80% (' + pctConsumoRollo.toFixed(1) + '%). Verificar stock disponible.';

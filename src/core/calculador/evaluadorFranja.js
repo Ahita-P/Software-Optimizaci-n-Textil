@@ -58,7 +58,7 @@
   function evaluarFranjaDevolucion(sheet, config) {
     config = config || {};
     return calcularDevolucionFranja(sheet.canvas.ancho || sheet.canvas.width, sheet.canvas.alto || sheet.canvas.height,
-      calcularLargoMaximoUsado(sheet), config.franja_devolucion_min_pct ?? 0);
+      sheet.canvas.tipo==='fijo'?(sheet.canvas.alto||sheet.canvas.height):calcularLargoMaximoUsado(sheet), config.franja_devolucion_min_pct ?? 0);
   }
   // Keep the saved-plan field and legacy API compatible; their names do not fix the threshold.
   function evaluarFranja30Porciento(sheet, anchoRolloMm, config) { return evaluarFranjaDevolucion(sheet,config); }

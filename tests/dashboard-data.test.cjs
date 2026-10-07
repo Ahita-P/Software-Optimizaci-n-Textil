@@ -63,6 +63,15 @@ async function catalog(shared){
  setup.load('product-catalog.js');const api=setup.scope.window.DoliOpDB;await api.refresh();api.markReady();return {api,setup};
 }
 
+test('dashboard preserves actual engine metadata without losing legacy activity',()=>{
+  const info={adapter:'deepnest',backend:'svgnest-js',native:false,use_holes:true,display_name:'SVGnest · con huecos'};
+  const view=results.fromHistory({rows:[{id:1,motor:'deepnest',registro_json:JSON.stringify({engine_info:info})},
+    {id:2,motor:'deepnest',registro_json:'null'},{id:3,registro_json:'invalid old record'}]});
+  assert.deepEqual(view.recent[0].engineInfo,info);
+  assert.equal(view.recent[1].engineInfo,null);assert.equal(view.recent[2].engineInfo,null);
+  assert.equal(view.recent.length,3);
+});
+
 test('all catalog adapters read the same SQLite data including an explicitly empty collection',async()=>{
  const {api:first,setup}=await catalog();assert.equal((await first.getProducts()).length,0);
  const created=await first.createProduct({name:'Prenda personalizada',category:'General',sizes:'T-M',fabric:'Tela elegida'});

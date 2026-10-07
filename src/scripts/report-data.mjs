@@ -1,3 +1,6 @@
+import { engineLabel, engineExplanation } from './engine-description.mjs';
+import './currency.js';
+export const money = value => globalThis.DoliopCurrency.format(value);
 export const states = { COMPLETADO:'Completado', ERROR:'Con error', CANCELADO:'Cancelado', DETENIDO:'Detenido', EN_CURSO:'Sin finalizar' };
 export const number = (v, digits=2) => v == null || !Number.isFinite(Number(v)) ? 'No registrado' : Number(v).toLocaleString('es-PE',{maximumFractionDigits:digits});
 export function date(value) {
@@ -26,24 +29,33 @@ export function normalize(detail) {
 export function ruleRows(data) {
   const c=data.config||{}, rotations=n=> n==null?'No registrado':`${n} giros`;
   return [
-    ['Motor',data.engine||'No registrado'],['Iteraciones',number(data.iterations,0)],['Separación de corte',data.spacing_mm==null?'No registrada':number(data.spacing_mm)+' mm'],
+    ['Motor',engineLabel(data)],['Iteraciones',number(data.iterations,0)],['Separación de corte',data.spacing_mm==null?'No registrada':number(data.spacing_mm)+' mm'],
     ['Redondeo de capas / MCM',bool(data.rounded)],['Corte compartido R15',bool(data.r15)],
     ['Borde recto mínimo',c.r15_min_edge_length_mm==null?'No registrado':number(c.r15_min_edge_length_mm)+' mm'],
     ['Acoplamiento en cascada',bool(c.r15_activar_cascada)],['R15 en rescate',bool(c.r15_relleno_activo)],
     ['Rotaciones de la prenda principal',rotations(c.rotations)],['Rotaciones del rescate',rotations(c.rotacionesRelleno)],
     ['Búsqueda de rescate',data.requests?.every(r=>r.priority!==2)?'Desactivada':c.buscarMaximoRelleno==null?'No registrada':c.buscarMaximoRelleno?'Máxima capacidad':'Cantidad fija: '+number(c.cantidadFijaRelleno,0)],
-    ['Devolución de franja al rollo',c.franja_devolucion_min_pct==null?'No registrada':number(c.franja_devolucion_min_pct)+'% mínimo']
+    ['Devolución de franja al rollo',c.franja_devolucion_min_pct==null?'No registrada':number(c.franja_devolucion_min_pct)+'% mínimo'],
+    ['Orientación del acomodo',({auto:'Automático',top:'Superior',bottom:'Inferior · lienzo fijo',left:'Izquierda',right:'Derecha'})[c.orientacion_acomodo||'auto']||'No registrada']
   ];
 }
 export function canvasRows(c) {
+  if(c.measurement==='useful')return [['Área útil',number(c.ancho)+' × '+number(c.largo)+' cm'],
+    ['Tela con márgenes',number(c.ancho+(c.usarOrillos?c.lateral:0))+' × '+number(c.largo+c.superior+c.inferior)+' cm'],
+    ['Margen lateral total',number(c.lateral)+' cm'],['Margen superior',number(c.superior)+' cm'],['Margen inferior',number(c.inferior)+' cm'],
+    ['Respetar hilo',bool(c.respetarHilo)],['Sentido del hilo',c.hilo||'No registrado'],['Usar orillos',bool(c.usarOrillos)]];
   return [['Ancho bruto',number(c.ancho)+' cm'],['Largo disponible',number(c.largo)+' cm'],['Separación del lienzo',number(c.padding)+' cm'],
     ['Margen lateral',number(c.lateral)+' cm'],['Margen superior',number(c.superior)+' cm'],['Margen inferior',number(c.inferior)+' cm'],
     ['Respetar hilo',bool(c.respetarHilo)],['Sentido del hilo',c.hilo||'No registrado'],['Usar orillos',bool(c.usarOrillos)]];
 }
+export function consumptionTable(report){
+  return {headers:['Rollo / Tela','Antes','Consumido','Después'],rows:(report.consumption||[]).map(r=>[
+    (r.lote||'Rollo #'+r.idRollo)+' / '+r.material_nombre,number(r.restante_antes,3)+' m',number(r.metros,3)+' m',number(r.restante_despues,3)+' m'])};
+}
 export function rulesTable(data) {
   const rows=ruleRows(data),c=data.config||{};
   const help=[
-    'Método utilizado para buscar el acomodo.',
+    engineExplanation(data),
     'Número de intentos de mejora configurados.',
     'Espacio reservado entre los contornos de las piezas.',
     'Puede añadir prendas para completar capas y coordinar las telas.',
@@ -54,7 +66,8 @@ export function rulesTable(data) {
     'Giros posibles, sujetos también al sentido del hilo de cada tela.',
     'Giros permitidos para ocupar espacios con la prenda de rescate.',
     'Añade otra prenda en los huecos del acomodo principal.',
-    c.franja_devolucion_min_pct===0?'Conserva en el rollo cualquier franja horizontal libre después del corte.':'Porcentaje mínimo del largo útil para devolver una franja horizontal libre al rollo.'
+    c.franja_devolucion_min_pct===0?'Conserva en el rollo cualquier franja horizontal libre después del corte.':'Porcentaje mínimo del largo útil para devolver una franja horizontal libre al rollo.',
+    c.orientacion_acomodo&&c.orientacion_acomodo!=='auto'?'En rollos, prioriza reducir el largo y el rescate no alarga P1. En lienzos fijos, concentra el acomodo hacia el borde elegido.':'Conserva el criterio anterior de búsqueda.'
   ];
   rows[3][0]='Completar capas';rows[4][0]='Compartir bordes de corte';rows[6][0]='Agrupar piezas consecutivas';rows[7][0]='Compartir bordes en rescate';
   const disabledRescue=data.requests?.every(r=>r.priority!==2);
@@ -81,7 +94,7 @@ export function orderComparison(r) {
   return {headers:['Prenda','Pedido (u.)','Previstas (u.)','Balance'],rows};
 }
 export function productionTable(r) {
-  return {headers:['Tela / plantilla','Prendas por corte','Repetir','Total en esta tela'],rows:r.templates.map(t=>[`${t.name} / ${templateName(t)}`,number(t.units,0),number(t.repetitions,0)+' veces',t.units==null||t.repetitions==null?'No registrado':number(t.units*t.repetitions,0)+' u.'])};
+  return {headers:['Tela / plantilla','Prendas por corte','Repetir','Total en esta tela'],rows:r.templates.map(t=>[`${fabricName(t.fabric)} · ${t.name} / ${templateName(t)}`,number(t.units,0),number(t.repetitions,0)+' veces',t.units==null||t.repetitions==null?'No registrado':number(t.units*t.repetitions,0)+' u.'])};
 }
 export function materialStory(material,templates,rescueEnabled) {
   const p=material.material_util?.prendas_efectivas||{}, rescue=material.material_util?.remanente_recuperado||{}, waste=material.residuos_merma||{}, total=material.total_cortado||{};
@@ -95,12 +108,12 @@ export function materialStory(material,templates,rescueEnabled) {
   return {name:material.material_nombre||fabricName(material.fabric_id),
     intro:useful==null?'Este registro no conserva el porcentaje de aprovechamiento.':`De cada 100 cm² del área útil del lienzo, ${number(useful,1)} cm² se convierten en piezas y ${number(waste.porcentaje,1)} cm² quedan como merma.`,
     useful, waste:waste.porcentaje, rescue:rescue.porcentaje,
-    composition:{headers:['Destino de la tela','Área (m²)','Peso (kg)','Costo (USD)'],rows:[areaRow('Prenda principal',p),...(rescueEnabled?[areaRow('Prenda de rescate',rescue)]:[]),areaRow('Merma sin aprovechar',waste),areaRow('Total del área útil cortada',total)]},
-    consumption:[['Metraje bruto a preparar',gross==null?'No registrado':number(gross,3)+' m'],['Metraje del área útil cortada',total.longitud_m==null?'No registrado':number(total.longitud_m,3)+' m'],['Precio aplicado en este cálculo',material.precio_por_m2==null?'No registrado':number(material.precio_por_m2)+' USD / m²']],
+    composition:{headers:['Destino de la tela','Área (m²)','Peso (kg)','Costo (S/)'],rows:[areaRow('Prenda principal',p),...(rescueEnabled?[areaRow('Prenda de rescate',rescue)]:[]),areaRow('Merma sin aprovechar',waste),areaRow('Total del área útil cortada',total)]},
+    consumption:[['Metraje bruto a preparar',gross==null?'No registrado':number(gross,3)+' m'],['Metraje del área útil cortada',total.longitud_m==null?'No registrado':number(total.longitud_m,3)+' m'],['Precio aplicado en este cálculo',material.precio_por_m2==null?'No registrado':money(material.precio_por_m2)+' / m²']],
     comparison:rescueEnabled&&material.comparativa_eficiencia?{headers:['Indicador','Sin rescate','Con rescate','Cambio'],rows:[
       ['Aprovechamiento',number(before.aprovechamiento_bruto_pct)+' %',number(after.aprovechamiento_final_pct)+' %',diff(before.aprovechamiento_bruto_pct,after.aprovechamiento_final_pct,'puntos')],
       ['Merma',number(before.area_m2,3)+' m²',number(after.area_m2,3)+' m²',diff(before.area_m2,after.area_m2,'m²')],
-      ['Costo de la merma',number(before.costo_usd)+' USD',number(after.costo_usd)+' USD',diff(before.costo_usd,after.costo_usd,'USD')]]}:null,
+      ['Costo de la merma',money(before.costo_usd),money(after.costo_usd),diff(before.costo_usd,after.costo_usd,'soles')]]}:null,
     returnNote:returned.area_m2>0?`${number(returned.area_m2,3)} m² quedan en una franja sin cortar (${number(returned.longitud_m,3)} m equivalentes). No se suman a la merma del corte.`:'No se obtuvo una franja sin cortar para devolver al rollo.',
     shared:material.corte_compartido_r15?.longitud_compartida_m>0?`${number(material.corte_compartido_r15.longitud_compartida_m)} m de borde compartido entre piezas. Permite recorrer una misma línea de corte para ambas piezas.`:null,
     costNote:'El costo corresponde al área útil calculada por el motor, incluidos sus retazos. El metraje bruto también incluye los márgenes del lienzo; no representa una salida de inventario.'};

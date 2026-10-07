@@ -30,6 +30,7 @@
   <script src="../SVGnest-master/util/geometryutil.js"></script>
   <script src="../SVGnest-master/util/placementworker.js"></script>
   <script src="../SVGnest-master/svgparser.js"></script>
+  <script src="../src/motor/orientacion.js"></script>
   <script src="../SVGnest-master/svgnest.js"></script>
 
   <!-- Cargar módulos en orden -->
@@ -55,10 +56,12 @@
   <script src="../src/engines/deepnest/adapter.js"></script>
   <script src="../src/engines/index.js"></script>
   <script src="../src/motor/nestearUnaVez.js"></script>
+  <script src="../src/core/ancla/anclaFija.js"></script>
   <script src="../src/core/ancla/geometriaMatematica.js"></script>
   <script src="../src/core/ancla/buscadorCapacidad.js"></script>
 <script src="../src/core/ancla/busquedaConfirmada.js"></script>
 <script src="../src/core/ancla/subconjuntoValido.js"></script>
+<script src="../src/core/ancla/destinosRescate.js"></script>
 <script src="../src/core/ancla/cuotaRescate.js"></script>
 <script src="../src/core/ancla/salidaGrupo.js"></script>
 <script src="../src/core/ancla/sincronizacionCapacidades.js"></script>
@@ -669,8 +672,8 @@
 
       var metaSvg = NestingTextil.EngineRegistry.getEngineMetadata('svgnest');
       assert(metaSvg !== null, '16.2 SVGnest provee metadatos de capacidades');
-      assertEqual(metaSvg.relative_speed, 'fast', '16.3 SVGnest tiene relative_speed = fast');
-      assertEqual(metaSvg.supports_holes, false, '16.4 SVGnest supports_holes = false');
+      assertEqual(metaSvg.backend, 'svgnest-js', '16.3 SVGnest identifica su implementación JavaScript');
+      assertEqual(metaSvg.default_use_holes, false, '16.4 El modo estándar no usa huecos por defecto');
 
       var todosMeta = NestingTextil.EngineRegistry.getAllEnginesMetadata();
       assert(todosMeta.svgnest !== undefined, '16.5 getAllEnginesMetadata retorna catálogo de motores');

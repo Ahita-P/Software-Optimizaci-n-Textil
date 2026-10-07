@@ -1967,14 +1967,14 @@ html, body {
 
 .fabric-switch-btn.active-t1 {
   background: var(--sidebar-accent, #ea580c);
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgba(234, 88, 12, 0.4);
+  color: var(--studio-on-accent);
+  box-shadow: none;
 }
 
 .fabric-switch-btn.active-t2 {
-  background: var(--accent-purple);
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgba(129, 140, 248, 0.4);
+  background: var(--sidebar-accent);
+  color: var(--studio-on-accent);
+  box-shadow: none;
 }
 
 .molde-stage-wrapper,

@@ -6,7 +6,7 @@ test('mold dimension edits preserve exact rotations, vector content and quantity
  await s.ProductoService.updateMolde(mid,{width_cm:22});const m=(await s.ProductoService.getMoldesPorProducto(id))[0];assert.equal(m.width_cm,22);assert.equal(m.height_cm,30);assert.deepEqual(Array.from(m.rotaciones),[0,90,270]);assert.equal(m.qty,2);assert.equal(m.svgViewBox,'30 50 200 300');assert.match(m.svgContenidoOriginal,/M30/);
 });
 test('invalid mold measures do not create fake product sizes',async()=>{const {services:s,sqlite}=setup(),id=await s.ProductoService.create({nomProd:'Sin moldes',tallas:[]});await assert.rejects(s.ProductoService.addMolde(id,'Nueva',{width_cm:0,height_cm:30}),/ancho/);assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM ProductoTalla').get().n,0);assert.equal((await s.ProductoService.getAll())[0].sizes.length,0);});
-test('preferences are durable SQLite values',async()=>{const {services:s,sqlite}=setup();await s.SettingsService.set('appearance.theme','dark');assert.equal(await s.SettingsService.get('appearance.theme'),'dark');assert.equal(JSON.parse(sqlite.prepare('SELECT valor_json FROM Configuracion').get().valor_json),'dark');});
+test('preferences are durable SQLite values',async()=>{const {services:s,sqlite}=setup();await s.SettingsService.set('appearance.theme','dark');assert.equal(await s.SettingsService.get('appearance.theme'),'dark');assert.equal(JSON.parse(sqlite.prepare("SELECT valor_json FROM Configuracion WHERE clave='appearance.theme'").get().valor_json),'dark');});
 
 test('legacy history reconciliation preserves complete results and distinct executions',()=>{
  const {sqlite}=setup();

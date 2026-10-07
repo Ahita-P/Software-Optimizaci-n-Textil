@@ -1,6 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {normalize,number,templateRows,materialStory,outcome,rulesTable} from '../src/scripts/report-data.mjs';
+import {normalize,number,money,templateRows,materialStory,outcome,rulesTable,canvasRows,consumptionTable} from '../src/scripts/report-data.mjs';
+import {engineLabel} from '../src/scripts/engine-description.mjs';
+test('the report distinguishes useful dimensions, extra margins and confirmed stock movements',()=>{
+  const dimensions=canvasRows({measurement:'useful',ancho:150,largo:250,lateral:2,superior:1,inferior:1,usarOrillos:true});
+  assert.deepEqual(dimensions.slice(0,2),[['Área útil','150 × 250 cm'],['Tela con márgenes','152 × 252 cm']]);
+  const table=consumptionTable({consumption:[{idRollo:1,lote:'L1',material_nombre:'Lycra',restante_antes:80,metros:36.3,restante_despues:43.7}]});
+  assert.equal(table.rows[0][2],'36.3 m');assert.equal(table.rows[0][3],'43.7 m');
+});
 test('dos telas cuentan prendas una sola vez y mantienen las repeticiones de sus planos',()=>{
   const templates=['principal','secundaria'].flatMap(fabric=>[{fabric,kind:'estandar',repetitions:33,units:3},{fabric,kind:'residual',repetitions:1,units:1}]);
   const r=normalize({row:{id:1,estado:'COMPLETADO',solicitadas:100,producidas:100},data:{templates,snapshot:{rescueUnits:4}},files:[]});
@@ -25,7 +32,37 @@ test('la explicación no afirma completar un pedido si falta su cantidad',()=>{
 });
 test('reportes conservan el umbral elegido sin reinterpretar reglas antiguas',()=>{
   const current=rulesTable({config:{franja_devolucion_min_pct:0}});
-  assert.equal(current.rows.at(-1)[1],'0% mínimo');assert.match(current.rows.at(-1)[2],/cualquier franja horizontal/);
-  assert.equal(rulesTable({config:{franja_devolucion_min_pct:30}}).rows.at(-1)[1],'30% mínimo');
-  assert.equal(rulesTable({config:{}}).rows.at(-1)[1],'No registrada');
+  const band=t=>t.rows.find(row=>row[0]==='Devolución de franja al rollo');
+  assert.equal(band(current)[1],'0% mínimo');assert.match(band(current)[2],/cualquier franja horizontal/);
+  assert.equal(band(rulesTable({config:{franja_devolucion_min_pct:30}}))[1],'30% mínimo');
+  assert.equal(band(rulesTable({config:{}}))[1],'No registrada');
+});
+
+test('reports and PDF explain orientation while old records retain automatic meaning',()=>{
+  const edge=t=>t.rows.find(row=>row[0]==='Orientación del acomodo');
+  assert.equal(edge(rulesTable({config:{}}))[1],'Automático');
+  assert.equal(edge(rulesTable({config:{orientacion_acomodo:'right'}}))[1],'Derecha');
+  assert.match(edge(rulesTable({config:{orientacion_acomodo:'top'}}))[2],/rescate no alarga/);
+});
+test('reports identify the effective backend without relabeling historical executions as native Deepnest',()=>{
+  const data={engine:'deepnest',engine_info:{backend:'svgnest-js',native:false,use_holes:true,display_name:'SVGnest · con huecos'}};
+  assert.equal(rulesTable(data).rows[0][1],'SVGnest · con huecos');
+  assert.match(rulesTable(data).rows[0][2],/Modo de SVGnest/);
+  assert.equal(engineLabel({engine:'deepnest'}),'Deepnest · registro anterior');
+  assert.match(rulesTable({engine:'deepnest'}).rows[0][2],/no identifica/);
+  assert.equal(engineLabel({}),'No registrado');
+});
+
+test('los precios de Rollos se muestran en soles sin convertir valores ni inventar costos ausentes',()=>{
+  const material={precio_por_m2:14,total_cortado:{costo_usd:663.86},
+    comparativa_eficiencia:{residuo_bruto:{costo_usd:20},residuo_final:{costo_usd:12.5}}};
+  const original=structuredClone(material),story=materialStory(material,[],true);
+  assert.equal(money(663.86),'S/ 663.86');assert.equal(money(0),'S/ 0.00');
+  for(const missing of [null,undefined,NaN,Infinity,''])assert.equal(money(missing),'No registrado');
+  assert.equal(story.composition.headers.at(-1),'Costo (S/)');
+  assert.equal(story.consumption.at(-1)[1],'S/ 14.00 / m²');
+  assert.equal(story.comparison.rows.at(-1)[1],'S/ 20.00');
+  assert.equal(story.comparison.rows.at(-1)[2],'S/ 12.50');
+  assert.ok(!JSON.stringify(story).includes('USD'));
+  assert.deepEqual(material,original);
 });

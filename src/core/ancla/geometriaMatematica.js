@@ -129,6 +129,7 @@
     }
 
     if (NestingTextil.desempaquetarSuperMoldes) {
+      layoutResult.superMoldesMap=superMoldesMap;
       var infoDesempaquetado = NestingTextil.desempaquetarSuperMoldes(layoutResult, superMoldesMap);
       if (NestingTextil.calcularMetricasCorteCompartido) {
         layoutResult.metricas_r15 = NestingTextil.calcularMetricasCorteCompartido(infoDesempaquetado);

@@ -12,7 +12,7 @@ async function copy(relative){
   const content=await fs.readFile(source,'utf8');
   const refs=[...content.matchAll(/(?:src|href)=["']((?:src|SVGnest-master)\/[^"']+)["']/g)].map(m=>m[1]);
   // Worker dependencies are JavaScript strings, so they never appear in HTML.
-  if(relative.endsWith('.js'))for(const m of content.matchAll(/["']\/?(SVGnest-master\/[^"'?#\s]+\.js)["']/g))refs.push(m[1]);
+  if(relative.endsWith('.js'))for(const m of content.matchAll(/["']\/?((?:SVGnest-master|src)\/[^"'?#\s]+\.js)["']/g))refs.push(m[1]);
   if(relative.endsWith('.css'))for(const m of content.matchAll(/(?:url\(["']?|@import\s+["'])([^)'"\s]+)/g)){if(!/^(?:data:|https?:|#)/.test(m[1]))refs.push(path.posix.join(path.posix.dirname(relative),m[1]));}
   for(const ref of refs)await copy(ref);
 }

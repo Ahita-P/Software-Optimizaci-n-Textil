@@ -8,6 +8,11 @@
   const empty = () => ({ version: 1, totalRuns: 0, best: null, recent: [] });
   const finite = (value) => typeof value === 'number' && Number.isFinite(value);
 
+  function storedEngineInfo(row) {
+    try { return JSON.parse(row.registro_json || 'null')?.engine_info || null; }
+    catch { return null; }
+  }
+
   function usage(result) {
     if (!result) return null;
     if (finite(result.porcentaje_uso) && result.porcentaje_uso >= 0 && result.porcentaje_uso <= 1) return result.porcentaje_uso * 100;
@@ -71,6 +76,7 @@
       size: row.talla || '',
       fabric: template.name || data.materials?.[template.fabric]?.name || (template.fabric === 'secundaria' ? 'Tela secundaria' : 'Tela principal'),
       engine: row.motor || data.engine || '',
+      engineInfo: data.engine_info || null,
       utilization: Number.isFinite(template.utilization) ? template.utilization : Number(row.aprovechamiento),
       produced: row.producidas==null?null:Number(row.producidas),
       widthMm: template.widthMm,
@@ -88,6 +94,7 @@
         product: row.producto || 'Plan de corte',
         size: row.talla || '',
         engine: row.motor || '',
+        engineInfo: storedEngineInfo(row),
         status: row.estado || '',
         utilization: row.aprovechamiento == null ? null : Number(row.aprovechamiento),
         produced: row.producidas == null ? null : Number(row.producidas),

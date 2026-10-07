@@ -25,7 +25,7 @@
   function verificarConteos(groups,definition,target,rescueOnly) {
     definition.moldes.forEach(m=>{
       var count=0;
-      groups.filter(g=>g.fabric_id===(m.fabric_id||'principal')).forEach(g=>g.plantillas.forEach(t=>{
+      groups.filter(g=>(m.fabric_ids||[m.fabric_id||'principal']).includes(g.fabric_id)).forEach(g=>g.plantillas.forEach(t=>{
         var combined=t.resultado_relleno?.resultado_combinado;
         var svg=(rescueOnly?combined:combined||t.resultado)?.svg_element;
         if(!svg)return;

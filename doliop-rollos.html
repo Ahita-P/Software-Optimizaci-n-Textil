@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DoliOp Studio — Rollos</title>
-  <script>document.documentElement.dataset.theme="warm";</script>
+  <script src="src/scripts/desktop-paint.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1491,7 +1491,14 @@
       <!-- ═══ TOPBAR (CABECERA PRINCIPAL) ═══ -->
       <header class="topbar desktop-topbar" data-shell-module="rollos">
   <div class="desktop-brand" data-tauri-drag-region>
-    <a href="doliop-bento-dashboard.html" aria-label="DoliOp Studio · Inicio">DoliOp Studio</a>
+    <a class="desktop-brand-link" href="doliop-bento-dashboard.html" aria-label="DoliOp Studio · Inicio">
+      <span class="desktop-brand-logo" aria-hidden="true">
+        <img class="brand-light" src="assets/brand/doliop-studio-logo-negro.svg" alt="" width="466" height="112">
+        <img class="brand-dark" src="assets/brand/doliop-studio-logo-blanco.svg" alt="" width="466" height="112">
+        <img class="brand-warm" src="assets/brand/doliop-studio-logo-calido.svg" alt="" width="466" height="112">
+        <img class="brand-cold" src="assets/brand/doliop-studio-logo-frio.svg" alt="" width="466" height="112">
+      </span>
+    </a>
     <span class="desktop-module-label" data-tauri-drag-region>Rollos</span>
   </div>
   <div class="desktop-search" id="topbarSearchContainer">
@@ -1529,12 +1536,7 @@
           <div class="fused-sidebar-content">
             <!-- Monograma Superior -->
             <a href="doliop-bento-dashboard.html" class="sidebar-top-box module-nav-link" aria-label="DoliOp Studio">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-                <path d="M17.5 14v7M14 17.5h7"/>
-              </svg>
+              <span class="desktop-brand-symbol" aria-hidden="true"></span>
               <div class="sidebar-flyout-pill">DoliOp Studio</div>
             </a>
 
@@ -1657,7 +1659,7 @@
             <aside class="inventory-side">
               <section class="stock-overview" aria-labelledby="stockOverviewTitle"><div class="stock-illustration"><svg viewBox="0 0 240 130" fill="none" aria-hidden="true" class="fabric-illustration"><path class="fabric-sheet" d="M53 28h129c16 0 28 12 28 27v45c-42 16-77-7-124 6V50"/><ellipse class="fabric-roll" cx="53" cy="52" rx="25" ry="27"/><ellipse cx="53" cy="52" rx="13" ry="15"/><ellipse cx="53" cy="52" rx="4" ry="5"/><path d="M78 52h131M86 62h115M86 69h115M86 76h115M86 83h115M94 28v21M106 28v21M118 28v21M130 28v21M142 28v21M154 28v21M166 28v21M178 29v20" class="fabric-weave"/><path d="M28 106v10m181-6v10M28 114h181m-177-4-4 4 4 4m173-8 4 4-4 4" class="fabric-dimension"/></svg></div><span class="rolls-eyebrow">ANTES DE CORTAR</span><h2 id="stockOverviewTitle">Conoce tu tela.<br> Aprovecha cada metro.</h2><p>Revisa el ancho y el metraje disponible antes de preparar un nuevo acomodo.</p><a href="doliop-nesting.html" class="rolls-text-link">Preparar un corte <span aria-hidden="true">↗</span></a></section>
               <section class="stock-panel" aria-labelledby="stockDistributionTitle"><div class="stock-panel-heading"><h2 id="stockDistributionTitle">Tela disponible</h2><span>por material</span></div><div id="stockDistBars"></div></section>
-              <section class="stock-panel" id="stockAlerts" aria-labelledby="stockAlertsTitle"><div class="stock-panel-heading"><h2 id="stockAlertsTitle">Atención al metraje</h2><span id="stockAlertCount"></span></div><p class="stock-panel-hint">Rollos con menos de 15 m disponibles.</p><div id="stockAlertsList"></div></section>
+              <section class="stock-panel" id="stockAlerts" aria-labelledby="stockAlertsTitle"><div class="stock-panel-heading"><h2 id="stockAlertsTitle">Atención al metraje</h2><span id="stockAlertCount"></span></div><p class="stock-panel-hint">La campana avisa al llegar a este metraje. Los rollos agotados siempre se muestran.</p><form id="stockThresholdForm" class="stock-threshold-form"><label for="lowStockThreshold">Avisar con <input id="lowStockThreshold" type="number" min="0" step="0.1" required> m o menos</label><button type="submit">Guardar umbral</button></form><div id="stockAlertsList"></div></section>
             </aside>
           </div>
           <div class="inventory-toast" id="inventoryToast" role="status" hidden></div>

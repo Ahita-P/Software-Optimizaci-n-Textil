@@ -1,93 +1,43 @@
-/**
- * src/engines/deepnest/adapter.js — Adaptador para el motor Deepnest
- * 
- * Usa el contrato PieceInput/NestResult con la configuración SVGnest para huecos.
- */
-
+/* Compatibility ID for the SVGnest holes profile, retained for saved configurations. */
 (function(root) {
   'use strict';
+  var commonjs = typeof module !== 'undefined' && module.exports;
+  var registry = commonjs ? require('../registry') : root.NestingTextil?.EngineRegistry;
 
-  var Registry = (typeof require !== 'undefined' && typeof module !== 'undefined' && module.exports)
-    ? require('../registry')
-    : (root.NestingTextil && root.NestingTextil.EngineRegistry ? root.NestingTextil.EngineRegistry : null);
-
-  /**
-   * Implementación de nestOnce para Deepnest cumpliendo el contrato común.
-   * 
-   * @param {Array<PieceInput>} pieces
-   * @param {CanvasInput} canvas
-   * @param {NestOptions} options
-   * @returns {Promise<NestResult>}
-   */
   async function nestOnce(pieces, canvas, options) {
     options = options || {};
-
-    // Si tenemos el adaptador SVGnest base disponible en el entorno del navegador,
-    // Deepnest utiliza la configuración de alta densidad de Minkowski para procesar
-    var isQuick = options.fidelity === 'quick';
-    var iterMax = options.iteracionesMax || (isQuick ? 3 : 15);
-    var rotCount = options.rotations || (isQuick ? 2 : 4);
-
-    // Si existe SvgNestAdapter en el runtime, delegamos en el pipeline con configuración Deepnest
-    var svgnestAdapter = (root.NestingTextil && root.NestingTextil.SvgNestAdapter) || (typeof require !== 'undefined' ? require('../svgnest/adapter') : null);
-
-    if (svgnestAdapter && typeof svgnestAdapter.nestOnce === 'function') {
-      var res = await svgnestAdapter.nestOnce(pieces, canvas, {
-        fidelity: options.fidelity,
-        iteracionesMax: iterMax,
-        rotations: rotCount,
-        spacing: options.spacing !== undefined ? options.spacing : 2,
-        useHoles: options.useHoles !== undefined ? !!options.useHoles : false,
-        exploreConcave: options.exploreConcave !== undefined ? !!options.exploreConcave : false,
-        signal: options.signal,
-        onProgreso: options.onProgreso
-      });
-
-      return {
-        placements: res.placements || [],
-        fitsCompletely: !!res.fitsCompletely,
-        desperdicio_pct: res.waste_percent,
-        area_piezas_mm2: res.area_piezas_mm2,
-        spacing_mm: res.spacing_mm,
-        waste_percent: typeof res.waste_percent === 'number' ? res.waste_percent : 50,
-        unplaced: res.unplaced || [],
-        porcentaje_uso: res.porcentaje_uso || 0,
-        piezas_colocadas: res.piezas_colocadas || 0,
-        total_piezas: res.total_piezas || 0,
-        lienzos_usados: res.lienzos_usados ?? 0,
-        no_colocadas: res.no_colocadas || 0,
-        colocaciones: res.colocaciones || [],
-        svg_element: res.svg_element || null
-      };
+    var base = root.NestingTextil?.SvgNestAdapter || (commonjs ? require('../svgnest/adapter') : null);
+    if (!base || typeof base.nestOnce !== 'function') {
+      throw new Error('SVGnest no está disponible para ejecutar el modo con huecos.');
     }
-
-    throw new Error('Adaptador Deepnest: No se encontró un motor de cálculo geométrico activo en el entorno actual.');
+    var quick = options.fidelity === 'quick';
+    return base.nestOnce(pieces, canvas, Object.assign({}, options, {
+      iteracionesMax: options.iteracionesMax ?? (quick ? 3 : 15),
+      rotations: options.rotations ?? (quick ? 2 : 4),
+      spacing: options.spacing ?? 2,
+      useHoles: options.useHoles ?? true,
+      exploreConcave: options.exploreConcave ?? false
+    }));
   }
 
-  var DeepnestAdapter = {
+  var adapter = {
     engineId: 'deepnest',
-    name: 'Deepnest (adaptador SVGnest en navegador)',
+    name: 'SVGnest · con huecos',
     metadata: {
-      relative_speed: 'slow',
+      backend: 'svgnest-js',
+      native: false,
+      default_use_holes: true,
       supports_holes: true,
       supports_concave: true,
-      ideal_for: 'Moldes complejos con curvas cerradas, escotes y optimización de alta densidad aprovechando aberturas internas.',
-      warnings: 'En este entorno utiliza el motor JavaScript SVGnest; no ejecuta C++ ni WASM.'
+      ideal_for: 'Busca posiciones también dentro de aberturas reales de los moldes, respetando sus giros y la separación de corte.',
+      warnings: 'El identificador deepnest es un perfil de compatibilidad de SVGnest; no ejecuta el Deepnest original.'
     },
     nestOnce: nestOnce
   };
-
-  // Registrar en el registry central
-  var reg = Registry || (root.NestingTextil && root.NestingTextil.EngineRegistry);
-  if (reg && reg.registerEngine) {
-    reg.registerEngine('deepnest', DeepnestAdapter);
-  }
-
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = DeepnestAdapter;
-  }
+  if (registry) registry.registerEngine('deepnest', adapter);
+  if (commonjs) module.exports = adapter;
   if (typeof window !== 'undefined') {
     window.NestingTextil = window.NestingTextil || {};
-    window.NestingTextil.DeepnestAdapter = DeepnestAdapter;
+    window.NestingTextil.DeepnestAdapter = adapter;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

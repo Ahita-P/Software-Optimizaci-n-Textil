@@ -2,6 +2,7 @@
   'use strict';
   var nt = root.NestingTextil = root.NestingTextil || {};
   var registry = typeof module !== 'undefined' && module.exports ? require('../registry') : nt.EngineRegistry;
+  var orientation = root.NestingOrientation || (typeof require==='function'?require('../../motor/orientacion'):null);
   var escape = function(s) { return String(s).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]; }); };
   var activeRun = false;
   function build(pieces, canvas) {
@@ -20,9 +21,14 @@
       var rotations = p.rotaciones_permitidas || p.allowed_rotations_deg || p.allowed_rotations || [0,180];
       if (!rotations.length || !rotations.every(Number.isFinite)) throw new Error('Giros inválidos: '+id);
       geometries[id] = d;
+      var fixed=p.fixedPosition,fixedAttr='';
+      if(fixed){
+        if(qty!==1||![fixed.x,fixed.y,fixed.rotation].every(Number.isFinite))throw new Error('Posición fija inválida.');
+        fixedAttr=' data-fixed-position="'+escape(JSON.stringify(fixed))+'"';
+      }
       for(var j=0;j<qty;j++) {
         total++;
-        svg += '<path id="p_'+total+'" data-instance-id="instance_'+total+'" data-piece-id="'+escape(id)+'" data-rotations="'+rotations.join(',')+'" d="'+escape(d)+'" fill="none" stroke="#1d2525" stroke-width="0.3"/>';
+        svg += '<path id="p_'+total+'" data-instance-id="instance_'+total+'" data-piece-id="'+escape(id)+'" data-rotations="'+rotations.join(',')+'"'+fixedAttr+' d="'+escape(d)+'" fill="none" stroke="#1d2525" stroke-width="0.3"/>';
       }
     });
     return { svg:svg+'</svg>', total:total, width:width, height:height, geometries:geometries };
@@ -51,7 +57,9 @@
         engine.stop();
         if (engine.setGeometryMemo) engine.setGeometryMemo(memo || null);
         if (memo) memo.begin();
-        engine.config({spacing:options.spacing ?? 2, rotations:options.rotations || 2, populationSize:options.populationSize ?? 6, mutationRate:options.mutationRate ?? 10, curveTolerance:options.curveTolerance ?? 0.1, useHoles:!!options.useHoles, exploreConcave:!!options.exploreConcave});
+        var policy=orientation.policy(options.orientacion_acomodo ?? options.placementOrientation,canvas);
+        engine.config({spacing:options.spacing ?? 2, rotations:options.rotations || 2, populationSize:options.populationSize ?? 6, mutationRate:options.mutationRate ?? 10, curveTolerance:options.curveTolerance ?? 0.1, useHoles:!!options.useHoles, exploreConcave:!!options.exploreConcave,
+          placementOrientation:policy.edge,placementObjective:policy.objective});
         var parsed=engine.parsesvg(info.svg);
         engine.setbin(parsed.querySelector('#bin'));
       } catch(error) {finish(error);return;}
@@ -71,8 +79,14 @@
               });
             });
             var extent=nt.calcularLargoMaximoUsado ? copies.reduce(function(n,svg){return n+nt.calcularLargoMaximoUsado({canvas:{ancho:info.width,alto:info.height},resultado:{svg_element:svg,spacing_mm:options.spacing??2}});},0) : Infinity;
+            var rank=policy.objective==='legacy'?[extent]:copies.reduce(function(sum,svg){
+              var b=nt.calcularBoundingBoxGlobalPiezas({resultado:{svg_element:svg}});
+              if(!b)return [Infinity];
+              var values=orientation.score({x:b.minX,y:b.minY,width:b.width,height:b.height},{x:0,y:0,width:info.width,height:info.height},policy);
+              return values.map(function(n,i){return n+(sum[i]||0);});
+            },[]);
             // Prioritize a complete single sheet; never trade pieces for utilization.
-            if(!best || (fits && !best.fitsCompletely) || (fits===best.fitsCompletely && (placed>best.piezas_colocadas || (placed===best.piezas_colocadas && (list.length<best.lienzos_usados || (list.length===best.lienzos_usados && extent<best.largo_ocupado_mm-.001)))))) {
+            if(!best || (fits && !best.fitsCompletely) || (fits===best.fitsCompletely && (placed>best.piezas_colocadas || (placed===best.piezas_colocadas && (list.length<best.lienzos_usados || (list.length===best.lienzos_usados && orientation.better(rank,best.orientation_rank))))))) {
               var placements=[];
               copies.forEach(function(svg,sheetIndex){
                 svg.setAttribute('width',info.width+'mm'); svg.setAttribute('height',info.height+'mm');
@@ -95,6 +109,7 @@
               });
               var use=Math.min(1,area/(info.width*info.height*list.length));
               best={placements:placements,fitsCompletely:fits,waste_percent:(1-use)*100,desperdicio_pct:(1-use)*100,unplaced:[],porcentaje_uso:use,piezas_colocadas:placed,total_piezas:info.total,lienzos_usados:list.length,no_colocadas:Math.max(0,info.total-placed),colocaciones:copies,svg_resultados:copies,svg_element:copies[0],area_piezas_mm2:area,spacing_mm:options.spacing ?? 2,largo_ocupado_mm:extent};
+              best.orientation_rank=rank;best.orientacion_acomodo=policy.edge;
               for(var u=placed;u<info.total;u++)best.unplaced.push('unplaced_'+u);
               stale=0;
             } else stale++;
@@ -105,7 +120,8 @@
       if(started===false)finish(new Error('El motor no pudo iniciar con los moldes seleccionados.'));
     });
   }
-  var adapter={engineId:'svgnest',name:'SVGnest',metadata:{relative_speed:'fast',supports_holes:false,supports_concave:true},nestOnce:nestOnce,buildInput:build};
+  var adapter={engineId:'svgnest',name:'SVGnest · estándar',metadata:{backend:'svgnest-js',native:false,default_use_holes:false,supports_holes:true,supports_concave:true,
+    ideal_for:'Busca el acomodo de contornos rectos o curvos sin colocar otras piezas dentro de sus aberturas.'},nestOnce:nestOnce,buildInput:build};
   if(registry)registry.registerEngine('svgnest',adapter);
   nt.SvgNestAdapter=adapter;
   if(typeof module!=='undefined' && module.exports)module.exports=adapter;

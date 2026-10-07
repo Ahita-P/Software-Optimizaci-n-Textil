@@ -140,22 +140,6 @@ export const RolloService = {
     return true;
   },
 
-  // Descuenta metraje usado tras una tirada de corte
-  async descontarMetraje(idRollo, metrosUsados) {
-    const db = await getDb();
-    const rows = await db.select('SELECT restante FROM Rollo WHERE idRollo = $1 AND activo = 1;', [idRollo]);
-    if (!rows.length) return false;
-    const nuevoRestante = Math.max(0, rows[0].restante - Number(metrosUsados));
-    const nuevoEstado = nuevoRestante === 0 ? 'agotado' : 'en_uso';
-    await db.execute(
-      `UPDATE Rollo 
-       SET restante = $1, estado = $2 
-       WHERE idRollo = $3;`,
-      [nuevoRestante, nuevoEstado, idRollo]
-    );
-    return nuevoRestante;
-  },
-
   // Eliminación Lógica
   async delete(id) {
     const db = await getDb();
@@ -400,7 +384,7 @@ export const NestingResultService = {
     if (!isTauri()) throw new Error('SQLite está disponible en la aplicación de escritorio.');
     const db = await getDb();
     return db.select(
-      "SELECT r.*, m.nombre AS material_nombre, m.clave_local AS material_local, m.gramaje, m.costo_m2 FROM Rollo r JOIN Material m ON r.idMaterial=m.idMaterial WHERE r.activo=1 AND m.activo=1 AND r.estado!='agotado' ORDER BY r.idRollo DESC"
+      "SELECT r.*, m.nombre AS material_nombre, m.clave_local AS material_local, m.gramaje, m.costo_m2 FROM Rollo r JOIN Material m ON r.idMaterial=m.idMaterial WHERE r.activo=1 AND m.activo=1 AND r.estado!='agotado' AND r.restante>0 ORDER BY r.idRollo DESC"
     );
   },
 
@@ -413,8 +397,8 @@ export const NestingResultService = {
 
   async getPlan(id) {
     const db = await getDb();
-    const rows = await db.select('SELECT plan_json FROM Ejecucion WHERE idEjecucion=$1 AND activo=1', [id]);
-    return rows[0]?.plan_json ? JSON.parse(rows[0].plan_json) : null;
+    const rows = await db.select('SELECT plan_json,registro_json FROM Ejecucion WHERE idEjecucion=$1 AND activo=1', [id]);
+    return rows[0]?.plan_json ? {...JSON.parse(rows[0].registro_json||'{}'),...JSON.parse(rows[0].plan_json)} : null;
   }
 
 };
