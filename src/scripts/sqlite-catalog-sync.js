@@ -5,12 +5,11 @@ import { prepareLegacyRuns } from './unification-data.mjs';
 const legacyKeys=['doliop_products_catalog','doliop_materials_catalog','doliop_rolls_inventory','nestingTextil_productos_usuario','nestingTextil_moldes_editados','nestingTextil_tallas_activas','nestingTextil_productos','nestingTextil_telas','nestingTextil_umbral','doliop_dashboard_results_v1','doliop_last_cut_plan','doliop-bento-theme','doliop_theme'];
 async function initialize() {
   const db=await getDb();
-  const migrated=await db.select("SELECT resumen_json,origen_json FROM MigracionDatos WHERE clave='unified-storage-v1'");
-  let legacy=migrated.length?JSON.parse(migrated[0].origen_json):{};
+  const pending=legacyKeys.map(key=>[key,localStorage.getItem(key)]).filter(([,raw])=>raw!==null);
+  const migrated=await db.select("SELECT "+(pending.length?'origen_json':'clave')+" FROM MigracionDatos WHERE clave='unified-storage-v1'");
+  let legacy=migrated.length&&pending.length?JSON.parse(migrated[0].origen_json):{};
   if(!migrated.length) {
-    for(const key of legacyKeys) {
-      const raw=localStorage.getItem(key);
-      if(raw===null)continue;
+    for(const [key,raw] of pending) {
       if(key==='doliop-bento-theme'||key==='doliop_theme')legacy[key]=raw;
       else { try{legacy[key]=JSON.parse(raw);}catch{throw new Error('No se pudo leer el dato anterior '+key+'. Su respaldo se conserva.');} }
     }
@@ -18,14 +17,15 @@ async function initialize() {
     await invoke('unificar_almacenamiento_local',{legacy,runs:prepareLegacyRuns(legacy)});
   }
   // A committed SQLite archive exists before removing the superseded browser copies.
-  for(const key of legacyKeys){
-    const raw=localStorage.getItem(key);if(raw===null)continue;
+  for(const [key,raw] of pending){
     let value=raw;try{if(!key.includes('theme'))value=JSON.parse(raw);}catch{continue;}
     if(JSON.stringify(value)===JSON.stringify(legacy[key]))localStorage.removeItem(key);
   }
-  const products=window.DoliOpDB ? await window.DoliOpDB.refresh() : await ProductoService.getAll();
+  const [products,saved]=await Promise.all([
+    window.DoliOpDB ? window.DoliOpDB.refresh() : ProductoService.getAll(),
+    SettingsService.get('appearance.theme')
+  ]);
   window.DoliOpDB?.markReady();
-  const saved=await SettingsService.get('appearance.theme');
   applyTheme(saved||'warm');
   window.dispatchEvent(new CustomEvent('doliop:catalog-ready',{detail:{products:products.length}}));
   return products;

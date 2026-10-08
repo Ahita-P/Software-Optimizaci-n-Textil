@@ -3349,21 +3349,25 @@ html, body {
 
 .btn-stop-dock {
   width: 100%;
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 9px 16px;
+  min-height: 42px;
+  padding: 10px 16px;
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  color: var(--accent-coral);
+  border-radius: 8px;
+  color: var(--accent-danger, var(--accent-coral));
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
 }
+.btn-stop-dock[hidden] { display: none !important; }
+.btn-stop-dock > svg { flex: 0 0 16px; width: 16px; height: 16px; }
+.btn-stop-dock > span { line-height: 1.4; }
 .btn-stop-dock:hover {
-  border-color: var(--accent-coral);
+  border-color: currentColor;
 }
 
 .progress-dock-bar {

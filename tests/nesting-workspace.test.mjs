@@ -21,6 +21,22 @@ test('a failed write is retained for retry and does not poison the saving queue'
   let fail=true,persisted=null;const writer=createDraftWriter(()=>({quantity:50}),async draft=>{if(fail)throw Error('SQLite ocupada');persisted=draft;});
   writer.dirty();await assert.rejects(writer.flush(),/ocupada/);fail=false;await writer.flush();assert.equal(persisted.quantity,50);
 });
+test('leaving an unchanged preparation does not write it again to SQLite',async()=>{
+  let current={quantity:100,phase:2},writes=0;
+  const writer=createDraftWriter(()=>structuredClone(current),async()=>{writes++;});
+  writer.initialize(current);
+  for(let n=0;n<5;n++){writer.dirty();await writer.flush();}
+  assert.equal(writes,0);
+  current.phase=3;writer.dirty();await writer.flush();assert.equal(writes,1);
+  writer.dirty();await writer.flush();assert.equal(writes,1);
+});
+test('repeat events during a slow save do not duplicate the same draft',async()=>{
+  let release;const writes=[];
+  const writer=createDraftWriter(()=>({quantity:80}),async draft=>{writes.push(draft);await new Promise(r=>release=r);});
+  writer.dirty();const first=writer.flush();await new Promise(r=>setImmediate(r));
+  writer.dirty();const navigation=writer.flush();release();await Promise.all([first,navigation]);
+  assert.deepEqual(writes,[{quantity:80}]);
+});
 test('restores both canvases and preserves configuration while discarding deleted catalog references',()=>{
   const draft={phase:3,resultId:7,globals:{_productoActivoKey:'p1',_productoRellenoKey:'deleted',_moldesSecundariosIds:[1,2,99]},
     canvases:{active:'secundaria',principal:{telaId:'m1',ancho:150,largo:250},secundaria:{telaId:'deleted',ancho:140,largo:300}},fields:{inputCantidad:{value:'100'}}};

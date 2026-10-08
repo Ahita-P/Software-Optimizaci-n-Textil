@@ -3,6 +3,7 @@ await catalogReady;
 import { HistoryService } from '../services/history.js';
 import { normalize, states, number, date, templateName, templateRows, canvasRows, fabricName, outcome, orderComparison, productionTable, materialStory, rulesTable, consumptionTable } from './report-data.mjs';
 import { parseSvg } from './report-svg.js';
+import { openCutInventory } from './cut-inventory-dialog.js';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
@@ -53,10 +54,13 @@ function renderDetail(){
   $('detailId').textContent='EJECUCIÓN #'+r.row.id;$('detailState').textContent=r.status;$('detailState').className='report-state state-'+r.row.estado;
   $('detailTitle').textContent=r.title;$('detailMeta').textContent=`${r.size||'Sin talla registrada'} · ${date(r.row.fecha)} · ${r.row.motor}`;notice('');switchTab('Summary');
   $('reportPdf').disabled=false;
+  $('reportConfirmCut').hidden=r.row.estado!=='COMPLETADO';
+  $('reportConfirmCut').disabled=!!r.consumption?.length;
+  $('reportConfirmCut').textContent=r.consumption?.length?'Corte confirmado':'Confirmar corte';
   const summary=$('panelSummary');summary.replaceChildren();
   const result=outcome(r),insight=el('div','report-insight');insight.append(el('span','report-eyebrow','LO QUE OBTUVISTE'),el('h3','',result.title),el('p','',result.text));summary.append(insight);
   if(r.consumption?.length)summary.append(section('Corte confirmado · tela descontada',comparison(consumptionTable(r)),el('p','report-explanation','Confirmado el '+date(r.consumption[0].confirmado_en)+'. Incluye todas las capas y sus márgenes. Reabrir o exportar este reporte no vuelve a descontar tela.')));
-  else if(r.row.estado==='COMPLETADO')summary.append(section('Corte pendiente de confirmación',el('p','report-explanation','El cálculo está guardado sin descontar tela. Abre el plan en Nesting, vincula los rollos y pulsa Confirmar corte cuando vayas a realizarlo.')));
+  else if(r.row.estado==='COMPLETADO')summary.append(section('Corte pendiente de confirmación',el('p','report-explanation',r.bindings.length?'Los rollos están vinculados. Pulsa Confirmar corte para revisar el consumo y registrar el descuento cuando realices el corte.':'El cálculo está guardado sin descontar tela. Pulsa Confirmar corte: podrás revisar y vincular los rollos antes de descontar el metraje.')));
   summary.append(section('Pedido frente al resultado',comparison(orderComparison(r)),el('p','report-explanation','Son prendas completas previstas por el cálculo. La producción física y las existencias del inventario no se modifican al guardar este reporte.')));
   if(r.templates.length)summary.append(section('Cómo se completa el corte',comparison(productionTable(r)),el('p','report-explanation','Cada plantilla se muestra una sola vez: repítela la cantidad indicada. Si una prenda usa dos telas, ambas aportan piezas a las mismas prendas; sus totales no se suman.')));
   if(r.row.error_mensaje)summary.append(el('p','report-note error',r.row.error_mensaje));
@@ -73,7 +77,7 @@ function renderDetail(){
     block.append(el('p','report-note',story.returnNote));if(story.shared)block.append(el('p','report-note',story.shared));summary.append(block);
   }
   if(r.bindings.length)summary.append(section('Rollos vinculados',...r.bindings.map(b=>specs([['Material',b.material.name],['Lote',b.roll.lot||'Sin lote'],['Ancho',number(b.roll.width_cm)+' cm']]))));
-  else summary.append(el('p','report-note','Esta ejecución no tiene un rollo de inventario vinculado. Sus planos y parámetros están conservados.'));
+  else summary.append(el('p','report-note',r.row.estado==='COMPLETADO'?'Rollo pendiente de vinculación. Puedes completar este paso desde Confirmar corte, conservando los planos y parámetros del resultado.':'Esta ejecución no tiene un corte físico preparado. El inventario permanece sin cambios.'));
   renderPlans(0);renderRules();renderLogs();
 }
 function renderPlans(index){
@@ -114,6 +118,8 @@ $('reportPdf').onclick=async()=>{
   finally{if(detail===report)$('reportPdf').disabled=false;}
 };
 window.addEventListener('doliop:inventory-changed',()=>{if(selected)select(selected);});
+window.addEventListener('doliop:plan-linked',event=>{if(selected===event.detail.id)select(selected);});
+$('reportConfirmCut').onclick=()=>{if(detail)openCutInventory(detail.row.id);};
 $('reportFilters').onsubmit=e=>{e.preventDefault();page=0;refresh();};
 for(const id of ['reportState','reportFrom','reportTo'])$(id).onchange=()=>{page=0;refresh();};
 $('reportSearch').oninput=()=>{clearTimeout(filterTimer);filterTimer=setTimeout(()=>{page=0;refresh();},220);};

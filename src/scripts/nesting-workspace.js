@@ -78,6 +78,7 @@ if(enabled){
     root.DoliopNestingRules?.updateOrientation();
     root.seleccionarModoPrioridad(root._prioridadSeleccionActiva);
     root.cambiarTabMoldesFase2?.(root._fase2TabActiva);
+    root.actualizarSelectTallasRelleno?.();
     root.onToggleMaxRellenoFase1?.(root._modoMaxRelleno);root.onCambioMotorSeleccionado?.(document.getElementById('selMotor').value);
     root.actualizarSimuladorRollo();root.actualizarResumenSidebarFase3();
     root.actualizarStickyOrderStrip();root.actualizarDockResumen();root.irAFase(saved.phase);
@@ -87,7 +88,7 @@ if(enabled){
   const ready=(async()=>{
     await root.__DOLIOP_NESTING_READY__;
     await root.DoliopNestingRules?.ready;
-    try{const draft=await SettingsService.get(key);const saved=draft?.version===1?apply(draft):null;
+    try{const draft=await SettingsService.get(key);writer.initialize(draft);const saved=draft?.version===1?apply(draft):null;
       if(saved)await root.cargarTelasDesdeInventario();
       if(new URLSearchParams(location.search).has('nuevo')){fresh();history.replaceState(null,'',location.pathname);return null;}return saved;}
     catch(error){notice(error);}finally{restoring=false;baseline=decisions();}

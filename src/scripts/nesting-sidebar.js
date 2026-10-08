@@ -12,6 +12,7 @@
   liquid.innerHTML = '<svg class="sidebar-liquid-filter" width="0" height="0"><defs><filter id="sidebar-liquid-merge" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter></defs></svg><div class="sidebar-liquid-orbs"><i></i><i></i></div>';
   rail.prepend(liquid);
   let hovered = null;
+  let navigating = null;
   function follow(button) {
     hovered = button;
     const bounds = button.getBoundingClientRect(), parent = rail.getBoundingClientRect();
@@ -26,7 +27,14 @@
       if (!motion.matches) button.animate([{ transform: 'scale(1)' }, { transform: 'scale(.91,1.04)' }, { transform: 'scale(1.025,.985)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
     });
   });
-  rail.addEventListener('pointerleave', () => { hovered = null; liquid.classList.remove('is-visible'); });
+  window.addEventListener('doliop:navigating', ({detail}) => {
+    navigating=[...rail.querySelectorAll('a[href]')].find(link=>new URL(link.href).pathname===new URL(detail.href).pathname);
+    if(navigating){follow(navigating);navigating.classList.add('is-navigating');navigating.setAttribute('aria-busy','true');}
+  });
+  function clearNavigation(){navigating?.classList.remove('is-navigating');navigating?.removeAttribute('aria-busy');navigating=null;}
+  window.addEventListener('doliop:navigation-cancelled',clearNavigation);
+  window.addEventListener('pageshow',event=>{if(event.persisted)clearNavigation();});
+  rail.addEventListener('pointerleave', () => { if(navigating)return;hovered = null; liquid.classList.remove('is-visible'); });
   rail.addEventListener('focusout', event => { if (!rail.contains(event.relatedTarget)) { hovered = null; liquid.classList.remove('is-visible'); } });
   new ResizeObserver(() => { if (hovered) follow(hovered); }).observe(rail);
 

@@ -20,6 +20,8 @@ for(const route of routes){const html=await fs.readFile(path.join(project,'dist'
 // Classic worker library resolves these scripts dynamically in its own directory.
 for(const f of ['SVGnest-master/util/eval.js','src/scripts/catalog-import.js'])if(await fs.stat(path.join(project,f)).catch(()=>null))await copy(f);
 await fs.copyFile(path.join(project,'SVGnest-master/LICENSE.txt'),path.join(project,'dist/SVGnest-master/LICENSE.txt'));
+await fs.mkdir(path.join(project,'dist/assets/fonts'),{recursive:true});
+await fs.copyFile(path.join(project,'assets/fonts/OFL-PlusJakartaSans.txt'),path.join(project,'dist/assets/fonts/OFL-PlusJakartaSans.txt'));
 const pages=(await fs.readdir(path.join(project,'dist'))).filter(f=>f.endsWith('.html'));
 if(pages.length!==5||pages.some(p=>!routes.includes(p)))throw new Error('The build contains an unexpected app interface.');
 console.log('Runtime: five app interfaces; only referenced assets, no legacy catalogs or test interfaces.');

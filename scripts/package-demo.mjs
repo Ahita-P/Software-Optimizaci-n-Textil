@@ -38,9 +38,12 @@ if(!portableOnly)await fs.access(installerSource);
 await fs.mkdir(portable,{recursive:true});
 await fs.copyFile(release,portableExe);
 await fs.cp(path.join(project,'demo-resources/Moldes'),path.join(portable,'Moldes'),{recursive:true});
+await fs.copyFile(path.join(project,'assets/fonts/OFL-PlusJakartaSans.txt'),path.join(portable,'OFL-PlusJakartaSans.txt'));
 const setup=portableOnly?null:path.join(destination,productName.replaceAll(' ','-')+'-Demo-v'+version+'-setup.exe');
 if(setup)await fs.copyFile(installerSource,setup);
 await fs.mkdir(path.join(destination,'docs'),{recursive:true});
+await fs.copyFile(path.join(project,'docs/CORRECCION-INICIO-NESTING-0.3.21.md'),path.join(destination,'docs/CORRECCION-INICIO-NESTING-0.3.21.md'));
+await fs.copyFile(path.join(project,'docs/CONFIRMACION-CORTE-Y-VINCULACION-0.3.20.md'),path.join(destination,'docs/CONFIRMACION-CORTE-Y-VINCULACION-0.3.20.md'));
 await fs.copyFile(path.join(project,'docs/CENTRADO-LIENZO-0.3.15.md'),path.join(destination,'docs/CENTRADO-LIENZO-0.3.15.md'));
 await fs.copyFile(path.join(project,'docs/PLAN-PROGRESO-Y-RESCATE-0.3.16.md'),path.join(destination,'docs/PLAN-PROGRESO-Y-RESCATE-0.3.16.md'));
 await fs.copyFile(path.join(project,'docs/USABILIDAD-INTERFACES-0.3.14.md'),path.join(destination,'docs/USABILIDAD-INTERFACES-0.3.14.md'));
@@ -73,6 +76,18 @@ Las versiones anteriores se conservan. No se reemplaza la base del usuario.
 En otro equipo, importa la carpeta Moldes desde Productos y registra telas/rollos.
 Esta distribución incluye los SVG para importar; no contiene la base ni el historial
 personal del equipo de desarrollo. SQLite se crea en el perfil de cada usuario.
+
+Las nuevas ejecuciones vinculan el rollo elegido en Telas si sigue disponible y
+cubre el corte. Calcular, guardar o vincular un resultado conserva el inventario.
+Confirmar corte aparece en Nesting y Reportes. En resultados anteriores sin rollo,
+abre primero la selección y pulsa Vincular rollos y revisar consumo.
+Solo Confirmar y descontar tela registra el consumo físico, una vez por ejecución.
+Detalles: docs/CONFIRMACION-CORTE-Y-VINCULACION-0.3.20.md.
+
+En Reglas, Lanzar Nesting Textil en la barra inferior inicia el cálculo directamente.
+La preparación informa su progreso y evita clics duplicados. La talla de rescate
+usa los mismos moldes que se registran en el historial y en el plan de corte.
+Detalles: docs/CORRECCION-INICIO-NESTING-0.3.21.md.
 
 La orientación se configura en Nesting > Reglas > Orientación del acomodo.
 Superior reduce el largo de P1 y el rescate busca prendas completas en sus huecos

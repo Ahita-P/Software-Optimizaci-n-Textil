@@ -321,7 +321,7 @@ $('stockThresholdForm').onsubmit=async event=>{
   event.preventDefault();try{await InventoryService.setThreshold($('lowStockThreshold').valueAsNumber);notify('Umbral de aviso guardado.');}
   catch(error){notify(String(error.message||error));}
 };
-window.addEventListener('pageshow', refresh);
+window.addEventListener('pageshow', event => { if(event.persisted)refresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('dialog[open]')) refresh(); });
 const query = new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('search');
 if (query) $('rollsSearchInput').value = query;

@@ -28,9 +28,18 @@ test('a worker error releases the rest of its batch before reporting the failure
 test('first paint preserves the current window theme without duplicating stored preferences',()=>{
   const paint=fs.readFileSync('src/scripts/desktop-paint.js','utf8');
   for(const theme of ['warm','cold','light','dark']){
-    const scope={window:{name:'doliop-paint:'+theme},document:{documentElement:{dataset:{}}}};
+    const scope={window:{name:'doliop-paint:'+theme,addEventListener(){}},document:{documentElement:{dataset:{}}}};
     vm.runInNewContext(paint,scope);assert.equal(scope.document.documentElement.dataset.theme,theme);
   }
-  const scope={window:{name:'unrelated'},document:{documentElement:{dataset:{}}}};
+  const scope={window:{name:'unrelated',addEventListener(){}},document:{documentElement:{dataset:{}}}};
   vm.runInNewContext(paint,scope);assert.equal(scope.document.documentElement.dataset.theme,'warm');
+});
+test('rapid navigation skips the active paint transition without blocking the next module',async()=>{
+ const listeners={},events=[],scope={window:{name:'doliop-paint:dark',addEventListener:(name,fn)=>listeners[name]=fn},
+  document:{documentElement:{dataset:{}},activeViewTransition:{skipTransition:()=>events.push('skipped')}}};
+ vm.runInNewContext(fs.readFileSync('src/scripts/desktop-paint.js','utf8'),scope);
+ let caught=0;const transition={ready:{catch(fn){caught++;fn();}}};
+ listeners.pageswap({viewTransition:transition});listeners.pagereveal({viewTransition:transition});
+ listeners['doliop:navigating']();assert.deepEqual(events,['skipped']);assert.equal(caught,2);
+ scope.document.activeViewTransition=null;listeners['doliop:navigating']();assert.deepEqual(events,['skipped']);
 });

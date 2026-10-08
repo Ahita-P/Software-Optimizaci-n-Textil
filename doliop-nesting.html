@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DoliOp Studio — Módulo Principal de Nesting Textil</title>
   <script src="src/scripts/desktop-paint.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="src/styles/doliop-core.css">
   <link rel="stylesheet" href="src/styles/nesting.css">
   <link rel="stylesheet" href="src/styles/nesting-sidebar.css">
@@ -39,7 +36,9 @@
   <link rel="stylesheet" href="src/styles/desktop-shell.css">
   <link rel="stylesheet" href="src/styles/nesting-usability.css">
   <link rel="stylesheet" href="src/styles/nesting-summary.css">
+  <link rel="stylesheet" href="src/styles/cut-inventory.css">
   <script type="module" src="src/scripts/desktop-shell.js"></script>
+  <link rel="stylesheet" href="src/styles/desktop-fonts.css">
 </head>
 <body>
   <div class="desktop-app-frame">
@@ -1192,7 +1191,7 @@
               <span>Lanzar Nesting Textil</span>
             </button>
 
-            <button type="button" class="btn-stop-dock" id="btnDetenerNesting" onclick="detenerNestingDesdeUI()">
+            <button type="button" class="btn-stop-dock" id="btnDetenerNesting" onclick="detenerNestingDesdeUI()" hidden>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
               <span>Detener Motor</span>
             </button>
@@ -2236,9 +2235,9 @@
       if (_faseActual < 4) {
         irAFase(_faseActual + 1);
       } else if (_faseActual === 4) {
-        irAFase(5);
+        return lanzarNestingDesdeUI();
       } else {
-        lanzarNestingDesdeUI();
+        return lanzarNestingDesdeUI();
       }
     }
     window.avanzarDesdeBottomStrip = avanzarDesdeBottomStrip;
@@ -3581,9 +3580,15 @@
     // ═══ EJECUCIÓN DEL MOTOR DE NESTING DESDE EL STUDIO ═══
     var _preparandoNesting = false;
     async function lanzarNestingDesdeUI() {
-      if(window.DoliopJobs){await DoliopJobs.ready;if(DoliopJobs.active){DoliopJobs.open();return;}}
-      if (_nestingController || _preparandoNesting) return;
+      if (_preparandoNesting) return;
+      _preparandoNesting = true;
       try {
+      if (_nestingController) return;
+      document.getElementById('btnLanzarNesting').disabled=true;
+      document.getElementById('btnStripNext').disabled=true;
+      document.getElementById('dockStatusTexto').textContent='Preparando el pedido…';
+      document.getElementById('cutRunStatus').textContent='Preparando el pedido · verificando telas y medidas';
+      if(window.DoliopJobs){await DoliopJobs.ready;if(DoliopJobs.active){DoliopJobs.open();return;}}
       var selectedKey=document.getElementById('selProducto').value;
       var selectedDef=NestingTextil.gestorProductos.obtenerTodosLosProductos()[selectedKey];
       var selectedDestinations=[...new Set((selectedDef?.moldes||[]).map(function(m){return _moldesSecundariosIds.includes(m.id)?'secundaria':'principal';}))];
@@ -3657,9 +3662,7 @@
 
       var productoRelleno = null;
       if (rellenoSel && rellenoSel !== pKey) {
-        var tRell = (document.getElementById('selTallaRelleno') && document.getElementById('boxTallaRelleno') && document.getElementById('boxTallaRelleno').style.display !== 'none')
-          ? document.getElementById('selTallaRelleno').value
-          : ((NestingTextil && NestingTextil.gestorProductos) ? NestingTextil.gestorProductos.obtenerTallaActiva(rellenoSel) : null);
+        var tRell = NestingTextil.gestorProductos.obtenerTallaActiva(rellenoSel);
         productoRelleno = { producto: rellenoSel, talla: tRell };
         var sourceMaterials=Object.fromEntries(['principal','secundaria'].map(function(id){
           return [id,_telasDisponibles.find(function(t){return t.id===_lienzosFase3[id].telaId;})?.material_id];
@@ -3667,8 +3670,6 @@
         NestingTextil.prepararDestinosRescate(defsUsadas[rellenoSel],telasUsadas,sourceMaterials,_lienzosFase3,DoliopPreflight.rotations);
       }
 
-      _preparandoNesting = true;
-      try {
         await window.DoliopNestingRules.ready;
         var returnThreshold = window.DoliopNestingRules.read();
         var orientation = window.DoliopNestingRules.readOrientation(telasUsadas);
@@ -3679,7 +3680,6 @@
         if (productoRelleno) sizingWarnings.push(...await DoliopPreflight.prepare(defsUsadas[rellenoSel], loadSource));
         DoliopNestingView.showSizingWarnings(sizingWarnings);
         sizingWarnings.forEach(function(message) { dockLog(message, 'warn'); });
-      } finally { _preparandoNesting = false; }
       if (productoRelleno && !buscarMaximoRelleno && (!Number.isSafeInteger(cantFijaRelleno) || cantFijaRelleno < 1)) throw new Error('La cantidad de rescate debe ser un entero mayor que cero.');
       _nestingController = new AbortController();
       var runController = _nestingController;
@@ -3698,7 +3698,7 @@
       }, 1000);
       // UI en estado ejecutando
       document.getElementById('btnLanzarNesting').disabled = true;
-      document.getElementById('btnDetenerNesting').style.display = 'block';
+      document.getElementById('btnDetenerNesting').hidden = false;
       var elDockStatus = document.getElementById('dockStatusTexto');
       if (elDockStatus) elDockStatus.textContent = 'Ejecutando optimización...';
       var elEngStatus = document.getElementById('engineStatusLabel');
@@ -3839,7 +3839,7 @@
         var elBtnL = document.getElementById('btnLanzarNesting');
         if (elBtnL) elBtnL.disabled = false;
         var elBtnD = document.getElementById('btnDetenerNesting');
-        if (elBtnD) elBtnD.style.display = 'none';
+        if (elBtnD) elBtnD.hidden = true;
 
         // Renderizar resultados en el Panel 5
         renderizarResultadosEnStudio(resultadoFinal);
@@ -3862,7 +3862,7 @@
         var elBtnL = document.getElementById('btnLanzarNesting');
         if (elBtnL) elBtnL.disabled = false;
         var elBtnD = document.getElementById('btnDetenerNesting');
-        if (elBtnD) elBtnD.style.display = 'none';
+        if (elBtnD) elBtnD.hidden = true;
         window.DoliopNestingFeedback.end(err.name==='AbortError'?'cancelled':'error',err.message);
       }).finally(function() {
         clearInterval(runElapsedTicker);
@@ -3876,11 +3876,16 @@
         document.getElementById('btnLanzarNesting').disabled=false;
         document.getElementById('btnStripNext').disabled=false;
         document.getElementById('cutStop').hidden=true;
-        document.getElementById('btnDetenerNesting').style.display='none';
+        document.getElementById('btnDetenerNesting').hidden=true;
         dockLog(validationError.message, 'err');
         document.getElementById('cutRunStatus').textContent = validationError.message;
         window.DoliopNestingFeedback.end('error',validationError.message);
         alert(validationError.message);
+      } finally {
+        _preparandoNesting=false;
+        var running=!!_nestingController||!!window.DoliopJobs?.active;
+        document.getElementById('btnLanzarNesting').disabled=running;
+        document.getElementById('btnStripNext').disabled=running;
       }
     }
     window.lanzarNestingDesdeUI = lanzarNestingDesdeUI;
@@ -3891,7 +3896,7 @@
       dockLog('Detención solicitada por el usuario.', 'warn');
       document.getElementById('dockStatusTexto').textContent = 'Detenido';
       document.getElementById('btnLanzarNesting').disabled = false;
-      document.getElementById('btnDetenerNesting').style.display = 'none';
+      document.getElementById('btnDetenerNesting').hidden = true;
       window.DoliopNestingFeedback.end('cancelled','Puedes ajustar tu pedido y volver a intentarlo.');
     }
     window.detenerNestingDesdeUI = detenerNestingDesdeUI;

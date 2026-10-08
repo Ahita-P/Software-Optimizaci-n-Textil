@@ -5,10 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DoliOp Studio — Productos</title>
   <script src="src/scripts/desktop-paint.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  
   <style>
     /* ═══════════════════════════════════════════════════════════════
        DESIGN TOKENS (BENTO GRID SYSTEM & THEMES)
@@ -1448,6 +1444,7 @@
   <script src="src/scripts/garment-preview.js"></script>
   <link rel="stylesheet" href="src/styles/desktop-shell.css">
   <script type="module" src="src/scripts/desktop-shell.js"></script>
+  <link rel="stylesheet" href="src/styles/desktop-fonts.css">
 </head>
 <body>
 
@@ -2019,8 +2016,9 @@
 
       async function renderCatalog() {
         const revision = ++catalogRevision;
-        const allProducts = await DoliOpDB.getProducts({});
-        let filteredProducts = await DoliOpDB.getProducts(currentFilter);
+        await DoliOpDB.ready;
+        const allProducts = DoliOpDB.getProductsSync({});
+        let filteredProducts = DoliOpDB.getProductsSync(currentFilter);
         if (revision !== catalogRevision) return;
         if (statusFilter.value !== 'all') filteredProducts = filteredProducts.filter(p => statusFilter.value === 'ready' ? patternCount(p) > 0 : patternCount(p) === 0);
         if (sortSelect.value === 'name') filteredProducts.sort((a,b) => a.name.localeCompare(b.name, 'es'));

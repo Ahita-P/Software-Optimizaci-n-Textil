@@ -106,7 +106,7 @@ if(!host&&invoke) {
     if(!document.getElementById('cutRunStatus'))return;
     for(const id of ['btnLanzarNesting','btnStripNext']){const button=document.getElementById(id);if(button)button.disabled=!!busy();}
     document.getElementById('cutStop').hidden=!busy()||job.state==='saving';
-    document.getElementById('btnDetenerNesting').style.display=busy()&&job.state==='running'?'block':'none';
+    document.getElementById('btnDetenerNesting').hidden=!(busy()&&job.state==='running');
     if(busy()) {
       document.getElementById('cutRunStatus').textContent=job.stage+' · '+duration()+' · puedes cambiar de módulo';
       window.DoliopNestingFeedback?.ingest(job.stage);

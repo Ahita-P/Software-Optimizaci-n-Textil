@@ -68,7 +68,8 @@ function productArt(product) {
   return art;
 }
 
-async function loadCatalog(){return DoliOpDB.getProducts();}
+let initialCatalog=true;
+async function loadCatalog(){if(initialCatalog){initialCatalog=false;return catalogReady;}return DoliOpDB.getProducts();}
 
 function emptyState(title, description) {
   const box = make('div', 'home-empty');
@@ -213,7 +214,7 @@ window.addEventListener("doliop:data-changed",refresh);
 window.addEventListener('doliop:job-state', ({ detail }) => {
   if (detail?.history_id && ['done', 'cancelled', 'error'].includes(detail.state)) refresh();
 });
-window.addEventListener('pageshow', refresh);
+window.addEventListener('pageshow', event => { if(event.persisted)refresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
 const dialog = $('homeLayoutDialog');

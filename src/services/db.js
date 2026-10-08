@@ -16,6 +16,16 @@ const rotationsOf = value => {
   if(!Array.isArray(value) || !value.length || value.some(n=>!Number.isFinite(n))) throw new Error('Define los giros permitidos del molde.');
   return [...new Set(value.map(n=>((n%360)+360)%360))];
 };
+const moldFromRow = m => {
+  const rot=m.rotaciones_json ? JSON.parse(m.rotaciones_json) : Array.from({length:Math.max(1,Number(m.Rotaciones)||1)},(_,i)=>i*360/Math.max(1,Number(m.Rotaciones)||1));
+  const w=m.Ancho,h=m.Alto,viewBox=m.svg_viewbox||'0 0 '+(w*10)+' '+(h*10);
+  return {id:String(m.idMolde),idMolde:m.idMolde,name:m.Nom_Mol,nombre:m.Nom_Mol,numTalla:m.numTalla,
+    qty:m.Cantidad,qty_per_unit:m.Cantidad,width_cm:w,height_cm:h,ancho_cm:w,alto_cm:h,ancho_mm:w*10,alto_mm:h*10,
+    color:m.Color,rotaciones:rot,rotaciones_permitidas:rot,fabric_id:m.fabric_id,
+    permitir_espejo:Boolean(m.permitir_espejo),previewFlipY:Boolean(m.preview_invertido),file:m.rutaSvg||'',rutaSvg:m.rutaSvg||'',
+    svgPath:m.svgPath||'',svgViewBox:viewBox,svgContenidoOriginal:m.svg_contenido,
+    svgShape:m.svg_contenido||'<svg viewBox="'+viewBox+'"><path d="'+(m.svgPath||'')+'"/></svg>'};
+};
 export const SettingsService = {
   async get(key) { const db=await getDb(); const rows=await db.select('SELECT valor_json FROM Configuracion WHERE clave=$1',[key]); return rows.length ? JSON.parse(rows[0].valor_json) : null; },
   async set(key,value) { const db=await getDb(); await db.execute('INSERT INTO Configuracion(clave,valor_json) VALUES($1,$2) ON CONFLICT(clave) DO UPDATE SET valor_json=excluded.valor_json,actualizado_en=CURRENT_TIMESTAMP',[key,JSON.stringify(value)]); }
@@ -159,7 +169,7 @@ export const RolloService = {
 export const ProductoService = {
   async getAll() {
     const db = await getDb();
-    const rows = await db.select(`
+    const [rows, allMolds] = await Promise.all([db.select(`
       SELECT p.idProducto, p.nomProd, p.sku, p.categoria, p.descripcion, p.tela_descripcion, p.prioridad_defecto,
              GROUP_CONCAT(DISTINCT t.numTalla) AS tallas_csv,
              COUNT(DISTINCT m.idMolde) AS total_moldes
@@ -170,11 +180,19 @@ export const ProductoService = {
       WHERE p.activo = 1
       GROUP BY p.idProducto
       ORDER BY p.idProducto DESC;
-    `);
-
+    `), db.select(`SELECT m.*, pt.idProducto, t.numTalla FROM Molde m
+      JOIN ProductoTalla pt ON m.idProductoTalla=pt.idProdTalla AND pt.activo=1
+      JOIN Talla t ON pt.idTalla=t.idTalla AND t.activo=1
+      JOIN Producto p ON pt.idProducto=p.idProducto AND p.activo=1
+      WHERE m.activo=1 ORDER BY m.idMolde ASC`)]);
+    const byProduct=new Map();
+    for(const row of allMolds){
+      if(!byProduct.has(row.idProducto))byProduct.set(row.idProducto,[]);
+      byProduct.get(row.idProducto).push(moldFromRow(row));
+    }
     const prods = [];
     for (const r of rows) {
-      const moldes = await this.getMoldesPorProducto(r.idProducto);
+      const moldes = byProduct.get(r.idProducto)||[];
       const sizes = r.tallas_csv ? r.tallas_csv.split(',') : [];
       const moldesPorTalla = {};
       sizes.forEach(s => { moldesPorTalla[s] = []; });
@@ -270,16 +288,7 @@ export const ProductoService = {
     }
 
     const rows = await db.select(query, params);
-    return rows.map(m => {
-      const rot = m.rotaciones_json ? JSON.parse(m.rotaciones_json) : Array.from({length: Math.max(1,Number(m.Rotaciones)||1)},(_,i)=>i*360/Math.max(1,Number(m.Rotaciones)||1));
-      const w=m.Ancho,h=m.Alto, viewBox=m.svg_viewbox || '0 0 '+(w*10)+' '+(h*10);
-      return {id:String(m.idMolde),idMolde:m.idMolde,name:m.Nom_Mol,nombre:m.Nom_Mol,numTalla:m.numTalla,
-        qty:m.Cantidad,qty_per_unit:m.Cantidad,width_cm:w,height_cm:h,ancho_cm:w,alto_cm:h,ancho_mm:w*10,alto_mm:h*10,
-        color:m.Color,rotaciones:rot,rotaciones_permitidas:rot,fabric_id:m.fabric_id,
-        permitir_espejo:Boolean(m.permitir_espejo),previewFlipY:Boolean(m.preview_invertido),file:m.rutaSvg||'',rutaSvg:m.rutaSvg||'',
-        svgPath:m.svgPath||'',svgViewBox:viewBox,svgContenidoOriginal:m.svg_contenido,
-        svgShape:m.svg_contenido || '<svg viewBox="'+viewBox+'"><path d="'+(m.svgPath||'')+'"/></svg>'};
-    });
+    return rows.map(moldFromRow);
   },
 
   async addMolde(idProducto, numTalla, moldeData) {

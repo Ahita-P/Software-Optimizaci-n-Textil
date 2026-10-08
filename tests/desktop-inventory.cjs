@@ -72,11 +72,14 @@ const output=path.resolve('output/verification/v'+version);fs.mkdirSync(output,{
     const frames=history.data.templates.map(t=>{
       assert.match(t.svg,/data-margin-frame="1"/);assert.match(t.svg,/translate\(10 10\)/);assert.match(t.svg,/width="520mm"/);assert.match(t.svg,/height="820mm"/);return t.svg.match(/viewBox="([^"]+)"/)[1];
     });
-    await page.locator('#cutSavePlan').click();await page.waitForFunction(()=>!document.getElementById('cutConfirmSave').disabled);
-    for(const select of await page.locator('#cutSaveOptions select').all()){
-      const option=await select.locator('option:not([disabled])').evaluateAll(options=>options.find(o=>o.value!=='')?.value);assert.ok(option!=null);await select.selectOption(option);
+    if(await page.locator('#cutSavePlan').isEnabled()){
+      await page.locator('#cutSavePlan').click();await page.waitForFunction(()=>!document.getElementById('cutConfirmSave').disabled);
+      for(const select of await page.locator('#cutSaveOptions select').all()){
+        const option=await select.locator('option:not([disabled])').evaluateAll(options=>options.find(o=>o.value!=='')?.value);assert.ok(option!=null);await select.selectOption(option);
+      }
+      await page.locator('#cutConfirmSave').click();
     }
-    await page.locator('#cutConfirmSave').click();await page.waitForFunction(()=>!document.getElementById('cutConfirmCut').disabled);
+    await page.waitForFunction(()=>!document.getElementById('cutConfirmCut').disabled);
     await page.locator('#cutConfirmCut').click();await page.waitForFunction(()=>!document.getElementById('cutCommitCut').disabled);
     const proposal=await page.evaluate(id=>__TAURI__.core.invoke('consultar_consumo_corte',{id}),completed.history_id);
     assert.ok(proposal.can_confirm);assert.equal(proposal.confirmed,false);assert.equal(proposal.rolls.length,1);

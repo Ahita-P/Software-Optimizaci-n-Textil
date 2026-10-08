@@ -1,4 +1,5 @@
 import { HistoryService } from '../services/history.js';
+import { CutPlanService } from '../services/cut-plan.js';
 // The same nesting assets run in a hidden native webview. Module navigation cannot destroy its workers.
 if(new URLSearchParams(location.search).has('engine-host')) {
   let controller=null,uid=null,pending=null,lastStage='',reading=false,saving=false,cancelRequested=new Set();
@@ -17,7 +18,10 @@ if(new URLSearchParams(location.search).has('engine-host')) {
       await flushLogs();
       await update('saving','Guardando tu resultado en el historial');
       const historyId=await HistoryService.record(pending,'COMPLETADO');
-      await update('done','Tu plan de corte está listo',historyId);pending=null;
+      let linked=false;
+      try{await CutPlanService.linkSelected(pending);linked=true;}
+      catch(error){console.warn('Resultado conservado; falta vincular el rollo:',String(error.message||error));}
+      await update('done',linked?'Tu plan está listo · corte pendiente de confirmación':'Tu plan está listo · revisa y vincula los rollos',historyId);pending=null;
     }catch(error){await update('save_error','El cálculo terminó. Falta guardar el resultado',null,String(error.message||error));}
     finally{saving=false;}
   }

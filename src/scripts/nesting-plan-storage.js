@@ -42,20 +42,20 @@
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.DoliopPlanStorage=api;
   if(!root.document)return;
-  let model,snapshot,choices=[],savedId,busy=false;
+  let model,snapshot,choices=[],savedId,recordedId,busy=false;
   const $=id=>document.getElementById(id);
   const fmt=n=>Number(n).toLocaleString('es-PE',{maximumFractionDigits:3});
   const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
-  api.clear=()=>{model=null;snapshot=null;savedId=null;choices=[];root.DoliopCutInventory?.reset();
+  api.clear=()=>{model=null;snapshot=null;savedId=null;recordedId=null;choices=[];root.DoliopCutInventory?.reset();
     for(const id of ['cutSaveDialog','cutHistoryDialog'])$(id)?.close();
     if($('cutSavePlan')){$('cutSavePlan').disabled=true;$('cutSavePlan').textContent='Vincular rollos';$('cutSaveStatus').textContent='';}};
   api.setModel=next=>{
-    model=next;snapshot=root.DoliopNestingResults.snapshot(model);savedId=null;
+    model=next;snapshot=root.DoliopNestingResults.snapshot(model);savedId=null;recordedId=null;
     root.DoliopCutInventory?.reset();
     if($('cutSavePlan')){$('cutSavePlan').disabled=false;$('cutSavePlan').textContent='Vincular rollos';$('cutSaveStatus').textContent='';}
   };
   function markSaved(id) {
-    savedId=id;$('cutSavePlan').textContent='Rollos vinculados';$('cutSavePlan').disabled=true;
+    savedId=id;recordedId=id;$('cutSavePlan').textContent='Rollos vinculados';$('cutSavePlan').disabled=true;
     $('cutSaveStatus').textContent='Rollos vinculados al plan. Puedes revisar y confirmar el corte.';
     root.DoliopCutInventory?.bind(id);
     root.DoliopWorkspace?.result(id).catch(console.error);
@@ -85,7 +85,8 @@
     for(const [key,material] of Object.entries(p.materials||{}))fabrics[key]=material.name;
     const context={product:p.snapshot.product,size:p.snapshot.size,engine:p.engine,engine_info:p.engine_info,warnings:p.snapshot.warnings||[],fabrics,
       persistence:{uid:p.uid,iterations:p.iterations,spacing_mm:p.spacing_mm,rounded:p.rounded,r15:p.r15,config:p.config,requests:p.requests,canvases:p.canvases,materials:p.materials,templates:p.templates}};
-    root.DoliopNestingView.render(result,context);snapshot=p.snapshot;if(options.linked)markSaved(id);
+    root.DoliopNestingView.render(result,context);snapshot=p.snapshot;recordedId=id;
+    if(options.linked)markSaved(id);else root.DoliopCutInventory?.bind(id);
     root._resultadoNestingActual=result;root._contextoResultadoActual=context;
     $('cutRunStatus').textContent='Resultado disponible';
     $('cutHistoryStatus').textContent='Guardado en Historial · ejecución #'+id;
@@ -93,6 +94,7 @@
     root.DoliopWorkspace?.result(id).catch(console.error);
   }
   api.restore=restore;
+  root.addEventListener('doliop:plan-linked',event=>{if(recordedId===event.detail.id)markSaved(recordedId);});
   async function history() {
     $('cutHistoryDialog').showModal();$('cutHistoryList').textContent='Consultando planes…';
     try {

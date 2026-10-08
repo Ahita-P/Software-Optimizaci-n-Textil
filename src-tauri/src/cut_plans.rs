@@ -83,6 +83,14 @@ pub struct Template {
     pub area_m2: f64,
     pub efficiency: f64,
     pub svg: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub primary_area_m2: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rescue_area_m2: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub full_efficiency: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub principal_fixed: Option<bool>,
 }
 #[derive(Debug, Serialize)]
 pub struct SavedPlan {
@@ -551,6 +559,24 @@ mod tests {
             assert_eq!(sqlx::query_scalar::<_,i64>("SELECT producidas FROM v_reportes").fetch_one(&db).await.unwrap(),100);
             let mut changed=plan(); changed.templates[0].svg.push(' ');
             assert!(persist(&db,&changed).await.is_err());
+        });
+    }
+    #[test]
+    fn linking_preserves_priority_areas_and_optimized_primary_metadata() {
+        tauri::async_runtime::block_on(async {
+            let db = database().await;
+            let mut p = plan();
+            p.templates[0].primary_area_m2 = Some(1.25);
+            p.templates[0].rescue_area_m2 = Some(0.75);
+            p.templates[0].full_efficiency = Some(51.987654321);
+            p.templates[0].principal_fixed = Some(true);
+            let data = serde_json::to_value(&p).unwrap();
+            let id = crate::execution_history::persist(&db, &data, "COMPLETADO", None).await.unwrap();
+            assert_eq!(persist(&db, &p).await.unwrap().id, id);
+            let saved: String = sqlx::query_scalar("SELECT plan_json FROM Ejecucion WHERE idEjecucion=?")
+                .bind(id).fetch_one(&db).await.unwrap();
+            let saved: serde_json::Value = serde_json::from_str(&saved).unwrap();
+            assert_eq!(saved["templates"], data["templates"]);
         });
     }
     #[test]

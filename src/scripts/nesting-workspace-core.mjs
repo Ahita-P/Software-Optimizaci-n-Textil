@@ -1,13 +1,18 @@
 // Serialize writes so an older draft cannot overwrite a newer one during navigation.
 export function createDraftWriter(capture, persist) {
-  let chain=Promise.resolve(), pending=false;
+  let chain=Promise.resolve(), pending=false, saved;
   return {
+    initialize(draft){saved=JSON.stringify(draft);},
     dirty(){pending=true;},
     flush(){
       chain=chain.catch(()=>{}).then(async()=>{
         while(pending){
           pending=false;
-          try{await persist(capture());}catch(error){pending=true;throw error;}
+          try{
+            const draft=capture(),serialized=JSON.stringify(draft);
+            if(serialized===saved)continue;
+            await persist(draft);saved=serialized;
+          }catch(error){pending=true;throw error;}
         }
       });
       return chain;

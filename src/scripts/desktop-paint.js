@@ -3,4 +3,14 @@
   var themes = ['warm', 'cold', 'light', 'dark'];
   var hint = window.name.startsWith('doliop-paint:') ? window.name.slice(13) : '';
   document.documentElement.dataset.theme = themes.includes(hint) ? hint : 'warm';
+  // Register before the first paint: outgoing transitions are normally skipped on pagehide.
+  function observeTransition(event) {
+    if (!event.viewTransition) return;
+    event.viewTransition.ready.catch(function () {});
+  }
+  window.addEventListener('pageswap', observeTransition);
+  window.addEventListener('pagereveal', observeTransition);
+  window.addEventListener('doliop:navigating', function () {
+    document.activeViewTransition?.skipTransition();
+  });
 })();

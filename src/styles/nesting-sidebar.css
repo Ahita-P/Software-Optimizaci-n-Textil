@@ -260,4 +260,6 @@ html body .desktop-app-frame > .app-canvas {
 .nesting-sidebar :is(.sidebar-top-box, .sidebar-nav-item, .sidebar-nesting-launcher):hover { background: transparent; transform: none; box-shadow: none; }
 .nesting-sidebar :is(.sidebar-top-box, .sidebar-nav-item, .sidebar-nesting-launcher):hover > svg { transform: translateY(-1px) scale(1.08); }
 .nesting-sidebar .sidebar-active-slot :is(.sidebar-nav-item, .sidebar-nesting-launcher):hover { background: var(--sidebar-accent); }
+.nesting-sidebar .is-navigating > svg { animation: rail-navigation 600ms ease-in-out infinite alternate; }
+@keyframes rail-navigation { to { transform: scale(.9); opacity: .65; } }
 @media (prefers-reduced-motion: reduce) { .nesting-sidebar .sidebar-liquid, .nesting-sidebar .sidebar-liquid-orbs i { transition: none; } }

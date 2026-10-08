@@ -7,7 +7,6 @@ import '../styles/nesting-jobs.css';
 
 const header = document.querySelector('.desktop-topbar');
 const viewport = document.querySelector('.canvas-inner-body > :is(main, .main-viewport, .dashboard-viewport, .report-main)');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const routes = new Set(['doliop-bento-dashboard.html', 'doliop-productos.html', 'doliop-nesting.html', 'doliop-rollos.html', 'doliop-reportes.html']);
 const routeName = url => url.pathname.split('/').pop();
 let leaving = false;
@@ -26,8 +25,9 @@ async function navigate(target) {
   if (destination.origin !== location.origin || !routes.has(routeName(destination))) return;
   if (destination.href === location.href) return;
   leaving = true;
+  window.dispatchEvent(new CustomEvent('doliop:navigating',{detail:{href:destination.href}}));
   try { await window.DoliopWorkspace?.flush(); }
-  catch(error) { leaving=false;console.error('No se guardó la preparación:',error);return; }
+  catch(error) { leaving=false;window.dispatchEvent(new Event('doliop:navigation-cancelled'));console.error('No se guardó la preparación:',error);return; }
   await window.DoliopJobs?.dispose();
   location.assign(destination.href);
 }
@@ -70,7 +70,7 @@ const catalogLink = document.getElementById('searchGoCatalogLink');
 let catalog = [], active = -1, matches = [], searchFailure = null;
 catalogReady.then(rows => { catalog = rows; if (input.value.trim()) renderSearch(); }, error => { searchFailure = error; });
 window.addEventListener('doliop:data-changed', async () => {
-  try { catalog = await ProductoService.getAll(); searchFailure = null; if (!flyout.hidden) renderSearch(); }
+  try { catalog = window.DoliOpDB ? window.DoliOpDB.getProductsSync() : await ProductoService.getAll(); searchFailure = null; if (!flyout.hidden) renderSearch(); }
   catch (error) { searchFailure = error; }
 });
 function closeSearch() { flyout.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; }

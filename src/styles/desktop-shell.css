@@ -73,7 +73,7 @@ html, body { background: var(--bg-body) !important; }
 .nesting-sidebar { view-transition-name: desktop-sidebar; }
 ::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; }
 ::view-transition-old(root), ::view-transition-old(desktop-header), ::view-transition-old(desktop-sidebar) { animation: none; }
-::view-transition-new(root) { animation: shell-page-in 180ms var(--shell-ease); }
+::view-transition-new(root) { animation: shell-page-in 120ms var(--shell-ease); }
 ::view-transition-new(desktop-header), ::view-transition-new(desktop-sidebar) { animation: none; }
 @keyframes shell-page-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {

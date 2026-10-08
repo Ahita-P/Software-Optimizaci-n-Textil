@@ -39,7 +39,7 @@ async function start(label,{empty=false}={}){
 test('Inicio renders stored catalog and history after the bell label changes',async()=>{
   for(const label of ['Centro de notificaciones','Nesting en curso · Calculando','Nesting terminado · Ver resultado']){
     const app=await start(label);
-    assert.equal(app.calls.catalog,1);assert.equal(app.calls.history,1);
+    assert.equal(app.calls.catalog,0);assert.equal(app.calls.history,1);
     assert.equal(app.get('homeGarments').children.length,1);assert.equal(app.get('homeRecentList').children.length,1);
     assert.equal(app.get('homeProductCount').textContent,'1');assert.equal(app.get('homeBestUsage').textContent,'70%');
     assert.equal(app.get('homeLayoutImage').hidden,false);assert.equal(app.bell.getAttribute('href'),'#');
@@ -54,7 +54,16 @@ test('Inicio refreshes persisted history when a background calculation finishes'
 });
 test('Inicio keeps the real empty states when SQLite has no products or executions',async()=>{
   const app=await start('Centro de notificaciones',{empty:true});
-  assert.equal(app.calls.catalog,1);assert.equal(app.calls.history,1);
+  assert.equal(app.calls.catalog,0);assert.equal(app.calls.history,1);
   assert.equal(app.get('homeProductCount').textContent,'0');assert.equal(app.get('homeRunCount').textContent,'0');
   assert.equal(app.get('homeLayoutFallback').hidden,false);assert.equal(app.get('homeLayoutImage').hidden,true);
+});
+test('the first pageshow does not load the catalog or history a second time',async()=>{
+  const app=await start('Centro de notificaciones');
+  for(const handler of app.windowEvents.pageshow||[])handler({persisted:false});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(app.calls.catalog,0);assert.equal(app.calls.history,1);
+  for(const handler of app.windowEvents.pageshow||[])handler({persisted:true});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(app.calls.catalog,1);assert.equal(app.calls.history,2);
 });
