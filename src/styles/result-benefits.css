@@ -1,0 +1,84 @@
+/* Shared presentation for live results and stored reports. */
+.result-presentation { --benefit-p1:color-mix(in srgb,var(--text-main) 70%,var(--bg-card)); --benefit-p2:#55ce9c; --benefit-p2-fill:color-mix(in srgb,var(--benefit-p2) 38%,var(--bg-card)); color:var(--text-main); min-width:0; container-type:inline-size; container-name:benefits; }
+html[data-theme="light"] .result-presentation { --benefit-p2:#21654a; }
+.benefit-heading,.benefit-section-heading,.benefit-material-heading { display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap; }
+.benefit-heading { margin-bottom:12px; }
+.benefit-eyebrow { font-size:9px;letter-spacing:.1em;font-weight:650;color:var(--text-muted);margin:0 0 5px; }
+.benefit-heading h3,.benefit-material-heading h3 { font-size:15px;line-height:1.5;margin:0;letter-spacing:-.2px;overflow-wrap:anywhere; }
+.benefit-scope,.benefit-badge { font-size:10px;line-height:1.5;color:var(--text-muted); }
+.benefit-badge { padding:4px 8px;border:1px solid var(--border-subtle);border-radius:6px; }
+.benefit-label { display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:1.5;color:var(--text-muted);min-width:0; }
+.benefit-label h3 { margin:0; }
+button.benefit-info,#panelFase5 button.benefit-info { display:inline-grid;place-items:center;flex:0 0 24px;width:24px;min-width:24px;height:24px;min-height:24px;padding:0;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--text-muted);cursor:pointer;vertical-align:middle; }
+button.benefit-info:hover { background:var(--studio-accent-soft);color:var(--text-main); }
+button.benefit-info:focus-visible { outline:2px solid var(--sidebar-accent);outline-offset:2px; }
+.benefit-cards { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
+.benefit-stat { padding:16px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-card);display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0; }
+.benefit-number { display:block;font-size:clamp(21px,2vw,29px);letter-spacing:-.7px;line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+.benefit-subline { font-size:11px;color:var(--text-muted);line-height:1.6;overflow-wrap:anywhere; }
+.benefit-secondary { display:flex;align-items:center;gap:6px;font-size:14px;font-variant-numeric:tabular-nums; }
+.benefit-valuation { border-top:1px solid var(--border-subtle);padding-top:7px;margin-top:4px;width:100%; }
+.benefit-pair { display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0; }
+.benefit-pair dd { margin:0;font-size:12px;font-weight:600;line-height:1.6;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+.benefit-comparison { margin:14px 0 18px;padding:16px;border:1px solid var(--border-subtle);background:var(--bg-card);border-radius:12px; }
+.benefit-section-heading { margin-bottom:10px; }
+.benefit-section-heading h3.benefit-label { color:var(--text-main);font-size:12px;font-weight:650;margin:0; }
+.benefit-comparison-layout { display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,.8fr);gap:24px;align-items:center; }
+.benefit-chart { min-width:0; }
+.benefit-bar-row { margin:0 0 13px; }
+.benefit-bar-row figcaption { display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;line-height:1.5;margin-bottom:6px;color:var(--text-muted); }
+.benefit-bar-row figcaption strong { color:var(--text-main);font-weight:600;font-variant-numeric:tabular-nums; }
+.benefit-bar { display:flex;height:20px;border:1px solid var(--border-default);border-radius:4px;overflow:hidden;background:var(--bg-input); }
+.benefit-bar > span { display:block;flex-shrink:0;box-sizing:border-box; }
+.benefit-primary { background:var(--benefit-p1); }
+.benefit-rescue { background:var(--benefit-p2-fill);border-inline:1px dashed var(--benefit-p2); }
+.benefit-waste { background:repeating-linear-gradient(135deg,transparent 0 4px,var(--studio-stroke,var(--border-subtle)) 4px 5px); }
+.benefit-legend { display:flex;gap:12px;flex-wrap:wrap;list-style:none;padding:0;margin:0;color:var(--text-muted);font-size:10px; }
+.benefit-legend li { display:flex;align-items:center;gap:6px; }
+.benefit-legend i { display:block;width:14px;height:10px;border:1px solid var(--border-default); }
+.benefit-table-wrap { min-width:0;overflow:auto;scrollbar-width:thin; }
+.benefit-comparison-table,.benefit-material-table { width:100%;border-collapse:collapse;font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums; }
+.benefit-comparison-table th,.benefit-material-table th { text-align:left;font-weight:500;color:var(--text-muted); }
+.benefit-comparison-table :is(th,td),.benefit-material-table :is(th,td) { padding:7px 6px;border-bottom:1px solid var(--border-subtle);vertical-align:middle; }
+.benefit-comparison-table tr > :not(:first-child),.benefit-material-table tr > :not(:first-child) { text-align:right; }
+.benefit-comparison-table thead th,.benefit-material-table thead th { font-size:10px; }
+.benefit-comparison-table td:last-child { font-weight:650; }
+.benefit-comparison-table tbody tr:last-child > * { border-bottom:0; }
+.benefit-zero-result,.benefit-empty-note { color:var(--text-muted);font-size:11px;line-height:1.7;margin:10px 0; }
+#cutBalances.benefit-materials,.benefit-materials { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px; }
+.benefit-material { padding:16px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--bg-card);min-width:0;container-type:inline-size;container-name:benefit-material; }
+.benefit-material-body { display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,.8fr);gap:24px;align-items:start; }
+.benefit-material-meta { padding-left:20px;border-left:1px solid var(--border-subtle);min-width:0; }
+.benefit-material-heading { margin-bottom:10px;align-items:flex-start; }
+.benefit-material-heading > div { min-width:0; }
+.benefit-material-value { text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px; }
+.benefit-material-value strong { font-size:18px;font-variant-numeric:tabular-nums; }
+.benefit-material-table caption { text-align:left;font-size:10px;color:var(--text-muted);padding:0 0 8px; }
+.benefit-material-table tbody tr:last-child > * { font-weight:650; }
+.benefit-retained { padding:10px 12px;margin:0 0 12px;background:var(--bg-input);border-radius:7px; }
+.benefit-retained .benefit-pair { flex-direction:column;gap:3px; }
+.benefit-physical { display:grid;grid-template-columns:minmax(0,1fr);gap:10px; }
+.benefit-physical .benefit-pair { flex-direction:column;gap:2px; }
+.benefit-physical dd { text-align:left; }
+.benefit-material-footer { display:flex;align-items:center;gap:5px;margin-top:12px; }
+.benefit-stock-note { margin-top:8px;font-size:11px;line-height:1.6;color:var(--text-muted); }
+.benefit-stock-note summary { cursor:pointer; }.benefit-stock-note p { margin:6px 0; }
+.benefit-plane > h4 { margin:0 0 8px;color:var(--text-main);font-size:11px; }
+.benefit-plane-values,.benefit-plane-production { display:grid;gap:5px; }
+.benefit-plane .benefit-pair { flex-direction:column;gap:0; }
+.benefit-plane .benefit-pair dd { text-align:left;font-size:11px; }
+.benefit-plane-production { border-top:1px solid var(--border-subtle);margin-top:10px;padding-top:8px; }
+.benefit-plane-dimensions { border-top:1px solid var(--border-subtle);margin-top:10px;padding-top:12px;font-size:11px; }
+.benefit-plane-dimensions summary { cursor:pointer;color:var(--text-muted);margin-bottom:6px; }
+.result-help-popover { position:fixed;inset:auto;margin:0;width:min(340px,calc(100vw - 24px));max-height:60vh;overflow:auto;z-index:10050;padding:14px 16px;background:var(--bg-card);border:1px solid var(--border-default);border-radius:10px;color:var(--text-main);font-family:inherit;font-size:12px;line-height:1.7; }
+.result-help-popover strong { display:block;font-size:12px; }.result-help-popover p { margin:6px 0 0;color:var(--text-muted); }
+.benefit-production-details { border:1px solid var(--border-subtle);border-radius:9px;padding:12px 14px;min-width:0; }
+.benefit-production-details > summary { cursor:pointer;font-size:12px;font-weight:600;color:var(--text-main); }
+.benefit-production-details > section { margin-top:16px; }
+#panelFase5 .cut-materials > .benefit-materials { margin-top:14px; }
+.cut-order-overview { display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;margin:0 0 18px;padding:10px 14px;border:1px solid var(--border-subtle);border-radius:9px;background:var(--bg-card); }
+.cut-order-overview > div { display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:12px; }
+.cut-order-overview strong { font-variant-numeric:tabular-nums; }.cut-order-overview small { font-size:10px;color:var(--text-muted); }
+@container benefits (max-width:760px) { .benefit-comparison-layout { grid-template-columns:minmax(0,1fr);gap:12px; } }
+@container benefit-material (max-width:740px) { .benefit-material-body { grid-template-columns:minmax(0,1fr);gap:14px; }.benefit-material-meta { border:0;padding:0; }.benefit-physical { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container benefits (max-width:580px) { .benefit-cards { grid-template-columns:minmax(0,1fr); }.benefit-stat { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;align-items:center; }.benefit-stat > .benefit-label:first-child { grid-column:1; }.benefit-stat > .benefit-number { grid-column:2;grid-row:1;text-align:right;font-size:21px; }.benefit-stat > :not(.benefit-number) { grid-column:1 / -1; }.benefit-material-heading { flex-direction:column; }.benefit-material-value { align-items:flex-start;text-align:left; }.benefit-retained .benefit-pair { flex-direction:column;gap:3px; } }

@@ -1,7 +1,10 @@
 import { catalogReady } from './sqlite-catalog-sync.js';
 await catalogReady;
 import { HistoryService } from '../services/history.js';
-import { normalize, states, number, date, templateName, templateRows, canvasRows, fabricName, outcome, orderComparison, productionTable, materialStory, rulesTable, consumptionTable } from './report-data.mjs';
+import { normalize, states, number, date, templateName, templateRows, canvasRows, fabricName, outcome, orderComparison, productionTable, rulesTable, consumptionTable } from './report-data.mjs';
+import './result-benefits.js';
+import './result-help.js';
+import './result-benefits-view.js';
 import { parseSvg } from './report-svg.js';
 import { openCutInventory } from './cut-inventory-dialog.js';
 
@@ -59,23 +62,19 @@ function renderDetail(){
   $('reportConfirmCut').textContent=r.consumption?.length?'Corte confirmado':'Confirmar corte';
   const summary=$('panelSummary');summary.replaceChildren();
   const result=outcome(r),insight=el('div','report-insight');insight.append(el('span','report-eyebrow','LO QUE OBTUVISTE'),el('h3','',result.title),el('p','',result.text));summary.append(insight);
+  const benefits=r.row.estado==='COMPLETADO'?window.DoliopResultBenefits.fromReport(r):null;
+  if(benefits){const host=el('div');host.id='reportBenefits';window.DoliopBenefitsUI.renderSummary(host,benefits);summary.append(host);}
   if(r.consumption?.length)summary.append(section('Corte confirmado · tela descontada',comparison(consumptionTable(r)),el('p','report-explanation','Confirmado el '+date(r.consumption[0].confirmado_en)+'. Incluye todas las capas y sus márgenes. Reabrir o exportar este reporte no vuelve a descontar tela.')));
   else if(r.row.estado==='COMPLETADO')summary.append(section('Corte pendiente de confirmación',el('p','report-explanation',r.bindings.length?'Los rollos están vinculados. Pulsa Confirmar corte para revisar el consumo y registrar el descuento cuando realices el corte.':'El cálculo está guardado sin descontar tela. Pulsa Confirmar corte: podrás revisar y vincular los rollos antes de descontar el metraje.')));
-  summary.append(section('Pedido frente al resultado',comparison(orderComparison(r)),el('p','report-explanation','Son prendas completas previstas por el cálculo. La producción física y las existencias del inventario no se modifican al guardar este reporte.')));
-  if(r.templates.length)summary.append(section('Cómo se completa el corte',comparison(productionTable(r)),el('p','report-explanation','Cada plantilla se muestra una sola vez: repítela la cantidad indicada. Si una prenda usa dos telas, ambas aportan piezas a las mismas prendas; sus totales no se suman.')));
+  const production=el('details','benefit-production-details');production.append(el('summary','','Pedido y repeticiones de los planos'));
+  production.append(section('Pedido frente al resultado',comparison(orderComparison(r)),el('p','report-explanation','Son prendas completas previstas por el cálculo. La producción física y las existencias del inventario no se modifican al guardar este reporte.')));
+  if(r.templates.length)production.append(section('Cómo se completa el corte',comparison(productionTable(r)),el('p','report-explanation','Cada plantilla se muestra una sola vez: repítela la cantidad indicada. Si una prenda usa dos telas, ambas aportan piezas a las mismas prendas; sus totales no se suman.')));
+  summary.append(production);
   if(r.row.error_mensaje)summary.append(el('p','report-note error',r.row.error_mensaje));
   if(r.row.estado==='EN_CURSO')summary.append(el('p','report-note','No hay un cierre registrado. La ejecución puede seguir en curso o haber quedado interrumpida antes de guardar el resultado.'));
   if(r.legacy)summary.append(el('p','report-note','Registro anterior: los datos que no se conservaron se indican como no registrados.'));
   if(r.warnings.length){const d=el('details','report-note'),ul=el('ul');d.append(el('summary','',r.warnings.length+' advertencias de medidas'));r.warnings.forEach(w=>ul.append(el('li','',w)));d.append(ul);summary.append(d);}
-  for(const report of r.reports){
-    const story=materialStory(report,r.templates,r.requests.some(q=>q.priority===2));
-    const block=section('Así se aprovecha '+story.name,el('p','report-explanation',story.intro));
-    if(story.useful!=null){const visual=el('div','report-utilization');visual.setAttribute('role','img');visual.setAttribute('aria-label',number(story.useful)+' % de tela aprovechada');const fill=el('span');fill.style.width=Math.min(100,Math.max(0,story.useful))+'%';visual.append(fill);const legend=el('div','report-legend');legend.append(el('span','',number(story.useful,1)+' % en piezas'),el('span','',number(story.waste,1)+' % de merma'));block.append(visual,legend);}
-    block.append(comparison(story.composition),specs(story.consumption),el('p','report-explanation',story.costNote));
-    if(story.comparison)block.append(section('Qué aporta el rescate',comparison(story.comparison),el('p','report-explanation','Compara el mismo acomodo antes y después de añadir las piezas de rescate. Un punto equivale a un punto porcentual de aprovechamiento.')));
-    else block.append(el('p','report-explanation','Rescate desactivado en este pedido: la tela sobrante se muestra como merma, sin atribuirle un ahorro.'));
-    block.append(el('p','report-note',story.returnNote));if(story.shared)block.append(el('p','report-note',story.shared));summary.append(block);
-  }
+  if(benefits){const materials=el('div');materials.id='reportMaterials';window.DoliopBenefitsUI.renderMaterials(materials,benefits);summary.append(materials);}
   if(r.bindings.length)summary.append(section('Rollos vinculados',...r.bindings.map(b=>specs([['Material',b.material.name],['Lote',b.roll.lot||'Sin lote'],['Ancho',number(b.roll.width_cm)+' cm']]))));
   else summary.append(el('p','report-note',r.row.estado==='COMPLETADO'?'Rollo pendiente de vinculación. Puedes completar este paso desde Confirmar corte, conservando los planos y parámetros del resultado.':'Esta ejecución no tiene un corte físico preparado. El inventario permanece sin cambios.'));
   renderPlans(0);renderRules();renderLogs();

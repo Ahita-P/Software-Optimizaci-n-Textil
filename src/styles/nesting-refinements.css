@@ -143,3 +143,33 @@ html body .desktop-app-frame > .app-canvas > .ambient-glow-wrapper { border-radi
 .canvas-roll-binding .canvas-stock-warning { padding: 10px; border-left: 2px solid var(--sidebar-accent); color: var(--text-main); }
 .fabric-card-meta { flex-wrap: wrap; }
 .summary-fabric-subline { white-space: normal; overflow-wrap: anywhere; }
+
+#panelFase4 .rules-bento-grid { container-type: inline-size; container-name: nesting-rules; }
+#panelFase4 .rule-orientation { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1fr); align-items: center; gap: 20px; }
+.orientation-controls { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.orientation-controls .rule-setting-status:empty { display: none; }
+.orientation-preview { margin: 0; min-width: 0; border: 1px solid var(--studio-stroke); border-radius: 9px; overflow: hidden; background: var(--studio-canvas); }
+.orientation-preview-heading, .orientation-preview figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 9px 12px; font-size: 10px; line-height: 1.5; color: var(--text-muted); }
+.orientation-preview-heading { border-bottom: 1px solid var(--studio-stroke); }
+.orientation-preview-heading > :first-child { color: var(--text-main); font-weight: 650; }
+.orientation-preview figcaption { border-top: 1px solid var(--studio-stroke); }
+.orientation-preview svg { display: block; width: 100%; max-height: 225px; padding: 8px; }
+.orientation-preview text { font-family: inherit; }
+.orientation-preview .orientation-label { fill: var(--text-main); font-size: 12px; font-weight: 600; }
+.orientation-preview .orientation-hint { fill: var(--text-muted); font-size: 11px; }
+.orientation-fabric { fill: var(--bg-card); stroke: var(--text-dim); stroke-width: 1; }
+.orientation-piece { fill: var(--studio-accent-soft); stroke: var(--sidebar-accent); stroke-width: 1.2; animation: orientation-reveal 180ms ease-out; }
+.orientation-edge, .orientation-arrow { fill: none; stroke: var(--sidebar-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.orientation-arrow { stroke-width: 2; }
+.orientation-leader { fill: none; stroke: var(--text-dim); stroke-width: 1; }
+.orientation-cut { fill: none; stroke: var(--sidebar-accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
+#orientationReturnPattern path { fill: none; stroke: var(--text-dim); stroke-width: .7; opacity: .4; }
+@keyframes orientation-reveal { from { opacity: .35; } to { opacity: 1; } }
+@media (max-width: 900px) {
+  #panelFase4 .rule-orientation { grid-template-columns: minmax(0,1fr); }
+  .orientation-preview svg { max-height: 245px; }
+}
+@container nesting-rules (max-width: 800px) {
+  #panelFase4 .rule-orientation { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .orientation-piece { animation: none; } }

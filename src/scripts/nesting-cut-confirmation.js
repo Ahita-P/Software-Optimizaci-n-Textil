@@ -9,6 +9,7 @@ async function bind(id){
   const current=++revision;executionId=Number(id);$('cutConfirmCut').hidden=false;$('cutConfirmCut').disabled=true;
   try{
     const receipt=await InventoryService.cutStatus(executionId);if(current!==revision)return;
+    window.DoliopBenefitsUI?.setInventoryState($('cutResults'),receipt.confirmed);
     $('cutConfirmCut').textContent=receipt.confirmed?'Corte confirmado':'Confirmar corte';
     $('cutConfirmCut').disabled=receipt.confirmed;
     $('cutInventoryStatus').textContent=receipt.confirmed?'Consumo registrado: '+receipt.rolls.map(r=>number(r.meters)+' m de '+(r.lot||r.material)).join(' · ')+'.':receipt.reason||'Rollo vinculado. Revisa el consumo y confirma el corte cuando vayas a realizarlo.';

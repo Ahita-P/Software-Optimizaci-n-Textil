@@ -36,14 +36,14 @@ fs.mkdirSync(output,{recursive:true});
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       await page.locator('.cut-job-header').scrollIntoViewIfNeeded();
       const layout=await page.evaluate(()=>{
-        const overflow=[...document.querySelectorAll('.cut-job-identity,.cut-meta-chip,.cut-job-actions,.cut-balance,.cut-balance-grid > div')]
+        const overflow=[...document.querySelectorAll('.cut-job-identity,.cut-meta-chip,.cut-job-actions,.benefit-material,.benefit-pair')]
           .filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className);
-        const gaps=[...document.querySelectorAll('.cut-balance-grid > div')].map(el=>{
+        const gaps=[...document.querySelectorAll('.benefit-physical > .benefit-pair')].map(el=>{
           const label=el.querySelector('dt').getBoundingClientRect(),value=el.querySelector('dd').getBoundingClientRect();
           return {dx:Math.abs(value.x-label.x),dy:value.y-label.bottom};
         });
-        return {overflow,gaps,costs:[...document.querySelectorAll('.cut-balance-cost strong')].map(el=>el.textContent),
-          texts:document.getElementById('cutBalances').textContent,materials:document.querySelectorAll('.cut-balance').length,
+        return {overflow,gaps,costs:[...document.querySelectorAll('.benefit-material-value strong')].map(el=>el.textContent),
+          texts:document.getElementById('cutBalances').textContent,materials:document.querySelectorAll('#cutBalances .benefit-material').length,
           header:document.getElementById('cutJobMeta').textContent};
       });
       assert.deepEqual(layout.overflow,[],JSON.stringify({width,theme,...layout}));

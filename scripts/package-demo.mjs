@@ -42,6 +42,7 @@ await fs.copyFile(path.join(project,'assets/fonts/OFL-PlusJakartaSans.txt'),path
 const setup=portableOnly?null:path.join(destination,productName.replaceAll(' ','-')+'-Demo-v'+version+'-setup.exe');
 if(setup)await fs.copyFile(installerSource,setup);
 await fs.mkdir(path.join(destination,'docs'),{recursive:true});
+await fs.copyFile(path.join(project,'docs/NAVEGACION-FLUIDA-0.3.22.md'),path.join(destination,'docs/NAVEGACION-FLUIDA-0.3.22.md'));
 await fs.copyFile(path.join(project,'docs/CORRECCION-INICIO-NESTING-0.3.21.md'),path.join(destination,'docs/CORRECCION-INICIO-NESTING-0.3.21.md'));
 await fs.copyFile(path.join(project,'docs/CONFIRMACION-CORTE-Y-VINCULACION-0.3.20.md'),path.join(destination,'docs/CONFIRMACION-CORTE-Y-VINCULACION-0.3.20.md'));
 await fs.copyFile(path.join(project,'docs/CENTRADO-LIENZO-0.3.15.md'),path.join(destination,'docs/CENTRADO-LIENZO-0.3.15.md'));
@@ -77,6 +78,17 @@ En otro equipo, importa la carpeta Moldes desde Productos y registra telas/rollo
 Esta distribución incluye los SVG para importar; no contiene la base ni el historial
 personal del equipo de desarrollo. SQLite se crea en el perfil de cada usuario.
 
+La versión 0.3.23 presenta la comparación sin/con rescate en Nesting e Historial,
+con área recuperada, peso estimado, valor de la tela en soles y ayudas para leer
+cada cifra. El PDF incorpora resumen del pedido, comparaciones, balance por tela
+y guía de cortes. Cada plano distinto ocupa una hoja A4 con sus repeticiones.
+Los reportes usan los datos de la ejecución guardada y no descuentan inventario.
+Detalles: docs/RESULTADOS-Y-REPORTES-0.3.23.md.
+
+La versión 0.3.22 reduce consultas repetidas al navegar, incorpora la tipografía
+local y corrige las transiciones rápidas y la alineación de Detener Motor.
+Detalles: docs/NAVEGACION-FLUIDA-0.3.22.md.
+
 Las nuevas ejecuciones vinculan el rollo elegido en Telas si sigue disponible y
 cubre el corte. Calcular, guardar o vincular un resultado conserva el inventario.
 Confirmar corte aparece en Nesting y Reportes. En resultados anteriores sin rollo,
@@ -94,7 +106,8 @@ Superior reduce el largo de P1 y el rescate busca prendas completas en sus hueco
 sin extenderlo. Izquierda y Derecha son preferencias subordinadas al largo.
 Inferior está disponible para lienzos fijos. Automático conserva el criterio anterior.
 Los borradores antiguos se abren en Automático: elige Superior para probar la regla.
-Las reglas elegidas se conservan en SQLite, Historial y los reportes PDF.
+Las reglas elegidas se conservan en SQLite e Historial. El PDF muestra sus efectos
+en las cantidades, los cortes y los planos, sin incluir parámetros del motor.
 Los precios se presentan en soles, sin convertir las cantidades guardadas.
 
 En 0.3.16, Detalle del proceso muestra los mensajes reales durante el cálculo

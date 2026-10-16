@@ -1,13 +1,13 @@
 {
   "name": "proyecto-practicas-pre",
-  "version": "0.3.22",
+  "version": "0.3.23",
   "description": "",
   "main": "index.js",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/dashboard-data.test.cjs tests/dashboard-startup.test.cjs tests/nesting-canvases.test.cjs tests/nesting-rules.test.cjs tests/engine-duration.test.cjs tests/engine-performance.test.cjs tests/engine-adapter.test.cjs tests/return-strip.test.cjs tests/rollos-data.test.cjs tests/svg-normalizer.test.cjs tests/nesting-results.test.cjs tests/nesting-plan-storage.test.cjs tests/report-data.test.mjs tests/garment-preview.test.cjs tests/sqlite-unification.test.cjs tests/storage-location.test.cjs tests/nesting-workspace.test.mjs tests/inventory-alerts.test.cjs tests/session-lifecycle.test.cjs tests/native-event-scope.test.mjs tests/nesting-inventory.test.cjs tests/nesting-presentation.test.cjs tests/nesting-process-log.test.mjs tests/nesting-orientation.test.cjs tests/cut-plan.test.mjs tests/nesting-launch.test.cjs",
+    "test": "node --test tests/dashboard-data.test.cjs tests/dashboard-startup.test.cjs tests/nesting-canvases.test.cjs tests/nesting-rules.test.cjs tests/engine-duration.test.cjs tests/engine-performance.test.cjs tests/engine-adapter.test.cjs tests/return-strip.test.cjs tests/rollos-data.test.cjs tests/svg-normalizer.test.cjs tests/nesting-results.test.cjs tests/nesting-plan-storage.test.cjs tests/report-data.test.mjs tests/report-pdf-model.test.mjs tests/result-benefits.test.cjs tests/garment-preview.test.cjs tests/sqlite-unification.test.cjs tests/storage-location.test.cjs tests/nesting-workspace.test.mjs tests/inventory-alerts.test.cjs tests/session-lifecycle.test.cjs tests/native-event-scope.test.mjs tests/nesting-inventory.test.cjs tests/nesting-presentation.test.cjs tests/nesting-process-log.test.mjs tests/nesting-orientation.test.cjs tests/cut-plan.test.mjs tests/nesting-launch.test.cjs",
     "check:engine": "node scripts/check-engine-quality.mjs",
     "test:browser": "node tests/browser-engine.cjs",
     "test:desktop": "node tests/desktop-smoke.cjs",
@@ -31,7 +31,10 @@
     "test:cut-plan": "node --test tests/cut-plan.test.mjs tests/nesting-launch.test.cjs",
     "test:desktop:cut": "node tests/desktop-cut-confirmation.cjs",
     "test:desktop:launch": "node tests/desktop-nesting-launch.cjs",
-    "test:desktop:navigation": "node tests/desktop-navigation.cjs"
+    "test:desktop:navigation": "node tests/desktop-navigation.cjs",
+    "test:desktop:benefits": "node tests/desktop-result-benefits.cjs",
+    "test:pdf": "node tests/report-pdf-render.cjs",
+    "test:desktop:pdf": "node tests/desktop-pdf.cjs"
   },
   "repository": {
     "type": "git",

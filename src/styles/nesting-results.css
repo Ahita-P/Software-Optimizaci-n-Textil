@@ -37,11 +37,6 @@ html[data-theme="light"] #panelFase5 { --cut-rescue-stroke:#21654a; }
 .cut-eyebrow { font-size:9px; letter-spacing:.12em; font-weight:700; color:var(--text-muted); }
 .cut-job-header h2 { font-size:20px; letter-spacing:-.6px; margin:4px 0; }
 .cut-job-header p:not(.cut-eyebrow) { color:var(--text-muted); font-size:11px; }
-.cut-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
-.cut-kpis > div { padding:16px 18px; border:1px solid var(--studio-stroke); border-radius:12px; background:var(--bg-card); display:flex; flex-direction:column; gap:7px; }
-.cut-kpis span { font-size:11px; color:var(--text-muted); }
-.cut-kpis strong { font-size:29px; letter-spacing:-1px; line-height:1.2; font-variant-numeric:tabular-nums; }
-.cut-kpis small { font-size:10px; color:var(--text-dim); line-height:1.5; }
 .cut-workbench { display:grid; grid-template-columns:230px minmax(0,1fr); gap:16px; align-items:start; }
 .cut-library { min-width:0; padding:16px; background:var(--bg-card); border:1px solid var(--studio-stroke); border-radius:12px; }
 .cut-library-title { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; }
@@ -57,9 +52,6 @@ html[data-theme="light"] #panelFase5 { --cut-rescue-stroke:#21654a; }
 .cut-template-copy strong { font-size:11px; }
 .cut-template-copy > span { font-size:10px; color:var(--text-muted); }
 #cutSelectionStats { border-top:1px solid var(--studio-stroke); margin-top:16px; padding-top:12px; }
-.cut-spec { display:flex; justify-content:space-between; gap:12px; font-size:10px; line-height:1.6; padding:5px 0; }
-.cut-spec dt, .cut-spec > span { color:var(--text-muted); }
-.cut-spec dd, .cut-spec strong { margin:0; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
 .cut-viewer { min-width:0; border:1px solid var(--studio-stroke); border-radius:12px; overflow:hidden; background:var(--bg-card); }
 .cut-viewer-heading { padding:16px 18px; flex-wrap:wrap; }
 .cut-viewer-heading h3 { font-size:14px; }
@@ -98,14 +90,12 @@ html[data-theme="light"] #panelFase5 { --cut-rescue-stroke:#21654a; }
 .cut-materials { padding:16px 18px; margin-top:16px; background:var(--bg-card); border:1px solid var(--studio-stroke); border-radius:12px; }
 .cut-materials summary { font-size:12px; font-weight:650; cursor:pointer; }
 .cut-materials > p { font-size:10px; color:var(--text-muted); margin:12px 0; }
-#cutBalances { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:20px; }
-.cut-balance h3 { font-size:12px; margin-bottom:8px; }
 .cut-empty { min-height:380px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:40px; text-align:center; border:1px dashed var(--studio-stroke); border-radius:16px; }
 .cut-empty svg { color:var(--sidebar-accent); }
 .cut-empty h2 { font-size:22px; letter-spacing:-.5px; }
 .cut-empty p { max-width:470px; font-size:12px; line-height:1.8; color:var(--text-muted); }
-@media(max-width:1050px) { .cut-workbench { grid-template-columns:190px minmax(0,1fr); gap:10px; }.cut-library{padding:12px}.cut-kpis>div{padding:13px}.cut-kpis strong{font-size:25px} }
-@media(max-width:760px) { .cut-workbench{grid-template-columns:1fr}.cut-kpis{grid-template-columns:repeat(2,1fr)}#cutTemplateList{flex-direction:row}.cut-template{min-width:180px}#cutSelectionStats{display:none}.cut-job-header{flex-wrap:wrap}.cut-run-bar{flex-wrap:wrap} }
+@media(max-width:1050px) { .cut-workbench { grid-template-columns:190px minmax(0,1fr); gap:10px; }.cut-library{padding:12px} }
+@media(max-width:760px) { .cut-workbench{grid-template-columns:1fr}#cutTemplateList{flex-direction:row}.cut-template{min-width:180px}#cutSelectionStats{display:none}.cut-job-header{flex-wrap:wrap}.cut-run-bar{flex-wrap:wrap} }
 @media(prefers-reduced-motion:reduce) { .cut-template{transition:none} }
 
 .cut-fabric-label {display:block;margin:14px 0 6px;font-size:10px;color:var(--text-muted)}

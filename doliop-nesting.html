@@ -16,6 +16,9 @@
   <script src="src/scripts/nesting-rule-settings.js" type="module"></script>
   <script src="src/scripts/nesting-results.js"></script>
   <script src="src/scripts/currency.js"></script>
+  <script src="src/scripts/result-benefits.js"></script>
+  <script src="src/scripts/result-help.js"></script>
+  <script src="src/scripts/result-benefits-view.js"></script>
   <script src="src/scripts/nesting-plan-storage.js"></script>
   <script type="module" src="src/scripts/nesting-background-host.js"></script>
   <script src="src/scripts/nesting-results-view.js"></script>
@@ -36,6 +39,7 @@
   <link rel="stylesheet" href="src/styles/desktop-shell.css">
   <link rel="stylesheet" href="src/styles/nesting-usability.css">
   <link rel="stylesheet" href="src/styles/nesting-summary.css">
+  <link rel="stylesheet" href="src/styles/result-benefits.css">
   <link rel="stylesheet" href="src/styles/cut-inventory.css">
   <script type="module" src="src/scripts/desktop-shell.js"></script>
   <link rel="stylesheet" href="src/styles/desktop-fonts.css">
@@ -1014,20 +1018,23 @@
                 </div>
 
                 <div class="rule-bento-card rule-orientation">
-                  <strong class="rule-header-title">Orientación del acomodo</strong>
-                  <p class="rule-desc">Elige hacia qué borde concentrar las piezas principales.</p>
-                  <div class="rule-field-item">
-                    <label class="rule-field-label" for="selOrientation">Borde preferido</label>
-                    <select class="rule-select" id="selOrientation" aria-describedby="orientationDescription orientationSettingsStatus">
-                      <option value="auto">Automático · criterio anterior</option>
-                      <option value="top" selected>Superior · reducir largo de corte</option>
-                      <option value="left">Izquierda</option>
-                      <option value="right">Derecha</option>
-                      <option value="bottom">Inferior · lienzos fijos</option>
-                    </select>
+                  <div class="orientation-controls">
+                    <strong class="rule-header-title">Orientación del acomodo</strong>
+                    <p class="rule-desc">Elige hacia qué borde concentrar las piezas principales.</p>
+                    <div class="rule-field-item">
+                      <label class="rule-field-label" for="selOrientation">Borde preferido</label>
+                      <select class="rule-select" id="selOrientation" aria-describedby="orientationDescription orientationSettingsStatus">
+                        <option value="auto">Automático · criterio anterior</option>
+                        <option value="top" selected>Superior · reducir largo de corte</option>
+                        <option value="left">Izquierda</option>
+                        <option value="right">Derecha</option>
+                        <option value="bottom">Inferior · lienzos fijos</option>
+                      </select>
+                    </div>
+                    <p class="rule-desc" id="orientationDescription">En rollos, busca ocupar menos largo. El rescate entra en la tela retenida para P1 sin alargarla.</p>
+                    <div id="orientationSettingsStatus" class="rule-setting-status" role="status"></div>
                   </div>
-                  <p class="rule-desc" id="orientationDescription">En rollos, busca ocupar menos largo. El rescate entra en la tela retenida para P1 sin alargarla.</p>
-                  <div id="orientationSettingsStatus" class="rule-setting-status" role="status"></div>
+                  <figure class="orientation-preview" id="orientationPreview" aria-label="Cómo se aplica el borde preferido"></figure>
                 </div>
 
                 <div class="rule-bento-card rule-return">
@@ -1122,15 +1129,16 @@
               <div id="cutResults" hidden>
                 <header class="cut-job-header"><div class="cut-job-identity"><p class="cut-eyebrow">PLAN DE CORTE</p><h2 id="cutJobName"></h2><div id="cutJobMeta"></div><div class="cut-history-inline"><span id="cutHistoryStatus" role="status"></span><a id="cutHistoryLink" href="doliop-reportes.html" hidden>Ver historial y reportes</a><button id="cutHistoryRetry" type="button" hidden>Reintentar guardado</button></div></div><div class="cut-job-actions"><button type="button" id="cutDownloadPlan">Ver reporte</button><button type="button" id="cutSavePlan">Vincular rollos</button><button type="button" id="cutConfirmCut" hidden disabled>Confirmar corte</button></div></header>
                 <div class="cut-result-notes"><p id="cutSaveStatus" class="cut-save-status" role="status"></p><p id="cutInventoryStatus" class="cut-save-status" role="status"></p><p id="cutRuleOutcome" class="cut-save-status" role="status" hidden></p></div>
-                <div class="cut-kpis">
-                  <div><span>P1 · Prendas principales</span><strong id="cutKpiUnits">—</strong><small id="cutExtra"></small></div>
-                  <div><span>Capas que debes preparar</span><strong id="cutKpiLayers">—</strong><small>Suma de las repeticiones de cada plano</small></div>
-                  <div><span>Aprovechamiento del corte</span><strong id="cutKpiUse">—</strong><small>Piezas principales y de rescate / tela útil cortada</small></div>
-                  <div><span>P2 · Prendas de rescate</span><strong id="cutKpiRescue">—</strong><small>Prendas completas adicionales al pedido</small></div>
+                <div class="cut-order-overview" id="cutOrderOverview">
+                  <div><span class="benefit-label" data-result-note="primary">Prendas principales</span><strong id="cutKpiUnits">—</strong><small id="cutExtra"></small></div>
+                  <div><span class="benefit-label" data-result-note="layers">Repeticiones de corte</span><strong id="cutKpiLayers">—</strong></div>
+                  <div><span class="benefit-label" data-result-note="efficiency">Aprovechamiento</span><strong id="cutKpiUse">—</strong></div>
+                  <div><span class="benefit-badge" data-inventory-state>Consumo previsto</span><span class="benefit-label" data-result-note="inventory"></span></div>
                 </div>
-                <div class="cut-result-details"><details id="cutSizingWarnings" class="cut-sizing-warnings" hidden><summary>Medidas ajustadas para este corte</summary><p>Se usan las medidas que definiste en el sistema. Revisa los ajustes del contorno antes de cortar.</p><ul></ul></details><details class="cut-calculation"><summary>Cómo se calcula el aprovechamiento</summary><p id="cutUseExplanation"></p><p id="cutUseComposition"></p></details></div>
+                <div id="cutBenefits"></div>
+                <div class="cut-result-details"><details id="cutSizingWarnings" class="cut-sizing-warnings" hidden><summary>Medidas ajustadas para este corte</summary><p>Se usan las medidas que definiste en el sistema. Revisa los ajustes del contorno antes de cortar.</p><ul></ul></details></div>
                 <div class="cut-workbench">
-                  <aside class="cut-library"><div class="cut-library-title">Planos de corte <span id="cutTemplateCount"></span></div><label class="cut-fabric-label" for="cutFabric">Tela del plano</label><select id="cutFabric"></select><p>Un plano estándar con sus repeticiones y, si hace falta, uno residual.</p><div id="cutTemplateList"></div><dl id="cutSelectionStats"></dl></aside>
+                  <aside class="cut-library"><div class="cut-library-title">Planos de corte <span id="cutTemplateCount"></span></div><label class="cut-fabric-label" for="cutFabric">Tela del plano</label><select id="cutFabric"></select><p>Un plano estándar con sus repeticiones y, si hace falta, uno residual.</p><div id="cutTemplateList"></div><div id="cutSelectionStats"></div></aside>
                   <section class="cut-viewer" aria-label="Visor del plano de corte">
                     <div class="cut-viewer-heading"><div><h3 id="cutTemplateTitle"></h3><p id="cutTemplateSubtitle"></p></div><button type="button" id="cutDownload">Descargar SVG · mm</button></div>
                     <div class="cut-toolbar"><div id="cutScenarioTabs" aria-label="Vista del plano"><button type="button" data-scenario="1">Principal</button><button type="button" data-scenario="2">Espacio libre</button><button type="button" data-scenario="3">Plan final</button></div><div class="cut-zoom"><button type="button" id="cutZoomOut" aria-label="Alejar plano">−</button><span id="cutZoomValue">100%</span><button type="button" id="cutZoomIn" aria-label="Acercar plano">+</button><button type="button" id="cutFit">Ajustar</button></div></div>
@@ -1138,7 +1146,7 @@
                     <div class="cut-legend"><span><i></i>P1 · Principal · continuo</span><span id="cutRescueLegend"><i class="rescue"></i>P2 · Rescate · discontinuo</span><span id="cutSpaceLegend" hidden><i class="free"></i>Tela libre</span><span id="cutReturnLegend" hidden><i class="returned"></i>Devuelto al rollo</span><span class="cut-scale-note">Medidas del área útil · geometría en mm · vista proporcional</span></div><p id="cutDescription" class="cut-description"></p>
                   </section>
                 </div>
-                <details class="cut-materials" open><summary>Balance de materiales</summary><p>Totales de todos los planos y sus repeticiones, agrupados por tela. Los costos usan el precio registrado en Rollos.</p><div id="cutBalances"></div></details>
+                <details class="cut-materials" open><summary>Destino de la tela y consumo previsto</summary><div id="cutBalances"></div></details>
               </div>
             </div>
           </section>

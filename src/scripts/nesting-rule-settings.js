@@ -1,4 +1,5 @@
 import { SettingsService } from '../services/db.js';
+import { updateOrientationPreview } from './nesting-orientation-preview.mjs';
 
 const key='nesting.returnStripThresholdPct';
 const input=document.getElementById('inputReturnStripThreshold');
@@ -15,6 +16,7 @@ function updateOrientation() {
   const keys=[...new Set((window.NestingTextil?.gestorProductos?.obtenerTodosLosProductos()?.[window._productoActivoKey]?.moldes||[])
     .map(m=>window._moldesSecundariosIds?.includes(m.id)?'secundaria':'principal'))];
   const roll=!keys.length||keys.some(key=>state?.[key]?.tipo!=='fijo');
+  updateOrientationPreview(orientation.value,roll);
   orientation.querySelector('[value="bottom"]').disabled=roll;
   orientation.setCustomValidity(orientation.value==='bottom'&&roll?'Elige otro borde o utiliza solo lienzos fijos.':'');
   document.getElementById('orientationDescription').textContent=orientation.value==='auto'
