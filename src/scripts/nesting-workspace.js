@@ -1,5 +1,5 @@
 import { SettingsService } from '../services/db.js';
-import { createDraftWriter, validSelections, selectedSizes } from './nesting-workspace-core.mjs';
+import { createDraftWriter, validSelections, selectedSizes, forSession } from './nesting-workspace-core.mjs';
 
 const enabled=location.pathname.endsWith('doliop-nesting.html')&&!new URLSearchParams(location.search).has('engine-host')&&!!window.__TAURI__;
 if(enabled){
@@ -7,8 +7,8 @@ if(enabled){
   const globals=['_productoActivoKey','_productoRellenoKey','_ultimoProductoRellenoKey','_prioridadSeleccionActiva',
     '_moldePreviewIndexP1','_moldePreviewIndexP2','_fase2TabActiva','_modoMaxRelleno','_cantFijaRelleno',
     '_rotacionesRelleno','_catFiltroActual','_sortActual','_proporcionBloqueada','_ratioProporcion',
-    '_moldesSecundariosIds','_filtroTextoMolde','_filtroCanvasMoldes','_filtroTextoTela','_filtroCatTela'];
-  let restoring=true,timer=null,resultId=null,jobUid=null,baseline='';
+    '_moldesSecundariosIds','_filtroTextoMolde','_filtroCanvasMoldes'];
+  let restoring=true,timer=null,resultId=null,jobUid=null,baseline='',sessionId=null;
   const decisionFields=['inputCantidad','selMotor','inputIteraciones','inputSpacing','selRotaciones','chkR15','inputR15MinEdge',
     'selR15Cascada','chkR15Relleno','chkRedondeoLienzo','inputReturnStripThreshold','selOrientation'];
   function decisions(){
@@ -20,9 +20,11 @@ if(enabled){
   }
   function clearResult(){
     resultId=null;jobUid=null;root._resultadoNestingActual=null;root._contextoResultadoActual={};
+    const url=new URL(location.href);url.searchParams.delete('resultado');history.replaceState(null,'',url);
     root.DoliopNestingView?.clear();root.DoliopPlanStorage?.clear();
     document.getElementById('cutHistoryStatus').textContent='';document.getElementById('cutHistoryLink').removeAttribute('href');
     document.getElementById('cutRunStatus').textContent='Prepara tu pedido y genera un nuevo plan con esta configuración.';
+    if(!root.DoliopJobs?.active)root.DoliopNestingFeedback?.reset();
     root.dispatchEvent(new Event('doliop:draft-reset'));
   }
   const controls=()=>[...document.querySelectorAll('#panelFase1 :is(input,select),#panelFase2 :is(input,select),#panelFase3 :is(input,select),#panelFase4 :is(input,select)')]
@@ -31,7 +33,7 @@ if(enabled){
     const fields=Object.fromEntries(controls().map(el=>[el.id,{value:el.value,checked:el.checked}]));
     const sizes=Object.fromEntries([root._productoActivoKey,root._productoRellenoKey].filter(Boolean)
       .map(id=>[id,root.NestingTextil.gestorProductos.obtenerTallaActiva(id)]));
-    return JSON.parse(JSON.stringify({version:1,phase:root._faseActual,globals:Object.fromEntries(globals.map(k=>[k,root[k]])),
+    return JSON.parse(JSON.stringify({version:1,sessionId,phase:root._faseActual,globals:Object.fromEntries(globals.map(k=>[k,root[k]])),
       fields,sizes,canvases:root._lienzosFase3,resultId,jobUid,view:root.DoliopNestingView?.selection?.()}));
   }
   const writer=createDraftWriter(capture,draft=>SettingsService.set(key,draft));
@@ -66,6 +68,7 @@ if(enabled){
     Object.entries(saved.globals).forEach(([k,v])=>{if(globals.includes(k))root[k]=v;});
     if(saved.canvases){
       root._lienzosFase3=saved.canvases;
+      for(const key of ['principal','secundaria'])root._lienzosFase3[key]=root.DoliopCanvases.forEditing(root._lienzosFase3[key]);
       if(!['principal','secundaria'].includes(root._lienzosFase3.active))root._lienzosFase3.active='principal';
       root.sincronizarLienzosCompatibilidad();root.cargarEditorLienzo();
     }
@@ -74,8 +77,10 @@ if(enabled){
       if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===field.value))el.value=field.value;
       if(['checkbox','radio'].includes(el.type))el.checked=!!field.checked;
     }
+    root.cargarEditorLienzo();
     if(!saved.fields?.selOrientation)document.getElementById('selOrientation').value='auto';
     root.DoliopNestingRules?.updateOrientation();
+    root.DoliopNestingRules?.updateHarmony();
     root.seleccionarModoPrioridad(root._prioridadSeleccionActiva);
     root.cambiarTabMoldesFase2?.(root._fase2TabActiva);
     root.actualizarSelectTallasRelleno?.();
@@ -88,7 +93,9 @@ if(enabled){
   const ready=(async()=>{
     await root.__DOLIOP_NESTING_READY__;
     await root.DoliopNestingRules?.ready;
-    try{const draft=await SettingsService.get(key);writer.initialize(draft);const saved=draft?.version===1?apply(draft):null;
+    try{sessionId=await root.__TAURI__.core.invoke('nesting_session_id');
+      const draft=await SettingsService.get(key);writer.initialize(draft);
+      const saved=draft?.version===1?apply(forSession(draft,sessionId)):null;
       if(saved)await root.cargarTelasDesdeInventario();
       if(new URLSearchParams(location.search).has('nuevo')){fresh();history.replaceState(null,'',location.pathname);return null;}return saved;}
     catch(error){notice(error);}finally{restoring=false;baseline=decisions();}

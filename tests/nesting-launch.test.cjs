@@ -4,14 +4,16 @@ function functionSource(name){
  const begin=html.indexOf('function '+name+'('),end=html.indexOf('window.'+name+' =',begin);
  assert.ok(begin>=0&&end>begin);return html.slice(begin,end);
 }
-test('the footer starts a calculation directly from Rules and also supports a subsequent run',()=>{
- const phases=[],starts=[];
- const scope={_faseActual:1,irAFase:p=>phases.push(p),lanzarNestingDesdeUI:()=>{starts.push(scope._faseActual);return 'started';}};
+test('the footer launches from Rules and prepares another order from the result without rerunning stale inputs',()=>{
+ const phases=[],starts=[];let drafts=0;
+ const workspace={newDraft(){drafts++;return 'new-draft';}};
+ const scope={window:{DoliopWorkspace:workspace},DoliopWorkspace:workspace,_faseActual:1,irAFase:p=>phases.push(p),lanzarNestingDesdeUI:()=>{starts.push(scope._faseActual);return 'started';}};
  vm.runInNewContext(functionSource('avanzarDesdeBottomStrip'),scope);
  for(const phase of [1,2,3]){scope._faseActual=phase;scope.avanzarDesdeBottomStrip();}
  assert.deepEqual(phases,[2,3,4]);
- for(const phase of [4,5]){scope._faseActual=phase;assert.equal(scope.avanzarDesdeBottomStrip(),'started');}
- assert.deepEqual(starts,[4,5]);assert.deepEqual(phases,[2,3,4]);
+ scope._faseActual=4;assert.equal(scope.avanzarDesdeBottomStrip(),'started');
+ scope._faseActual=5;assert.equal(scope.avanzarDesdeBottomStrip(),'new-draft');
+ assert.deepEqual(starts,[4]);assert.equal(drafts,1);assert.deepEqual(phases,[2,3,4]);
 });
 function startup(ready,active=false){
  const elements=new Map(),messages=[];
@@ -27,7 +29,7 @@ test('readiness failures are shown and release the buttons instead of failing si
  const {scope,elements,messages}=startup(Promise.reject(Error('SQLite no disponible')));
  await scope.lanzarNestingDesdeUI();
  assert.equal(elements.get('cutRunStatus').textContent,'SQLite no disponible');
- assert.equal(elements.get('btnLanzarNesting').disabled,false);assert.equal(elements.get('btnStripNext').disabled,false);
+ assert.equal(elements.get('btnStripNext').disabled,false);
  assert.equal(scope._preparandoNesting,false);assert.ok(messages.includes('SQLite no disponible'));
 });
 test('rapid clicks cannot prepare the same order twice while initialization is pending',async()=>{

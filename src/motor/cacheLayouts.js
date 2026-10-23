@@ -41,7 +41,7 @@
     }
     return {
       generarClave:function(pieces, fabric, canvas, config) {
-        return JSON.stringify([fabric, canvas.width ?? canvas.ancho, canvas.height ?? canvas.alto, composition(pieces), rules(config)]);
+        return JSON.stringify([fabric, canvas.width ?? canvas.ancho, canvas.height ?? canvas.alto, canvas.tipo, composition(pieces), rules(config)]);
       },
       generarClaveProducto:function(product, quantity, fabric, config) { return JSON.stringify([product,quantity,fabric,rules(config)]); },
       obtener:function(key) { return get(layouts,key); },
@@ -54,7 +54,7 @@
     };
   };
   nt.layoutCacheInput = function(pieces, canvas, fabric, config) {
-    return JSON.stringify([fabric,canvas.ancho,canvas.alto,composition(pieces),rules(config)]);
+    return JSON.stringify([fabric,canvas.ancho,canvas.alto,canvas.tipo,composition(pieces),rules(config)]);
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = { create:nt.crearCacheLayouts, input:nt.layoutCacheInput };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -58,7 +58,7 @@
     var startX = 0, startY = 0;
 
     // Tokenizar: separar letras de números
-    var tokens = svgPath.match(/[a-zA-Z]|[-+]?[0-9]*\.?[0-9]+/g);
+    var tokens = svgPath.match(/[a-df-zA-DF-Z]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?/g);
     if (!tokens) return [];
 
     var i = 0;

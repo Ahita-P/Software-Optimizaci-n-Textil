@@ -30,6 +30,7 @@ const version=require('../package.json').version,output=path.resolve('output/ver
         interface:{units:document.querySelector('[data-metric="rescue-units"]').textContent,recovery:document.querySelector('[data-metric="rescue-area"]').textContent,gain:document.querySelector('[data-metric="gain"]').textContent}};
     },{report,asset});
     assert.ok(data.unchanged);assert.match(data.interface.recovery,/kg/);assert.match(data.interface.recovery,/S\//);
+    assert.match(data.interface.gain,/\+\s*[\d.,]+\s*%/);assert.doesNotMatch(data.interface.gain,/\bpp\b/i);
     const file=path.resolve('output/pdf/DoliOp-reporte-resultados-v'+version+'.pdf');fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,Buffer.from(data.bytes));
     const after=await counts();assert.deepEqual(after,before);assert.deepEqual((await page.evaluate(id=>DoliOpHistory.detail(id),report.row.id)).data,source.detail.data);assert.deepEqual(errors,[]);
     const check={version,id:report.row.id,physical:source.physical,expected:source.expected,before,after,metrics:data.metrics,interface:data.interface,file,templates:report.templates.length,bytes:data.bytes.length,errors};

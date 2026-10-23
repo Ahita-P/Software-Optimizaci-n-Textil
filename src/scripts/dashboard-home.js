@@ -2,6 +2,7 @@ import { HistoryService } from '../services/history.js';
 import { catalogReady } from './sqlite-catalog-sync.js';
 import { parseSvg } from './report-svg.js';
 import { engineLabel } from './engine-description.mjs';
+import './dashboard-tools.js';
 
 await catalogReady;
 
@@ -113,7 +114,7 @@ function renderCatalogStatus() {
   text('homeReadyCount', ready + ' prendas con moldes');
   text('homeCatalogDescription', products.length + ' prendas de Productos · abre una para revisar sus tallas y piezas.');
   const container = $('homeReadinessContent');
-  container.replaceChildren(make('h3', '', products.length ? (pending ? pending + ' prendas por completar' : 'Tu colección tiene moldes') : 'Dale forma a tu catálogo'), make('p', '', pending ? 'Estas prendas aún no tienen moldes registrados. Completa sus piezas antes de preparar el corte.' : products.length ? 'Revisa las tallas, cantidades y la tela de cada prenda antes de optimizar.' : 'Registra una prenda y añade sus piezas para empezar a trabajar.'));
+  container.replaceChildren(make('p', '', products.length ? (pending ? 'Completa los moldes de '+pending+' prendas para incluirlas en tu corte.' : 'Todas tus prendas tienen moldes registrados.') : 'Registra prendas y moldes para preparar tu primer corte.'));
   const track = make('div', 'home-readiness-track');
   const fill = make('span');
   fill.style.width = (products.length ? ready / products.length * 100 : 0) + '%';

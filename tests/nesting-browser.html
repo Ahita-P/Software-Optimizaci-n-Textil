@@ -12,7 +12,7 @@
                   <div><span>Aprovechamiento neto</span><strong id="cutKpiUse">—</strong><small>Ponderado por área y repeticiones</small></div>
                   <div><span>Prendas de rescate</span><strong id="cutKpiRescue">—</strong><small>Adicionales a la prenda principal</small></div>
                 </div>
-                <div class="cut-workbench">
+                <section id="cutBenefits"></section><div class="cut-workbench">
                   <aside class="cut-library"><div class="cut-library-title">Planos de corte <span id="cutTemplateCount"></span></div><label class="cut-fabric-label" for="cutFabric">Tela del plano</label><select id="cutFabric"></select><p>Un plano estándar con sus repeticiones y, si hace falta, uno residual.</p><div id="cutTemplateList"></div><dl id="cutSelectionStats"></dl></aside>
                   <section class="cut-viewer" aria-label="Visor del plano de corte">
                     <div class="cut-viewer-heading"><div><h3 id="cutTemplateTitle"></h3><p id="cutTemplateSubtitle"></p></div><button type="button" id="cutDownload">Descargar SVG · mm</button></div>
@@ -20,7 +20,7 @@
                     <div id="cutViewport" tabindex="0" aria-label="Plano a escala proporcional; desplázate para ver el detalle"><div class="cut-paper-space"><div class="cut-paper"><span id="cutWidth" class="cut-width"></span><span id="cutHeight" class="cut-height"></span><div id="cutSheet"></div></div></div></div>
                     <div class="cut-legend"><span><i></i>Principal</span><span><i class="rescue"></i>Rescate</span><span class="cut-scale-note">Medidas del área útil · geometría en mm · vista proporcional</span></div><p id="cutDescription" class="cut-description"></p>
         </section></div><details class="cut-materials"><summary>Consumo y balance por tela</summary><div id="cutBalances"></div></details></div></div><script src="../src/scripts/nesting-results.js"></script>
-<script src="../src/scripts/currency.js"></script><script src="../src/scripts/nesting-results-view.js"></script>
+<script src="../src/scripts/currency.js"></script><script src="../src/scripts/result-help.js"></script><script src="../src/scripts/result-benefits.js"></script><script src="../src/scripts/result-benefits-view.js"></script><script src="../src/scripts/nesting-results-view.js"></script>
 <script src="../src/scripts/nesting-preflight.js"></script>
 <script src="../SVGnest-master/util/pathsegpolyfill.js"></script>
 <script src="../SVGnest-master/util/matrix.js"></script>
@@ -31,8 +31,11 @@
 <script src="../SVGnest-master/util/placementworker.js"></script>
 <script src="../SVGnest-master/svgparser.js"></script>
 <script src="../src/motor/orientacion.js"></script>
+<script src="../src/motor/busquedaGenetica.js"></script>
+<script src="../src/motor/filasArmonicas.js"></script>
 <script src="../SVGnest-master/svgnest.js"></script>
 <script src="../src/engines/registry.js"></script>
+<script src="../src/engines/svgnest/harmonic.js"></script>
 <script src="../src/engines/svgnest/adapter.js"></script>
 <script src="../src/engines/deepnest/adapter.js"></script>
 <script src="../src/engines/index.js"></script>
@@ -45,8 +48,10 @@
 <script src="../src/core/alineador/geometriaSvg.js"></script>
 <script src="../src/core/alineador/detectorBordes.js"></script>
 <script src="../src/core/alineador/validadorColisiones.js"></script>
+<script src="../src/core/alineador/envolventeSuperMolde.js"></script>
 <script src="../src/core/alineador/desempaquetadorSuperMoldes.js"></script>
 <script src="../src/core/alineador/paresBordes.js"></script>
+<script src="../src/core/alineador/politicaSuperMoldes.js"></script>
 <script src="../src/core/alineador/acopladorSuperMoldes.js"></script>
 <script src="../src/core/alineadorBordes.js"></script>
 <script src="../src/core/constructorReporte.js"></script>
@@ -54,6 +59,7 @@
 <script src="../src/motor/cacheLayouts.js"></script>
 <script src="../src/motor/nestearUnaVez.js"></script>
 <script src="../src/core/ancla/geometriaMatematica.js"></script>
+<script src="../src/core/ancla/candidatosAcomodo.js"></script>
 <script src="../src/core/ancla/buscadorCapacidad.js"></script>
 <script src="../src/core/ancla/busquedaConfirmada.js"></script>
 <script src="../src/core/ancla/subconjuntoValido.js"></script>

@@ -21,6 +21,7 @@ const output=path.resolve('output/verification/result-benefits');fs.mkdirSync(ou
         units:host.querySelector('[data-metric="rescue-units"]')?.textContent};
     });
     assert.deepEqual(layout.overflow,[],JSON.stringify({id:record.row.id,module,width,theme,...layout}));
+    if(layout.gain){assert.doesNotMatch(layout.gain,/\bpp\b/i);if(/\+/.test(layout.gain))assert.match(layout.gain,/\+\s*[\d.,]+\s*%/);}
     assert.ok(layout.bars.every(b=>Math.abs(b.width-b.filled)<=2),JSON.stringify(layout.bars));
     checks.push({id:record.row.id,module,width,theme,...layout});
     return layout;
@@ -36,6 +37,7 @@ const output=path.resolve('output/verification/result-benefits');fs.mkdirSync(ou
     assert.ok(records.length,'Hace falta un resultado guardado para la verificación.');
     for(const record of records){
       await go('doliop-nesting.html');await page.evaluate(id=>DoliopJobs.loadResult(id),record.row.id);await page.waitForSelector('#cutResults:not([hidden])');
+      await page.locator('#cutTemplateList button').first().click();await page.locator('#cutScenarioTabs [data-scenario="3"]').click();
       const source=await page.locator('#cutSheet > svg').evaluate(svg=>new XMLSerializer().serializeToString(svg));
       const expected=record.data.snapshot.templates[0].svg;
       assert.equal(await page.evaluate(({source,expected})=>{

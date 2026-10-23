@@ -790,6 +790,14 @@
 	var parser = new SvgParser();
 	
 	root.SvgParser = {
+        contours: function(element, tolerance) {
+            var normalizer = new SvgParser();
+            normalizer.svg=element.ownerDocument;normalizer.svgRoot=element;
+            normalizer.conf.tolerance=tolerance;
+            normalizer.applyTransform(element);
+            normalizer.recurse(element, normalizer.splitPath);
+            return Array.from(element.querySelectorAll('path')).map(function(p){return {element:p,polygon:normalizer.polygonify(p)};});
+        },
 		applyTransform: function(element) {
 			// Keep imported CAD normalization separate from the active nesting document.
 			var normalizer = new SvgParser();

@@ -1,14 +1,16 @@
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use serde::{Deserialize, Serialize};
 use tauri::Manager;
 mod cut_plans;
-mod execution_history;
-mod production_counts;
 mod data_unification;
+mod excel_corte;
+mod execution_history;
 mod nesting_jobs;
-mod storage_location;
+mod production_counts;
+mod report_files;
 mod roll_consumption;
+mod storage_location;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct MoldePiezaItem {
@@ -61,7 +63,11 @@ fn resolve_moldes_base_dir() -> PathBuf {
                 exe_dir.join("resources").join("Moldes"),
                 exe_dir.join("demo-resources").join("Moldes"),
                 exe_dir.join("_up_").join("demo-resources").join("Moldes"),
-                exe_dir.join("resources").join("_up_").join("demo-resources").join("Moldes"),
+                exe_dir
+                    .join("resources")
+                    .join("_up_")
+                    .join("demo-resources")
+                    .join("Moldes"),
             ];
             for bundled in bundled_candidates {
                 if bundled.is_dir() {
@@ -109,7 +115,10 @@ fn resolve_moldes_base_dir() -> PathBuf {
 
     // 4. Fallback en Documentos del usuario
     if let Ok(profile) = std::env::var("USERPROFILE") {
-        let doc_moldes = PathBuf::from(profile).join("Documents").join("DoliOp Textil").join("Moldes");
+        let doc_moldes = PathBuf::from(profile)
+            .join("Documents")
+            .join("DoliOp Textil")
+            .join("Moldes");
         let _ = fs::create_dir_all(&doc_moldes);
         return doc_moldes;
     }
@@ -117,7 +126,11 @@ fn resolve_moldes_base_dir() -> PathBuf {
 }
 
 fn sanitize_svg_lightweight(raw: &str) -> String {
-    if !raw.contains("color-profile") && !raw.contains("<metadata") && !raw.contains("sodipodi:namedview") && !raw.contains("<!--") {
+    if !raw.contains("color-profile")
+        && !raw.contains("<metadata")
+        && !raw.contains("sodipodi:namedview")
+        && !raw.contains("<!--")
+    {
         return raw.to_string();
     }
 
@@ -208,9 +221,7 @@ fn collect_svgs_recursive(dir: &Path, rel_prefix: &str, piezas: &mut Vec<MoldePi
                 if fname.to_lowercase().ends_with(".svg") {
                     if let Ok(content) = fs::read_to_string(&path) {
                         let clean_content = sanitize_svg_lightweight(&content);
-                        let clean_title = fname
-                            .trim_end_matches(".svg")
-                            .replace(['_', '-'], " ");
+                        let clean_title = fname.trim_end_matches(".svg").replace(['_', '-'], " ");
                         let rel = format!("{}/{}", rel_prefix, fname);
                         piezas.push(MoldePiezaItem {
                             nombre: clean_title,
@@ -254,14 +265,29 @@ fn cmd_get_moldes_base_dir() -> Result<String, String> {
 
 #[tauri::command]
 fn cmd_leer_molde_svg(ruta: String) -> Result<String, String> {
-    let base = resolve_moldes_base_dir().canonicalize().map_err(|e| e.to_string())?;
+    let base = resolve_moldes_base_dir()
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
     let normalized = ruta.replace('\\', "/");
-    let relative = normalized.strip_prefix("Moldes/").ok_or("La ruta debe pertenecer a Moldes/.")?;
-    let path = base.join(relative).canonicalize().map_err(|e| e.to_string())?;
-    if !path.starts_with(&base) || path.extension().and_then(|s| s.to_str()).map(|s| s.eq_ignore_ascii_case("svg")) != Some(true) {
+    let relative = normalized
+        .strip_prefix("Moldes/")
+        .ok_or("La ruta debe pertenecer a Moldes/.")?;
+    let path = base
+        .join(relative)
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    if !path.starts_with(&base)
+        || path
+            .extension()
+            .and_then(|s| s.to_str())
+            .map(|s| s.eq_ignore_ascii_case("svg"))
+            != Some(true)
+    {
         return Err("Solo se pueden leer SVG dentro de Moldes/.".into());
     }
-    fs::read_to_string(path).map(|s| sanitize_svg_lightweight(&s)).map_err(|e| e.to_string())
+    fs::read_to_string(path)
+        .map(|s| sanitize_svg_lightweight(&s))
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -272,8 +298,12 @@ fn cmd_guardar_molde_svg(
     svg_content: String,
 ) -> Result<String, String> {
     let base = resolve_moldes_base_dir();
-    let clean_prenda = prenda.trim().replace(|c: char| !c.is_alphanumeric() && c != '_' && c != '-', "_");
-    let clean_talla = talla.trim().replace(|c: char| !c.is_alphanumeric() && c != '_' && c != '-', "_");
+    let clean_prenda = prenda
+        .trim()
+        .replace(|c: char| !c.is_alphanumeric() && c != '_' && c != '-', "_");
+    let clean_talla = talla
+        .trim()
+        .replace(|c: char| !c.is_alphanumeric() && c != '_' && c != '-', "_");
     let mut clean_file = filename.trim().to_string();
     if !clean_file.to_lowercase().ends_with(".svg") {
         clean_file.push_str(".svg");
@@ -292,7 +322,9 @@ fn cmd_guardar_molde_svg(
 }
 
 #[tauri::command]
-fn cmd_escanear_carpeta_moldes(ruta_origen: Option<String>) -> Result<Vec<MoldeProductoItem>, String> {
+fn cmd_escanear_carpeta_moldes(
+    ruta_origen: Option<String>,
+) -> Result<Vec<MoldeProductoItem>, String> {
     let base = match ruta_origen {
         Some(r) if !r.trim().is_empty() => PathBuf::from(r),
         _ => resolve_moldes_base_dir(),
@@ -321,13 +353,16 @@ fn cmd_escanear_carpeta_moldes(ruta_origen: Option<String>) -> Result<Vec<MoldeP
                         collect_svgs_recursive(&t_path, &rel_prefix, &mut piezas);
 
                         if !piezas.is_empty() {
-                            let talla_display = if raw_talla.starts_with("T-") || raw_talla.starts_with("t-") {
-                                raw_talla
-                            } else if raw_talla.to_uppercase().contains("SVG") || raw_talla.to_uppercase().contains("MOLDE") {
-                                "T-Unica".to_string()
-                            } else {
-                                format!("T-{}", raw_talla)
-                            };
+                            let talla_display =
+                                if raw_talla.starts_with("T-") || raw_talla.starts_with("t-") {
+                                    raw_talla
+                                } else if raw_talla.to_uppercase().contains("SVG")
+                                    || raw_talla.to_uppercase().contains("MOLDE")
+                                {
+                                    "T-Unica".to_string()
+                                } else {
+                                    format!("T-{}", raw_talla)
+                                };
 
                             tallas.push(MoldeTallaItem {
                                 talla: talla_display,
@@ -339,9 +374,8 @@ fn cmd_escanear_carpeta_moldes(ruta_origen: Option<String>) -> Result<Vec<MoldeP
                         if fname.to_lowercase().ends_with(".svg") {
                             if let Ok(content) = fs::read_to_string(&t_path) {
                                 let clean_content = sanitize_svg_lightweight(&content);
-                                let clean_title = fname
-                                    .trim_end_matches(".svg")
-                                    .replace(['_', '-'], " ");
+                                let clean_title =
+                                    fname.trim_end_matches(".svg").replace(['_', '-'], " ");
                                 let rel = format!("Moldes/{}/T-Unica/{}", prod_name, fname);
                                 let item = MoldePiezaItem {
                                     nombre: clean_title,
@@ -349,7 +383,9 @@ fn cmd_escanear_carpeta_moldes(ruta_origen: Option<String>) -> Result<Vec<MoldeP
                                     ruta_relativa: rel,
                                     svg_content: clean_content,
                                 };
-                                if let Some(t_unica) = tallas.iter_mut().find(|t| t.talla == "T-Unica") {
+                                if let Some(t_unica) =
+                                    tallas.iter_mut().find(|t| t.talla == "T-Unica")
+                                {
                                     t_unica.piezas.push(item);
                                 } else {
                                     tallas.push(MoldeTallaItem {
@@ -413,11 +449,31 @@ pub fn run() {
             description: "confirmed_roll_consumption",
             sql: include_str!("../migrations/06_roll_consumption.sql"),
             kind: tauri_plugin_sql::MigrationKind::Up,
-        }
+        },
+        tauri_plugin_sql::Migration {
+            version: 7,
+            description: "excel_corte_and_export_receipts",
+            sql: include_str!("../migrations/07_excel_corte.sql"),
+            kind: tauri_plugin_sql::MigrationKind::Up,
+        },
+        tauri_plugin_sql::Migration {
+            version: 8,
+            description: "textile_color_and_print",
+            sql: include_str!("../migrations/08_textile_appearance.sql"),
+            kind: tauri_plugin_sql::MigrationKind::Up,
+        },
+        tauri_plugin_sql::Migration {
+            version: 9,
+            description: "prearranged_svg_layouts",
+            sql: include_str!("../migrations/09_prearranged_svg.sql"),
+            kind: tauri_plugin_sql::MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
         .manage(nesting_jobs::Runtime::default())
+        .manage(excel_corte::Runtime::default())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:doliop.db", migrations)
@@ -430,6 +486,7 @@ pub fn run() {
             storage_location::verificar_almacenamiento_central,
             nesting_jobs::nesting_job_start,
             nesting_jobs::nesting_job_state,
+            nesting_jobs::nesting_session_id,
             nesting_jobs::nesting_job_logs,
             nesting_jobs::nesting_job_cancel,
             nesting_jobs::nesting_job_seen,
@@ -446,11 +503,21 @@ pub fn run() {
             execution_history::guardar_registro_ejecucion,
             execution_history::exportar_archivo_ejecucion,
             execution_history::mostrar_archivo_ejecucion,
+            report_files::guardar_pdf_ejecucion,
+            report_files::leer_pdf_ejecucion,
+            excel_corte::corte_contexto,
+            excel_corte::corte_abrir_excel,
+            excel_corte::corte_guardar_excel,
+            excel_corte::viewer::excel_abrir_visor,
+            excel_corte::viewer::excel_hoja_visor,
+            excel_corte::viewer::excel_cerrar_visor,
             cmd_escanear_carpeta_moldes,
             cmd_leer_molde_svg
         ])
-        .on_window_event(|window,event| {
-            if window.label()=="main" && matches!(event,tauri::WindowEvent::Destroyed) { window.app_handle().exit(0); }
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                window.app_handle().exit(0);
+            }
         })
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -497,14 +564,24 @@ mod tests {
     fn test_resolve_moldes_base_dir() {
         let dir = resolve_moldes_base_dir();
         assert!(dir.exists(), "La carpeta resuelta {:?} debe existir", dir);
-        assert!(dir.is_absolute(), "La carpeta debe tener una ruta absoluta: {:?}", dir);
+        assert!(
+            dir.is_absolute(),
+            "La carpeta debe tener una ruta absoluta: {:?}",
+            dir
+        );
     }
 
     #[test]
     fn test_cmd_escanear_carpeta_moldes() {
         // Use an isolated folder: the user's catalog can grow or be empty.
-        let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join(".codex-artifacts");
-        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .join(".codex-artifacts");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         let base = fixtures.join(format!("scan-fixture-{stamp}"));
         fs::create_dir_all(base.join("PRENDA/T-M/subcarpeta")).unwrap();
         fs::create_dir_all(base.join("SIN_MOLDES/T-S")).unwrap();
@@ -512,18 +589,29 @@ mod tests {
         fs::write(base.join("PRENDA/T-M/panel.svg"), svg).unwrap();
         fs::write(base.join("PRENDA/T-M/subcarpeta/segundo.svg"), svg).unwrap();
         fs::write(base.join("SIN_MOLDES/T-S/README.md"), "Sin SVG").unwrap();
-        let prods = cmd_escanear_carpeta_moldes(Some(base.to_string_lossy().into_owned())).expect("Debe escanear con éxito");
+        let prods = cmd_escanear_carpeta_moldes(Some(base.to_string_lossy().into_owned()))
+            .expect("Debe escanear con éxito");
         assert_eq!(prods.len(), 1, "Las carpetas sin SVG no son productos");
         assert_eq!(prods[0].nombre, "PRENDA");
         assert_eq!(prods[0].tallas.len(), 1);
         assert_eq!(prods[0].tallas[0].talla, "T-M");
         let piezas = &prods[0].tallas[0].piezas;
         assert_eq!(piezas.len(), 2, "Incluye los SVG de subcarpetas");
-        assert!(piezas.iter().any(|p| p.ruta_relativa == "Moldes/PRENDA/T-M/panel.svg"));
-        assert!(piezas.iter().any(|p| p.ruta_relativa == "Moldes/PRENDA/T-M/subcarpeta/segundo.svg"));
-        assert!(piezas.iter().all(|p| p.svg_content.contains("viewBox=\"0 0 10 20\"") && !p.svg_content.contains("<metadata>")));
+        assert!(piezas
+            .iter()
+            .any(|p| p.ruta_relativa == "Moldes/PRENDA/T-M/panel.svg"));
+        assert!(piezas
+            .iter()
+            .any(|p| p.ruta_relativa == "Moldes/PRENDA/T-M/subcarpeta/segundo.svg"));
+        assert!(piezas
+            .iter()
+            .all(|p| p.svg_content.contains("viewBox=\"0 0 10 20\"")
+                && !p.svg_content.contains("<metadata>")));
         let resolved = fs::canonicalize(&base).unwrap();
-        assert_eq!(resolved.parent(), Some(fs::canonicalize(&fixtures).unwrap().as_path()));
+        assert_eq!(
+            resolved.parent(),
+            Some(fs::canonicalize(&fixtures).unwrap().as_path())
+        );
         fs::remove_dir_all(resolved).unwrap();
     }
 }

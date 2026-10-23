@@ -42,6 +42,7 @@ await fs.copyFile(path.join(project,'assets/fonts/OFL-PlusJakartaSans.txt'),path
 const setup=portableOnly?null:path.join(destination,productName.replaceAll(' ','-')+'-Demo-v'+version+'-setup.exe');
 if(setup)await fs.copyFile(installerSource,setup);
 await fs.mkdir(path.join(destination,'docs'),{recursive:true});
+await fs.copyFile(path.join(project,'docs/MARGENES-INTERIORES-Y-CAPAS.md'),path.join(destination,'docs/MARGENES-INTERIORES-Y-CAPAS.md'));
 await fs.copyFile(path.join(project,'docs/NAVEGACION-FLUIDA-0.3.22.md'),path.join(destination,'docs/NAVEGACION-FLUIDA-0.3.22.md'));
 await fs.copyFile(path.join(project,'docs/CORRECCION-INICIO-NESTING-0.3.21.md'),path.join(destination,'docs/CORRECCION-INICIO-NESTING-0.3.21.md'));
 await fs.copyFile(path.join(project,'docs/CONFIRMACION-CORTE-Y-VINCULACION-0.3.20.md'),path.join(destination,'docs/CONFIRMACION-CORTE-Y-VINCULACION-0.3.20.md'));
@@ -81,7 +82,7 @@ personal del equipo de desarrollo. SQLite se crea en el perfil de cada usuario.
 La versión 0.3.23 presenta la comparación sin/con rescate en Nesting e Historial,
 con área recuperada, peso estimado, valor de la tela en soles y ayudas para leer
 cada cifra. El PDF incorpora resumen del pedido, comparaciones, balance por tela
-y guía de cortes. Cada plano distinto ocupa una hoja A4 con sus repeticiones.
+y guía de planos y capas. Cada plano distinto ocupa una hoja A4 con sus capas.
 Los reportes usan los datos de la ejecución guardada y no descuentan inventario.
 Detalles: docs/RESULTADOS-Y-REPORTES-0.3.23.md.
 
@@ -102,8 +103,9 @@ usa los mismos moldes que se registran en el historial y en el plan de corte.
 Detalles: docs/CORRECCION-INICIO-NESTING-0.3.21.md.
 
 La orientación se configura en Nesting > Reglas > Orientación del acomodo.
-Superior reduce el largo de P1 y el rescate busca prendas completas en sus huecos
-sin extenderlo. Izquierda y Derecha son preferencias subordinadas al largo.
+Superior reduce el largo de P1. Con una capa, el rescate conserva ese largo;
+con varias capas puede ocupar todo el largo útil. Izquierda y Derecha son
+preferencias subordinadas al largo.
 Inferior está disponible para lienzos fijos. Automático conserva el criterio anterior.
 Los borradores antiguos se abren en Automático: elige Superior para probar la regla.
 Las reglas elegidas se conservan en SQLite e Historial. El PDF muestra sus efectos
@@ -123,12 +125,15 @@ y a cada página de los nuevos reportes PDF. Se adapta a los cuatro temas.
 Detalles: docs/INTEGRACION-LOGO-0.3.10.md.
 
 Para descontar tela: calcula el acomodo, guarda el plan con sus rollos y pulsa
-Confirmar corte. Cada ejecución se descuenta una sola vez, incluidos márgenes
-y repeticiones. Guardar o exportar conserva el inventario.
+Confirmar corte. Cada ejecución se descuenta una sola vez, incluidos los márgenes
+de todas sus capas. Guardar o exportar conserva el inventario.
 Los avisos de metraje se configuran en Rollos y aparecen en la campana.
 La preparación y el resultado de Nesting se recuperan al cambiar de módulo.
-Los márgenes se añaden al área útil: 150 x 250 cm + 2 cm totales por eje
-requieren 152 x 252 cm de tela, conservando el tamaño real de los moldes.
+Las medidas de Telas son el tamaño total. Los márgenes se descuentan por dentro:
+150 x 150 cm con 2 cm en cada borde dejan 146 x 146 cm útiles. Los moldes
+conservan sus dimensiones reales. La devolución de franja solo se aplica a un
+plano de una capa; con varias capas se usa el largo completo.
+Detalles de estas reglas: docs/MARGENES-INTERIORES-Y-CAPAS.md.
 Detalles: docs/CONSUMO-ROLLOS-Y-CONTINUIDAD-0.3.11.md.
 
 La navegación conserva el tema desde el primer dibujo y evita vaciar la pantalla.

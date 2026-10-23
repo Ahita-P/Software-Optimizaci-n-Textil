@@ -7,6 +7,7 @@
  * Implementa trazabilidad completa mediante Eliminación y Edición Lógica (Soft Delete).
  */
 
+import {appearance} from './textile-appearance.mjs';
 let _dbInstance = null;
 let _dbOpening = null;
 const DB_PATH = 'sqlite:doliop.db';
@@ -82,23 +83,25 @@ export const MaterialService = {
     return rows[0] || null;
   },
 
-  async create({ nombre, tipo = '', color, gramaje, costo_m2 }) {
+  async create({ nombre, tipo = '', color, gramaje, costo_m2, ...extra }) {
+    const look=appearance(extra);
     const db = await getDb();
     const res = await db.execute(
-      `INSERT INTO Material (nombre, tipo, color, gramaje, costo_m2, activo) 
-       VALUES ($1, $2, $3, $4, $5, 1);`,
-      [nombre.trim(), tipo, color, positive(gramaje,'El gramaje'), nonnegative(costo_m2,'El costo')]
+      `INSERT INTO Material (nombre,tipo,color,gramaje,costo_m2,color_textil,acabado,estampado,activo)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,1);`,
+      [nombre.trim(),tipo,color,positive(gramaje,'El gramaje'),nonnegative(costo_m2,'El costo'),look.color_textil,look.acabado,look.estampado]
     );
     return res.lastInsertId;
   },
 
-  async update(id, { nombre, tipo, color, gramaje, costo_m2 }) {
+  async update(id, { nombre, tipo, color, gramaje, costo_m2, ...extra }) {
+    const look=appearance({...await this.getById(id),...extra});
     const db = await getDb();
     await db.execute(
       `UPDATE Material 
-       SET nombre = $1, tipo = $2, color = $3, gramaje = $4, costo_m2 = $5 
-       WHERE idMaterial = $6 AND activo = 1;`,
-      [nombre.trim(), tipo, color, positive(gramaje,'El gramaje'), nonnegative(costo_m2,'El costo'), id]
+       SET nombre=$1,tipo=$2,color=$3,gramaje=$4,costo_m2=$5,color_textil=$6,acabado=$7,estampado=$8
+       WHERE idMaterial=$9 AND activo=1;`,
+      [nombre.trim(),tipo,color,positive(gramaje,'El gramaje'),nonnegative(costo_m2,'El costo'),look.color_textil,look.acabado,look.estampado,id]
     );
     return true;
   },
@@ -133,20 +136,21 @@ export const RolloService = {
     return rows[0] || null;
   },
 
-  async create({ idMaterial, lote, longRollo, anchoRollo, restante=longRollo, costoTotal, estado='disponible', ubicacion='' }) {
+  async create({ idMaterial, lote, longRollo, anchoRollo, restante=longRollo, costoTotal, estado='disponible', ubicacion='', ...extra }) {
+    const look=appearance(extra,true);
     const db=await getDb(); const total=positive(longRollo,'La longitud'), width=positive(anchoRollo,'El ancho'), left=nonnegative(restante,'El metraje disponible');
     if(left>total) throw new Error('El metraje disponible supera la longitud total.');
     if(!(await MaterialService.getById(idMaterial))) throw new Error('El material no está registrado.');
-    const res=await db.execute('INSERT INTO Rollo(idMaterial,lote,longRollo,anchoRollo,restante,costoTotal,estado,ubicacion) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[Number(idMaterial),lote||null,total,width,left,nonnegative(costoTotal,'El costo'),left===0?'agotado':estado,ubicacion]);
+    const res=await db.execute('INSERT INTO Rollo(idMaterial,lote,longRollo,anchoRollo,restante,costoTotal,estado,ubicacion,color_textil,acabado,estampado) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',[Number(idMaterial),lote||null,total,width,left,nonnegative(costoTotal,'El costo'),left===0?'agotado':estado,ubicacion,look.color_textil,look.acabado,look.estampado]);
     return res.lastInsertId;
   },
   async update(id, data) {
     const current=await this.getById(id); if(!current) throw new Error('Rollo no encontrado.');
-    const v={...current,...data}, total=positive(v.longRollo,'La longitud'), left=nonnegative(v.restante,'El metraje disponible');
+    const v={...current,...data}, total=positive(v.longRollo,'La longitud'), left=nonnegative(v.restante,'El metraje disponible'),look=appearance(v,true);
     if(left>total) throw new Error('El metraje disponible supera la longitud total.');
     if(!(await MaterialService.getById(v.idMaterial))) throw new Error('El material no está registrado.');
     const db=await getDb();
-    await db.execute('UPDATE Rollo SET idMaterial=$1,lote=$2,longRollo=$3,anchoRollo=$4,restante=$5,costoTotal=$6,estado=$7,ubicacion=$8 WHERE idRollo=$9 AND activo=1',[Number(v.idMaterial),v.lote||null,total,positive(v.anchoRollo,'El ancho'),left,nonnegative(v.costoTotal,'El costo'),left===0?'agotado':v.estado,v.ubicacion||'',id]);
+    await db.execute('UPDATE Rollo SET idMaterial=$1,lote=$2,longRollo=$3,anchoRollo=$4,restante=$5,costoTotal=$6,estado=$7,ubicacion=$8,color_textil=$9,acabado=$10,estampado=$11 WHERE idRollo=$12 AND activo=1',[Number(v.idMaterial),v.lote||null,total,positive(v.anchoRollo,'El ancho'),left,nonnegative(v.costoTotal,'El costo'),left===0?'agotado':v.estado,v.ubicacion||'',look.color_textil,look.acabado,look.estampado,id]);
     return true;
   },
 

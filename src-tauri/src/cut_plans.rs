@@ -61,7 +61,7 @@ pub struct Mold {
     pub key: String,
     pub name: String,
     pub fabric: String,
-    #[serde(default,skip_serializing_if="Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fabrics: Vec<String>,
     pub quantity: i64,
     pub width_cm: f64,
@@ -118,7 +118,9 @@ impl Plan {
             "El plan no tiene identificador.",
         )?;
         require(
-            self.requested > 0 && self.produced >= self.requested && self.produced <= MAX_SAFE_COUNT,
+            self.requested > 0
+                && self.produced >= self.requested
+                && self.produced <= MAX_SAFE_COUNT,
             "La producción no completa el pedido.",
         )?;
         require(
@@ -184,7 +186,7 @@ impl Plan {
                 )?;
                 require(
                     t.kind != "residual" || t.repetitions == 1,
-                    "El corte residual solo se repite una vez.",
+                    "El plano residual debe tener una sola capa.",
                 )?;
                 require(
                     [
@@ -213,11 +215,17 @@ impl Plan {
                     t.svg.contains("<svg") && t.svg.contains("viewBox=") && t.svg.contains("mm\""),
                     "Falta el SVG con sus medidas en milímetros.",
                 )?;
-                total = total.checked_add(t.units.checked_mul(t.repetitions).ok_or("Cantidad fuera de rango.")?).ok_or("Cantidad fuera de rango.")?;
+                total = total
+                    .checked_add(
+                        t.units
+                            .checked_mul(t.repetitions)
+                            .ok_or("Cantidad fuera de rango.")?,
+                    )
+                    .ok_or("Cantidad fuera de rango.")?;
             }
             require(
                 total == self.produced,
-                "Las repeticiones no coinciden con la producción de cada tela.",
+                "Las capas no coinciden con la producción de cada tela.",
             )?;
         }
         require(
@@ -247,39 +255,100 @@ impl Plan {
                         && positive(m.height_cm),
                     "Hay moldes sin geometría o cantidades válidas.",
                 )?;
-                if r.priority==2&&!m.fabrics.is_empty(){
-                    let materials:HashSet<_>=self.bindings.iter().filter(|b|m.fabrics.contains(&b.fabric))
-                        .map(|b|(b.material.sql_id,b.material.key.as_str())).collect();
-                    require(materials.len()<=1,"El rescate no puede intercambiar materiales diferentes.")?;
+                if r.priority == 2 && !m.fabrics.is_empty() {
+                    let materials: HashSet<_> = self
+                        .bindings
+                        .iter()
+                        .filter(|b| m.fabrics.contains(&b.fabric))
+                        .map(|b| (b.material.sql_id, b.material.key.as_str()))
+                        .collect();
+                    require(
+                        materials.len() <= 1,
+                        "El rescate no puede intercambiar materiales diferentes.",
+                    )?;
                 }
             }
         }
-        let rescued=crate::production_counts::validate_rescue_destinations(
-            self.requests.iter().filter(|r|r.priority==2).flat_map(|r|r.molds.iter().map(|m|if m.fabrics.is_empty(){vec![m.fabric.as_str()]}else{m.fabrics.iter().map(String::as_str).collect()})),
-            self.templates.iter().map(|t|(t.fabric.as_str(),t.rescue,t.repetitions)),
-            self.requests.iter().find(|r|r.priority==2&&r.quantity>0).map(|r|r.quantity),self.snapshot["rescueUnits"].as_i64(),
+        let rescued = crate::production_counts::validate_rescue_destinations(
+            self.requests
+                .iter()
+                .filter(|r| r.priority == 2)
+                .flat_map(|r| {
+                    r.molds.iter().map(|m| {
+                        if m.fabrics.is_empty() {
+                            vec![m.fabric.as_str()]
+                        } else {
+                            m.fabrics.iter().map(String::as_str).collect()
+                        }
+                    })
+                }),
+            self.templates
+                .iter()
+                .map(|t| (t.fabric.as_str(), t.rescue, t.repetitions)),
+            self.requests
+                .iter()
+                .find(|r| r.priority == 2 && r.quantity > 0)
+                .map(|r| r.quantity),
+            self.snapshot["rescueUnits"].as_i64(),
         )?;
         for r in &self.requests {
-            let units=if r.priority==1 {self.produced} else {rescued};
-            require(r.molds.iter().all(|m|units.checked_mul(m.quantity).is_some_and(|n|n<=MAX_SAFE_COUNT)),"La cantidad física de moldes excede el rango numérico seguro.")?;
+            let units = if r.priority == 1 {
+                self.produced
+            } else {
+                rescued
+            };
+            require(
+                r.molds.iter().all(|m| {
+                    units
+                        .checked_mul(m.quantity)
+                        .is_some_and(|n| n <= MAX_SAFE_COUNT)
+                }),
+                "La cantidad física de moldes excede el rango numérico seguro.",
+            )?;
         }
         Ok(())
     }
 }
 
-async fn material_id(tx:&mut Transaction<'_,Sqlite>,m:&Material)->Result<i64,String>{
-    let row:Option<i64>=if let Some(id)=m.sql_id {
-      sqlx::query_scalar("SELECT idMaterial FROM Material WHERE idMaterial=? AND activo=1").bind(id).fetch_optional(&mut **tx).await.map_err(sql_error)?
+async fn material_id(tx: &mut Transaction<'_, Sqlite>, m: &Material) -> Result<i64, String> {
+    let row: Option<i64> = if let Some(id) = m.sql_id {
+        sqlx::query_scalar("SELECT idMaterial FROM Material WHERE idMaterial=? AND activo=1")
+            .bind(id)
+            .fetch_optional(&mut **tx)
+            .await
+            .map_err(sql_error)?
     } else {
-      sqlx::query_scalar("SELECT idMaterial FROM Material WHERE clave_local=? AND activo=1").bind(&m.key).fetch_optional(&mut **tx).await.map_err(sql_error)?
+        sqlx::query_scalar("SELECT idMaterial FROM Material WHERE clave_local=? AND activo=1")
+            .bind(&m.key)
+            .fetch_optional(&mut **tx)
+            .await
+            .map_err(sql_error)?
     };
     row.ok_or("Registra la tela en SQLite antes de vincular el plan.".into())
 }
-async fn roll_id(tx:&mut Transaction<'_,Sqlite>,b:&Binding,material:i64)->Result<i64,String>{
-    let row:Option<i64>=if let Some(id)=b.roll.sql_id {
-      sqlx::query_scalar("SELECT idRollo FROM Rollo WHERE idRollo=? AND idMaterial=? AND activo=1").bind(id).bind(material).fetch_optional(&mut **tx).await.map_err(sql_error)?
+async fn roll_id(
+    tx: &mut Transaction<'_, Sqlite>,
+    b: &Binding,
+    material: i64,
+) -> Result<i64, String> {
+    let row: Option<i64> = if let Some(id) = b.roll.sql_id {
+        sqlx::query_scalar(
+            "SELECT idRollo FROM Rollo WHERE idRollo=? AND idMaterial=? AND activo=1",
+        )
+        .bind(id)
+        .bind(material)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(sql_error)?
     } else {
-      sqlx::query_scalar("SELECT idRollo FROM Rollo WHERE clave_local=? AND idMaterial=? AND activo=1").bind(&b.roll.key).bind(material).fetch_optional(&mut **tx).await.map_err(sql_error)?
+        sqlx::query_scalar(
+            "SELECT idRollo FROM Rollo WHERE clave_local=? AND idMaterial=? AND activo=1",
+        )
+        .bind(&b.roll.key)
+        .bind(material)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(sql_error)?
     };
     row.ok_or("Registra el rollo en SQLite antes de vincular el plan.".into())
 }
@@ -334,34 +403,58 @@ async fn save_inner(tx: &mut Transaction<'_, Sqlite>, p: &Plan) -> Result<SavedP
         bindings.insert(&b.fabric, roll);
     }
     let id = if let Some(id) = recorded_id {
-        sqlx::query("UPDATE Ejecucion SET plan_json=?,mcm_activo=?,demasia_unidades=? WHERE idEjecucion=?")
-            .bind(&json).bind(p.rounded && p.bindings.len()>1).bind(p.produced-p.requested).bind(id)
-            .execute(&mut **tx).await.map_err(sql_error)?;
+        sqlx::query(
+            "UPDATE Ejecucion SET plan_json=?,mcm_activo=?,demasia_unidades=? WHERE idEjecucion=?",
+        )
+        .bind(&json)
+        .bind(p.rounded && p.bindings.len() > 1)
+        .bind(p.produced - p.requested)
+        .bind(id)
+        .execute(&mut **tx)
+        .await
+        .map_err(sql_error)?;
         id
-    } else { sqlx::query("INSERT INTO Ejecucion(motor,iteraciones,separacion_mm,modo_redondeo,mcm_activo,demasia_unidades,r15_activo,tiempo_calculo_ms,plan_uid,plan_json) VALUES(?,?,?,?,?,?,?,?,?,?)")
+    } else {
+        sqlx::query("INSERT INTO Ejecucion(motor,iteraciones,separacion_mm,modo_redondeo,mcm_activo,demasia_unidades,r15_activo,tiempo_calculo_ms,plan_uid,plan_json) VALUES(?,?,?,?,?,?,?,?,?,?)")
         .bind(&p.engine).bind(p.iterations).bind(p.spacing_mm).bind(p.rounded).bind(p.rounded && p.bindings.len()>1)
         .bind(p.produced-p.requested).bind(p.r15).bind(p.elapsed_ms).bind(&p.uid).bind(&json)
-        .execute(&mut **tx).await.map_err(sql_error)?.last_insert_rowid() };
+        .execute(&mut **tx).await.map_err(sql_error)?.last_insert_rowid()
+    };
     let mut molds = Vec::new();
     for r in &p.requests {
-        let product:Option<i64>=if let Ok(key)=r.key.parse::<i64>() {
-          sqlx::query_scalar("SELECT idProducto FROM Producto WHERE idProducto=? AND activo=1").bind(key).fetch_optional(&mut **tx).await.map_err(sql_error)?
+        let product: Option<i64> = if let Ok(key) = r.key.parse::<i64>() {
+            sqlx::query_scalar("SELECT idProducto FROM Producto WHERE idProducto=? AND activo=1")
+                .bind(key)
+                .fetch_optional(&mut **tx)
+                .await
+                .map_err(sql_error)?
         } else {
-          sqlx::query_scalar("SELECT idProducto FROM Producto WHERE clave_local=? AND activo=1").bind(&r.key).fetch_optional(&mut **tx).await.map_err(sql_error)?
+            sqlx::query_scalar("SELECT idProducto FROM Producto WHERE clave_local=? AND activo=1")
+                .bind(&r.key)
+                .fetch_optional(&mut **tx)
+                .await
+                .map_err(sql_error)?
         };
-        let product=product.ok_or("La prenda ya no está registrada en SQLite.")?;
+        let product = product.ok_or("La prenda ya no está registrada en SQLite.")?;
         let ps:i64=sqlx::query_scalar("SELECT pt.idProdTalla FROM ProductoTalla pt JOIN Talla t ON t.idTalla=pt.idTalla WHERE pt.idProducto=? AND t.numTalla=? AND pt.activo=1 AND t.activo=1")
           .bind(product).bind(&r.size).fetch_optional(&mut **tx).await.map_err(sql_error)?.ok_or("La talla ya no está registrada en la prenda.")?;
         sqlx::query("INSERT INTO SolEjec(idProductoTalla,idEjecucion,prioridad,cantidadSol) VALUES(?,?,?,?)")
             .bind(ps).bind(id).bind(r.priority).bind(r.quantity).execute(&mut **tx).await.map_err(sql_error)?;
         for m in &r.molds {
             // The immutable run geometry is in plan_json; saving a run never adds catalog molds.
-            let mid:Option<i64>=if let Ok(key)=m.key.parse::<i64>() {
-              sqlx::query_scalar("SELECT idMolde FROM Molde WHERE idMolde=? AND idProductoTalla=? AND activo=1").bind(key).bind(ps).fetch_optional(&mut **tx).await.map_err(sql_error)?
+            let mid: Option<i64> = if let Ok(key) = m.key.parse::<i64>() {
+                sqlx::query_scalar(
+                    "SELECT idMolde FROM Molde WHERE idMolde=? AND idProductoTalla=? AND activo=1",
+                )
+                .bind(key)
+                .bind(ps)
+                .fetch_optional(&mut **tx)
+                .await
+                .map_err(sql_error)?
             } else {
-              sqlx::query_scalar("SELECT idMolde FROM Molde WHERE clave_local=? AND idProductoTalla=? AND activo=1").bind(&m.key).bind(ps).fetch_optional(&mut **tx).await.map_err(sql_error)?
+                sqlx::query_scalar("SELECT idMolde FROM Molde WHERE clave_local=? AND idProductoTalla=? AND activo=1").bind(&m.key).bind(ps).fetch_optional(&mut **tx).await.map_err(sql_error)?
             };
-            let mid=mid.ok_or("Un molde ya no está registrado en esta prenda y talla.")?;
+            let mid = mid.ok_or("Un molde ya no está registrado en esta prenda y talla.")?;
             molds.push((mid, r.priority, m));
         }
     }
@@ -377,7 +470,9 @@ async fn save_inner(tx: &mut Transaction<'_, Sqlite>, p: &Plan) -> Result<SavedP
             .execute(&mut **tx).await.map_err(sql_error)?;
         for (mid, priority, m) in &molds {
             let units = if *priority == 1 { t.units } else { t.rescue };
-            if (m.fabric == t.fabric || (*priority==2&&m.fabrics.contains(&t.fabric))) && units > 0 {
+            if (m.fabric == t.fabric || (*priority == 2 && m.fabrics.contains(&t.fabric)))
+                && units > 0
+            {
                 sqlx::query(
                     "INSERT INTO DetalleCorte(idLienzo,idMolde,etapa,cantidad) VALUES(?,?,?,?)",
                 )
@@ -448,8 +543,13 @@ mod tests {
             .await
             .unwrap();
         sqlx::raw_sql(include_str!("../migrations/03_execution_history.sql"))
-            .execute(&pool).await.unwrap();
-        sqlx::raw_sql(include_str!("../migrations/04_unified_storage.sql")).execute(&pool).await.unwrap();
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::raw_sql(include_str!("../migrations/04_unified_storage.sql"))
+            .execute(&pool)
+            .await
+            .unwrap();
         sqlx::raw_sql("INSERT INTO Material(nombre,gramaje,costo_m2) VALUES('Lycra',180,3);
           INSERT INTO Rollo(idMaterial,lote,anchoRollo,longRollo,restante) VALUES(1,'TEST-01',160,20,10);
           INSERT INTO Producto(nomProd) VALUES('Prenda');
@@ -476,12 +576,21 @@ mod tests {
             let db = database().await;
             let mut p = plan();
             assert!(p.engine_info.is_none());
-            assert!(serde_json::to_value(&p).unwrap().get("engine_info").is_none());
+            assert!(serde_json::to_value(&p)
+                .unwrap()
+                .get("engine_info")
+                .is_none());
             p.engine = "deepnest".into();
-            p.engine_info = Some(serde_json::json!({"adapter":"deepnest","backend":"svgnest-js","native":false,"use_holes":true,"display_name":"SVGnest · con huecos"}));
+            p.engine_info = Some(
+                serde_json::json!({"adapter":"deepnest","backend":"svgnest-js","native":false,"use_holes":true,"display_name":"SVGnest · con huecos"}),
+            );
             let saved = persist(&db, &p).await.unwrap();
-            let json: String = sqlx::query_scalar("SELECT plan_json FROM Ejecucion WHERE idEjecucion=?")
-                .bind(saved.id).fetch_one(&db).await.unwrap();
+            let json: String =
+                sqlx::query_scalar("SELECT plan_json FROM Ejecucion WHERE idEjecucion=?")
+                    .bind(saved.id)
+                    .fetch_one(&db)
+                    .await
+                    .unwrap();
             let restored: Plan = serde_json::from_str(&json).unwrap();
             assert_eq!(restored.engine_info, p.engine_info);
             assert_eq!(restored.engine, "deepnest");
@@ -496,7 +605,15 @@ mod tests {
             let first = persist(&db, &p).await.unwrap();
             let again = persist(&db, &p).await.unwrap();
             assert_eq!(first.id, again.id);
-            for table in ["Producto","Molde","Material","Rollo"]{assert_eq!(sqlx::query_scalar::<_,i64>(&format!("SELECT COUNT(*) FROM {table}")).fetch_one(&db).await.unwrap(),1);}
+            for table in ["Producto", "Molde", "Material", "Rollo"] {
+                assert_eq!(
+                    sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {table}"))
+                        .fetch_one(&db)
+                        .await
+                        .unwrap(),
+                    1
+                );
+            }
             let rows=sqlx::query("SELECT ancho_cm,repeticiones_capas,unidades_por_lienzo,largo_bruto_corte_cm FROM Lienzo ORDER BY idLienzo").fetch_all(&db).await.unwrap();
             assert_eq!(rows.len(), 2);
             assert_eq!(rows[0].get::<i64, _>("repeticiones_capas"), 3);
@@ -548,17 +665,38 @@ mod tests {
     #[test]
     fn automatic_history_links_inventory_without_duplicating_execution() {
         tauri::async_runtime::block_on(async {
-            let db=database().await;
-            let p=plan();
-            let data=serde_json::to_value(&p).unwrap();
-            let id=crate::execution_history::persist(&db,&data,"COMPLETADO",None).await.unwrap();
-            let saved=persist(&db,&p).await.unwrap();
-            assert_eq!(id,saved.id);
-            assert_eq!(sqlx::query_scalar::<_,i64>("SELECT COUNT(*) FROM Ejecucion").fetch_one(&db).await.unwrap(),1);
-            assert_eq!(sqlx::query_scalar::<_,i64>("SELECT COUNT(*) FROM Lienzo").fetch_one(&db).await.unwrap(),2);
-            assert_eq!(sqlx::query_scalar::<_,i64>("SELECT producidas FROM v_reportes").fetch_one(&db).await.unwrap(),100);
-            let mut changed=plan(); changed.templates[0].svg.push(' ');
-            assert!(persist(&db,&changed).await.is_err());
+            let db = database().await;
+            let p = plan();
+            let data = serde_json::to_value(&p).unwrap();
+            let id = crate::execution_history::persist(&db, &data, "COMPLETADO", None)
+                .await
+                .unwrap();
+            let saved = persist(&db, &p).await.unwrap();
+            assert_eq!(id, saved.id);
+            assert_eq!(
+                sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM Ejecucion")
+                    .fetch_one(&db)
+                    .await
+                    .unwrap(),
+                1
+            );
+            assert_eq!(
+                sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM Lienzo")
+                    .fetch_one(&db)
+                    .await
+                    .unwrap(),
+                2
+            );
+            assert_eq!(
+                sqlx::query_scalar::<_, i64>("SELECT producidas FROM v_reportes")
+                    .fetch_one(&db)
+                    .await
+                    .unwrap(),
+                100
+            );
+            let mut changed = plan();
+            changed.templates[0].svg.push(' ');
+            assert!(persist(&db, &changed).await.is_err());
         });
     }
     #[test]
@@ -571,10 +709,16 @@ mod tests {
             p.templates[0].full_efficiency = Some(51.987654321);
             p.templates[0].principal_fixed = Some(true);
             let data = serde_json::to_value(&p).unwrap();
-            let id = crate::execution_history::persist(&db, &data, "COMPLETADO", None).await.unwrap();
+            let id = crate::execution_history::persist(&db, &data, "COMPLETADO", None)
+                .await
+                .unwrap();
             assert_eq!(persist(&db, &p).await.unwrap().id, id);
-            let saved: String = sqlx::query_scalar("SELECT plan_json FROM Ejecucion WHERE idEjecucion=?")
-                .bind(id).fetch_one(&db).await.unwrap();
+            let saved: String =
+                sqlx::query_scalar("SELECT plan_json FROM Ejecucion WHERE idEjecucion=?")
+                    .bind(id)
+                    .fetch_one(&db)
+                    .await
+                    .unwrap();
             let saved: serde_json::Value = serde_json::from_str(&saved).unwrap();
             assert_eq!(saved["templates"], data["templates"]);
         });
@@ -584,7 +728,10 @@ mod tests {
         tauri::async_runtime::block_on(async {
             let db = database().await;
             let p = plan();
-            sqlx::query("UPDATE Rollo SET restante=8.55").execute(&db).await.unwrap();
+            sqlx::query("UPDATE Rollo SET restante=8.55")
+                .execute(&db)
+                .await
+                .unwrap();
             assert!(persist(&db, &p).await.unwrap_err().contains("metraje"));
             for table in [
                 "Material",
@@ -600,7 +747,11 @@ mod tests {
                         .fetch_one(&db)
                         .await
                         .unwrap(),
-                    if ["Material","Rollo","Producto"].contains(&table) {1} else {0}
+                    if ["Material", "Rollo", "Producto"].contains(&table) {
+                        1
+                    } else {
+                        0
+                    }
                 );
             }
         });
@@ -610,7 +761,10 @@ mod tests {
         tauri::async_runtime::block_on(async {
             let db = database().await;
             let p = plan();
-            sqlx::query("UPDATE Rollo SET anchoRollo=155").execute(&db).await.unwrap();
+            sqlx::query("UPDATE Rollo SET anchoRollo=155")
+                .execute(&db)
+                .await
+                .unwrap();
             assert!(persist(&db, &p).await.unwrap_err().contains("angosto"));
             assert_eq!(
                 sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM Material")
@@ -671,11 +825,16 @@ mod tests {
     }
     #[test]
     fn accepts_large_exact_counts_and_rejects_arithmetic_overflow() {
-        let mut p=plan();
-        p.requested=1_000_001;p.produced=p.requested;p.requests[0].quantity=p.requested;
-        p.templates.truncate(1);p.templates[0].units=1;p.templates[0].repetitions=p.requested;
+        let mut p = plan();
+        p.requested = 1_000_001;
+        p.produced = p.requested;
+        p.requests[0].quantity = p.requested;
+        p.templates.truncate(1);
+        p.templates[0].units = 1;
+        p.templates[0].repetitions = p.requested;
         assert!(p.validate().is_ok());
-        p.templates[0].units=MAX_SAFE_COUNT;p.templates[0].repetitions=MAX_SAFE_COUNT;
+        p.templates[0].units = MAX_SAFE_COUNT;
+        p.templates[0].repetitions = MAX_SAFE_COUNT;
         assert!(p.validate().unwrap_err().contains("fuera de rango"));
     }
     #[test]
@@ -686,7 +845,10 @@ mod tests {
             let mut b: Binding =
                 serde_json::from_value(serde_json::to_value(&p.bindings[0]).unwrap()).unwrap();
             b.fabric = "secundaria".into();
-            sqlx::query("UPDATE Rollo SET restante=20").execute(&db).await.unwrap();
+            sqlx::query("UPDATE Rollo SET restante=20")
+                .execute(&db)
+                .await
+                .unwrap();
             p.bindings[0].roll.remaining_m = 20.0;
             b.roll.remaining_m = 20.0;
             p.bindings.push(b);

@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync('src/services/db.js','utf8').replaceAll('export ','').replace("import('@tauri-apps/plugin-sql')",'Promise.resolve({default:FakeDatabase})');
+const source=fs.readFileSync('src/services/db.js','utf8').replace("import {appearance} from './textile-appearance.mjs';",'').replaceAll('export ','').replace("import('@tauri-apps/plugin-sql')",'Promise.resolve({default:FakeDatabase})');
 function app(expected,physical,error){
  let opens=0,closes=0;
  const connection={select:async()=>[{name:'main',file:physical}],close:async()=>{closes++;}};

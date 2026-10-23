@@ -5,19 +5,29 @@ function setup(){const db=require('./helpers/sqlite.cjs')();db.scope.window.__DO
 const material={nombre:'Lycra',tipo:'Lycra',color:'#38bdf8',densidad_kg_m2:.18,precio_por_m2:14};
 const roll={lote:'Lote de prueba',anchoRollo:150,longRollo:80,longDisponible:80,costoTotal:0,estado:'disponible'};
 const read=async api=>inventory.fabrics(await api.getMaterials(),await api.getRolls());
+test('one inventory selector resolves rolls across materials and allows a material without stock for planning',async()=>{
+  const {api}=setup(),a=await api.createMaterial(material),b=await api.createMaterial({...material,nombre:'Tejido estampado'}),c=await api.createMaterial({...material,nombre:'Sin existencias'});
+  const first=await api.createRoll({...roll,material_id:a.id}),second=await api.createRoll({...roll,lote:'Segundo',material_id:b.id});
+  const fabrics=await read(api),options=inventory.choices(fabrics);
+  assert.equal(options.length,3);assert.match(options.find(o=>o.value===String(second.id)).label,/Tejido estampado.*Segundo.*150.*80/);
+  assert.equal(inventory.selection(fabrics,String(first.id)).fabric.id,a.id);
+  assert.equal(inventory.selection(fabrics,String(second.id)).fabric.id,b.id);
+  assert.equal(inventory.selection(fabrics,'material:'+c.id).roll,null);
+  assert.equal(inventory.selection(fabrics,'removed'),null);
+});
 
 test('Nesting projects the same SQLite IDs, names and stock as Rollos after edits and reassignment',async()=>{
   const {api}=setup(),m=await api.createMaterial(material),r=await api.createRoll({...roll,material_id:m.id});
   const state=canvases.createState();let fabrics=await read(api);inventory.reconcile(state,fabrics);
   assert.equal(fabrics.length,1);assert.equal(fabrics[0].rolls[0].id,r.id);assert.equal(state.principal.rollId,r.id);
-  assert.equal(state.principal.ancho,148);
+  assert.equal(state.principal.ancho,150);
   await api.updateMaterial(m.id,{nombre:'Lycra editada',precio_por_m2:15});
   await api.updateRoll(r.id,{anchoRollo:149,longDisponible:12.5,estado:'en_uso'});
   fabrics=await read(api);inventory.reconcile(state,fabrics);
   const current=inventory.resolve(fabrics[0],state.principal);
   assert.equal(current.nombre,'Lycra editada');assert.equal(current.costo_m2,15);
   assert.equal(current.ancho_cm,149);assert.equal(current.largo_cm,1250);
-  assert.equal(state.principal.ancho,148,'User dimensions are kept, with an explicit width warning.');
+  assert.equal(state.principal.ancho,150,'User dimensions are kept, with an explicit width warning.');
   assert.match(inventory.warnings(fabrics[0],state.principal)[0],/150.*149/);
   const other=await api.createMaterial({...material,nombre:'Otra tela'});
   await api.updateRoll(r.id,{material_id:other.id});fabrics=await read(api);inventory.reconcile(state,fabrics);
@@ -54,7 +64,7 @@ test('two canvases of the same material use their selected rolls without inflati
   assert.equal(input.telas.secundaria.ancho_rollo_mm,1200);
   assert.equal(input.telas.principal.longitud_disponible_rollo_mm,1200);
   assert.equal(input.telas.secundaria.longitud_disponible_rollo_mm,30000);
-  assert.equal(input.telas.principal.ancho,1600,'The calculation still uses the dimensions requested by the user.');
+  assert.equal(input.telas.principal.ancho,1560,'The engine uses the requested total width minus both lateral margins.');
   assert.equal(inventory.warnings(fabrics[0],state.principal).length,2);
   const reports=generarReporteMateriales({...input,fabricsConfig:input.telas,sheets:['principal','secundaria'].map(fabric=>({fabric_id:fabric,canvas:{ancho:1000,alto:1000},repeticiones:1,
     resultado:{area_piezas_mm2:200000},evaluacion_franja:{corte_30:false,area_devuelta_m2:0,punto_corte_mm:1000},unidades_por_plantilla:1}))});

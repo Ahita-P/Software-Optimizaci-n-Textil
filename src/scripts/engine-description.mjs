@@ -8,6 +8,7 @@ export function engineLabel(data = {}) {
 }
 
 export function engineExplanation(data = {}) {
+  if(data.source?.kind==='svg_importado')return 'El SVG conserva su acomodo original. Solo el residual, cuando hace falta, utiliza los moldes y las reglas de la talla seleccionada.';
   if (data.engine_info?.backend === 'svgnest-js') return 'Modo de SVGnest utilizado para buscar el acomodo. Se mantiene durante toda la ejecución.';
   return 'Nombre guardado en esta ejecución. Este registro no identifica la implementación geométrica utilizada.';
 }

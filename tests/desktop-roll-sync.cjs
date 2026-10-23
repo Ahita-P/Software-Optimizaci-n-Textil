@@ -12,7 +12,7 @@ fs.mkdirSync(output,{recursive:true});
   const canvas=async()=>page.evaluate(()=>({fabrics:_telasDisponibles,canvas:_lienzosFase3.principal,
     roll:document.getElementById('selRolloLienzo').value,stock:document.getElementById('canvasRollStock').textContent,
     warning:document.getElementById('canvasStockWarning').textContent,warningHidden:document.getElementById('canvasStockWarning').hidden,
-    categories:[...document.getElementById('selCatTelas').options].map(o=>o.value),
+    choices:[...document.getElementById('selRolloLienzo').options].map(o=>({value:o.value,label:o.textContent})),
     input:DoliopCanvases.buildInput(_lienzosFase3,_telasDisponibles,{},false)}));
   let backup=null;
   try{
@@ -34,7 +34,7 @@ fs.mkdirSync(output,{recursive:true});
     assert.equal(before.fabrics.length,backup.materials.filter(m=>m.activo).length);
     assert.equal(before.input.telas.principal.ancho_rollo_mm,roll.anchoRollo*10);
     assert.equal(before.input.telas.principal.longitud_disponible_rollo_mm,roll.restante*1000);
-    assert.ok(before.categories.every(c=>c==='todas'||backup.materials.some(m=>m.activo&&m.tipo?.toLowerCase()===c)));
+    assert.ok(before.choices.every(c=>before.fabrics.some(f=>c.value==='material:'+f.id||f.rolls.some(r=>String(r.id)===c.value))));
     const preparedWidth=before.canvas.ancho;
     await go('doliop-rollos.html');await page.waitForFunction(()=>document.querySelectorAll('.roll-edit').length>0);
     await page.getByRole('button',{name:'Editar rollo '+roll.lote,exact:true}).click();

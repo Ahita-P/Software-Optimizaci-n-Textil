@@ -26,7 +26,11 @@ fs.mkdirSync(output,{recursive:true});
     await ready();assert.equal(await page.evaluate(()=>__TAURI__.app.getVersion()),version);
     assert.ok(!['running','saving','save_error'].includes((await page.evaluate(()=>DoliopJobs.state))?.state));
     original=await page.evaluate(async()=>({draft:await DoliOpDBService.SettingsService.get('nesting.workspace'),theme:document.documentElement.dataset.theme}));
-    const before=await stock();await page.evaluate(()=>{irAFase(3);_lienzosFase3.secondaryEnabled=true;});
+    const before=await stock();await page.evaluate(()=>{
+      const molds=NestingTextil.gestorProductos.obtenerMoldesPorTalla(_productoActivoKey,NestingTextil.gestorProductos.obtenerTallaActiva(_productoActivoKey));
+      if(molds.length<2)throw Error('La prueba requiere dos moldes principales.');
+      _moldesSecundariosIds=[String(molds[0].id)];actualizarResumenSidebarFase3();irAFase(3);
+    });
     for(const width of [1100,1440,1920]){
       await settle();
       await page.setViewportSize({width,height:1080});
@@ -38,7 +42,7 @@ fs.mkdirSync(output,{recursive:true});
             const stage=document.getElementById('rollSimulatorStage'),svg=stage.querySelector('svg'),rect=svg.querySelector('rect'),useful=svg.querySelectorAll('rect')[1];
             const s=stage.getBoundingClientRect(),r=rect.getBoundingClientRect(),u=useful.getBoundingClientRect(),config=_lienzosFase3[_lienzosFase3.active];
             const sx=s.x+s.width/2,sy=s.y+s.height/2;
-            return {canvas:_lienzosFase3.active,expected:DoliopCanvases.gross(config),usefulExpected:{ancho:config.ancho,largo:config.largo},
+            return {canvas:_lienzosFase3.active,expected:DoliopCanvases.gross(config),usefulExpected:DoliopCanvases.geometry(config),
               offsetX:r.x+r.width/2-sx,offsetY:r.y+r.height/2-sy,grossRatio:r.width/r.height,usefulRatio:u.width/u.height,
               contained:r.left>=s.left&&r.right<=s.right&&r.top>=s.top&&r.bottom<=s.bottom,
               svgPosition:getComputedStyle(svg).position,labels:[...svg.querySelectorAll('text')].map(t=>t.textContent)};

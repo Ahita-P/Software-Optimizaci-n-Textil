@@ -2,18 +2,39 @@
 (function (root) {
   'use strict';
   function createCanvas(telaId, ancho, largo) {
-    return { measurement:'useful', telaId: telaId, rollId:'', ancho: ancho, largo: largo, padding: 0, lateral: 2, superior: 1, inferior: 1, tipo: 'rollo', hilo: 'largo', respetarHilo: true, usarOrillos: true };
+    return { measurement:'gross', telaId: telaId, rollId:'', ancho: ancho, largo: largo, padding: 0, lateral: 2, superior: 2, inferior: 2, tipo: 'rollo', hilo: 'largo', respetarHilo: true, usarOrillos: true };
   }
   function createState() {
     return { active: 'principal', secondaryEnabled: false, principal: createCanvas('', 150, 250), secundaria: createCanvas('', 150, 250) };
   }
+  function assigned(state,molds,secondaryIds) {
+    var secondary=new Set((secondaryIds||[]).map(String));
+    var counts={principal:0,secundaria:0};
+    (molds||[]).forEach(m=>counts[secondary.has(String(m.id??m.molde_id))?'secundaria':'principal']++);
+    var keys=Object.keys(counts).filter(key=>counts[key]>0);
+    if(!keys.length)keys=['principal'];
+    state.secondaryEnabled=counts.secundaria>0;
+    if(!keys.includes(state.active))state.active=keys[0];
+    return {counts,keys};
+  }
   function geometry(canvas) {
-    var width = canvas.ancho;
-    var height = canvas.largo;
+    var width = canvas.ancho - (canvas.measurement==='useful' ? 0 : canvas.usarOrillos ? canvas.lateral*2 : 0);
+    var height = canvas.largo - (canvas.measurement==='useful' ? 0 : canvas.superior+canvas.inferior);
     return { ancho: Math.max(0, width), largo: Math.max(0, height), area: Math.max(0, width) * Math.max(0, height) / 10000 };
   }
   function gross(canvas) {
-    return {ancho:canvas.ancho+(canvas.usarOrillos?canvas.lateral:0),largo:canvas.largo+canvas.superior+canvas.inferior};
+    return canvas.measurement==='useful'
+      ? {ancho:canvas.ancho+(canvas.usarOrillos?canvas.lateral:0),largo:canvas.largo+canvas.superior+canvas.inferior}
+      : {ancho:canvas.ancho,largo:canvas.largo};
+  }
+  function forEditing(canvas) {
+    var next=Object.assign({},canvas);
+    if(canvas.measurement==='useful') {
+      Object.assign(next,gross(canvas));
+      next.lateral=canvas.lateral/2;
+    }
+    next.measurement='gross';
+    return next;
   }
   function validate(canvas) {
     if (!Number.isFinite(canvas.ancho) || canvas.ancho < 50 || canvas.ancho > 400) return 'El ancho debe estar entre 50 y 400 cm.';
@@ -54,7 +75,7 @@
     });
     return result;
   }
-  var api = { createState: createState, geometry: geometry, gross:gross, validate: validate, buildInput: buildInput };
+  var api = { createState: createState, assigned:assigned, geometry: geometry, gross:gross, forEditing:forEditing, validate: validate, buildInput: buildInput };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.DoliopCanvases = api;
+  root.DoliopCanvases = api;
 })(typeof window !== 'undefined' ? window : globalThis);

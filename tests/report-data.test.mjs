@@ -1,12 +1,33 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {normalize,number,money,templateRows,materialStory,outcome,rulesTable,canvasRows,consumptionTable} from '../src/scripts/report-data.mjs';
+import {normalize,number,money,templateRows,materialStory,outcome,rulesTable,canvasRows,consumptionTable,productionTable} from '../src/scripts/report-data.mjs';
 import {engineLabel} from '../src/scripts/engine-description.mjs';
+test('new harmonic R15 is described by its saved version without reinterpreting older reports',()=>{
+ const old=rulesTable({r15:true,config:{}}).rows.find(r=>r[0]==='Compartir bordes de corte');assert.ok(old);
+ const current=rulesTable({r15:true,config:{r15_version:'armonica-1'}}).rows.find(r=>r[0]==='Disposición armónica');
+ assert.ok(current);assert.match(current[2],/filas y conjuntos/);assert.match(current[2],/más tela/);
+});
+test('the report distinguishes an internal joint reference from a shared cutting stroke',()=>{
+ const m={fabric_id:'principal',corte_compartido_r15:{longitud_compartida_m:.617,referencia_interna:true}};
+ assert.match(materialStory(m,[],false).shared,/referencia/);
+ assert.doesNotMatch(materialStory(m,[],false).shared,/línea de corte/);
+});
 test('the report distinguishes useful dimensions, extra margins and confirmed stock movements',()=>{
   const dimensions=canvasRows({measurement:'useful',ancho:150,largo:250,lateral:2,superior:1,inferior:1,usarOrillos:true});
   assert.deepEqual(dimensions.slice(0,2),[['Área útil','150 × 250 cm'],['Tela con márgenes','152 × 252 cm']]);
   const table=consumptionTable({consumption:[{idRollo:1,lote:'L1',material_nombre:'Lycra',restante_antes:80,metros:36.3,restante_despues:43.7}]});
   assert.equal(table.rows[0][2],'36.3 m');assert.equal(table.rows[0][3],'43.7 m');
+});
+
+test('el reporte distingue el tamaño total de 150 × 150 del área útil con márgenes interiores',()=>{
+  const rows=canvasRows({measurement:'gross',ancho:150,largo:150,lateral:2,superior:2,inferior:2,usarOrillos:true});
+  assert.deepEqual(rows.slice(0,3),[['Tamaño total del lienzo','150 × 150 cm'],['Área útil','146 × 146 cm'],['Margen en cada lateral','2 cm']]);
+  const t={fabric:'principal',kind:'estandar',repetitions:14,units:7};
+  assert.deepEqual(productionTable({templates:[t]}).headers,['Tela / plantilla','Prendas por capa','Capas','Total en esta tela']);
+  assert.equal(productionTable({templates:[t]}).rows[0][2],'14');
+  assert.equal(templateRows(t).find(r=>r[0]==='Capas')[1],'14');
+  const band=rulesTable({config:{franja_solo_una_capa:true,franja_devolucion_min_pct:0}}).rows.find(r=>r[0]==='Devolución de franja al rollo');
+  assert.match(band[1],/solo 1 capa/);assert.match(band[2],/varias capas/);
 });
 test('dos telas cuentan prendas una sola vez y mantienen las repeticiones de sus planos',()=>{
   const templates=['principal','secundaria'].flatMap(fabric=>[{fabric,kind:'estandar',repetitions:33,units:3},{fabric,kind:'residual',repetitions:1,units:1}]);

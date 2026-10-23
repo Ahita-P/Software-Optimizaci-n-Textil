@@ -34,7 +34,7 @@
       returned:category(returnedArea,returned),
       grossMeters:sum(templates.map(t=>value(t.grossMeters))),
       efficiency:valid?percent(p1+p2,area):null,primaryEfficiency:valid?percent(p1,area):null,
-      gain:valid?percent(p2,area):null,sharedLength:value(report.corte_compartido_r15?.longitud_compartida_m),warning:report.estado_rollo?.advertencia||null};
+      gain:valid?percent(p2,area):null,sharedLength:value(report.corte_compartido_r15?.longitud_compartida_m),jointReference:!!report.corte_compartido_r15?.referencia_interna,warning:report.estado_rollo?.advertencia||null};
   }
   function build(input) {
     const templates=input.templates||[],reports=input.reports||[];
@@ -48,14 +48,14 @@
       efficiency:materials.every(m=>m.valid)?percent(primary.area===null||rescue.area===null?null:primary.area+rescue.area,total.area):null,
       primaryEfficiency:percent(primary.area,total.area),gain:comparable?percent(rescue.area,total.area):null,
       avoided:{area:comparable?difference(before.area,waste.area):null,kg:comparable?difference(before.kg,waste.kg):null,cost:comparable?difference(before.cost,waste.cost):null},
-      rescueEnabled:!!input.rescueEnabled,rescueUnits:value(input.rescueUnits),rescueName:input.rescueName||'Prenda de rescate',
+      rescueEnabled:!!input.rescueEnabled,rescueUnits:value(input.rescueUnits),rescueName:input.rescueName||'Prenda de rescate',imported:!!input.imported,analysisOnly:!!input.analysisOnly,
       requested:value(input.requested),produced:value(input.produced),confirmed:input.confirmed??null,
       templateCount:templates.length,fabricCount:materials.length};
   }
   function fromNesting(model) {
     const persistence=model.context.persistence||{},requests=persistence.requests||[];
     const enabled=requests.some(r=>r.priority===2)||model.rescueUnits>0;
-    return build({reports:model.result.material_report,produced:model.produced,requested:model.requested,
+    return build({reports:model.result.material_report,produced:model.produced,requested:model.requested,imported:!!persistence.source,analysisOnly:model.analysisOnly,
       rescueEnabled:enabled,rescueUnits:model.rescueUnits,rescueName:requests.filter(r=>r.priority===2).map(r=>r.name).join(' · '),
       templates:model.entries.map(e=>{
         const c=e.margins,margin=c?(c.measurement==='useful'?c.superior+c.inferior:c.largo-e.height/10):null;
@@ -66,7 +66,7 @@
   }
   function fromReport(report) {
     const originals=report.data.snapshot?.templates||[];
-    return build({reports:report.reports,requested:report.row.solicitadas,produced:report.row.producidas,
+    return build({reports:report.reports,requested:report.row.solicitadas,produced:report.row.producidas,imported:!!report.data.source,analysisOnly:!!report.data.source?.analysis_only,
       rescueEnabled:report.requests.some(r=>r.priority===2)||report.rescue>0,rescueUnits:report.rescue,
       rescueName:report.requests.filter(r=>r.priority===2).map(r=>r.name).join(' · '),confirmed:!!report.consumption?.length,
       templates:report.templates.map((t,i)=>{

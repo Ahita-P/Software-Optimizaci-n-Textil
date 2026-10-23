@@ -6,9 +6,9 @@ const examples = [
     drawing:'<rect class="guide" x="25" y="12" width="155" height="126"/><path class="muted-piece" d="M35 22h55v62H35l10-30Z"/><path class="piece" d="M101 22h66v62h-66l10-30Z"/><path class="highlight" d="M25 92h155" stroke-dasharray="4 3"/><rect class="muted-piece" x="26" y="94" width="153" height="43"/><path class="guide" d="M184 92h20m-20 26h20"/><text x="210" y="89">Corte horizontal</text><text x="210" y="122">Vuelve al rollo</text>'
   },
   {
-    control: 'chkR15', title: 'Dos piezas comparten un borde recto',
-    description: 'Un borde compartido permite cortar las dos piezas en un mismo recorrido.',
-    drawing: '<text x="72" y="18" text-anchor="middle">Separadas</text><text x="271" y="18" text-anchor="middle">Borde compartido</text><path class="muted-piece" d="M22 42H64V108H22L32 80Z"/><path class="muted-piece" d="M80 42H122L112 80L122 108H80Z"/><path class="guide" d="M148 75h32m-6-5 6 5-6 5"/><path class="piece" d="M225 42H267V108H225L235 80Z"/><path class="piece" d="M267 42H309L299 80L309 108H267Z"/><path class="highlight" d="M267 42V108"/><text x="267" y="132" text-anchor="middle">Un solo corte</text>'
+    control: 'chkR15', title: 'Filas repetibles con parejas y bordes de corte compartidos',
+    description: 'Repite motivos y mantiene parejas compatibles para facilitar el marcado y el corte del plano completo.',
+    drawing: '<text x="72" y="18" text-anchor="middle">Acomodo libre</text><text x="268" y="18" text-anchor="middle">Filas y conjuntos</text><g class="muted-piece"><path d="M20 37h28v35H20l6-17Z" transform="rotate(-15 34 55)"/><path d="M79 40h28l-6 17 6 18H79Z" transform="rotate(18 93 57)"/><path d="M36 92h28v35H36l6-17Z" transform="rotate(12 50 110)"/><path d="M100 91h28l-6 17 6 18H100Z" transform="rotate(-16 114 108)"/></g><path class="guide" d="M150 78h28m-6-5 6 5-6 5"/><g class="piece"><path d="M240 38h28v35h-28l6-17Zm28 0h28l-6 17 6 18h-28Z"/><path d="M240 88h28v35h-28l6-17Zm28 0h28l-6 17 6 18h-28Z"/></g><path class="highlight" d="M268 38v35m0 15v35"/>'
   },
   {
     control: 'chkRedondeoLienzo', title: 'Dos telas producen seis prendas completas',
@@ -46,6 +46,7 @@ examples.forEach((example) => {
     if (example.control === 'selProductoRelleno') enabled = Boolean(control.value);
     figure.classList.toggle('is-disabled', !enabled);
     caption.textContent = enabled ? example.description : 'Regla desactivada. Actívala para aplicar este comportamiento al corte.';
+    if(example.control==='chkR15'&&!enabled)caption.textContent='Máximo aprovechamiento: el motor puede intercalar piezas y prioriza reducir el consumo de tela.';
     if (example.control === 'inputSpacing') caption.textContent = control.value + ' mm entre piezas · ' + document.getElementById('selRotaciones').selectedOptions[0].textContent + '. ' + example.description;
   }
   card.children[0].after(figure);

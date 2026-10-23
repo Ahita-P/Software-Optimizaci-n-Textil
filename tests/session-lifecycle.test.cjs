@@ -36,7 +36,7 @@ test('first paint preserves the current window theme without duplicating stored 
 });
 test('rapid navigation skips the active paint transition without blocking the next module',async()=>{
  const listeners={},events=[],scope={window:{name:'doliop-paint:dark',addEventListener:(name,fn)=>listeners[name]=fn},
-  document:{documentElement:{dataset:{}},activeViewTransition:{skipTransition:()=>events.push('skipped')}}};
+  document:{documentElement:{dataset:{}},activeViewTransition:{ready:Promise.resolve(),finished:Promise.resolve(),skipTransition:()=>events.push('skipped')}}};
  vm.runInNewContext(fs.readFileSync('src/scripts/desktop-paint.js','utf8'),scope);
  let caught=0;const transition={ready:{catch(fn){caught++;fn();}}};
  listeners.pageswap({viewTransition:transition});listeners.pagereveal({viewTransition:transition});

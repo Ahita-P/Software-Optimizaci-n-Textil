@@ -21,6 +21,15 @@ test('100 prendas guardan dos plantillas; el consumo incluye márgenes por cada 
   assert.equal(plan.templates[1].gross_cut_cm,106);assert.equal(plan.templates[0].width_mm,1540);
   assert.equal(plan.templates[0].gross_width_cm,160);assert.equal(plan.requested,100);
 });
+
+test('el consumo nuevo suma capas completas y una capa residual sin añadir márgenes al lienzo total',()=>{
+  const model=fixture();model.context.persistence.canvases.principal={measurement:'gross',ancho:150,largo:150,lateral:2,superior:2,inferior:2,usarOrillos:true};
+  Object.assign(model.entries[0],{width:1460,height:1460,cutHeight:1460,repeats:3});
+  Object.assign(model.entries[1],{width:1460,height:1460,cutHeight:800,repeats:1});
+  const needs=requirements(model)[0];
+  assert.equal(needs.width_cm,150);assert.equal(needs.margin_cm,4);assert.equal(needs.meters,5.34);
+  const plan=payload(model,bindings,snapshot);assert.equal(plan.templates[0].gross_cut_cm,150);assert.equal(plan.templates[1].gross_cut_cm,84);
+});
 test('un rollo debe cubrir el ancho bruto, no solo el SVG útil',()=>{
   assert.throws(()=>payload(fixture(),[{fabric:'principal',roll:{key:'r',width_cm:155,remaining_m:20}}],snapshot),/ancho/);
 });

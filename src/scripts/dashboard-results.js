@@ -97,7 +97,7 @@
         engineInfo: storedEngineInfo(row),
         status: row.estado || '',
         utilization: row.aprovechamiento == null ? null : Number(row.aprovechamiento),
-        produced: row.producidas == null ? null : Number(row.producidas),
+        produced: row.analisis_svg || row.producidas == null ? null : Number(row.producidas),
         createdAt: row.fecha
       }))
     };

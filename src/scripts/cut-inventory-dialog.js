@@ -69,7 +69,7 @@ async function renderChoices(){
       row.disabled=!option.valid;select.append(row);
     });
     if(choice.preferred>=0)select.value=String(choice.preferred);
-    section.append(label,node('p','Necesitas '+number(choice.meters)+' m, incluidos márgenes y repeticiones. Ancho mínimo: '+number(choice.width_cm)+' cm.'),select);
+    section.append(label,node('p','Necesitas '+number(choice.meters)+' m para todas las capas, incluidos sus márgenes. Ancho mínimo: '+number(choice.width_cm)+' cm.'),select);
     if(!choice.options.length)section.append(node('p','No hay un rollo disponible de este material. Regístralo en Rollos y vuelve a abrir el corte.'));
     $('cutLinkOptions').append(section);choices.push({...choice,select});
   }

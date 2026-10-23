@@ -294,3 +294,5 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .inventory-table td::before { display: none; }
   html { --bg-body:#fff; --bg-surface:#fff; --bg-card:#fff; --bg-input:#f5f5f5; --text-main:#151515; --text-muted:#444; --text-dim:#555; --sidebar-accent:#222; --studio-stroke:#ccc; --border-subtle:#ddd; --border-default:#bbb; --studio-accent-soft:#eee; }
 }
+.textile-appearance{border:1px solid var(--border-subtle);border-radius:10px;padding:14px;margin:4px 0;min-width:0}.textile-appearance legend{font-size:12px;font-weight:700;padding:0 7px}.textile-inherit{display:flex;gap:9px;align-items:center;font-size:12px;margin:4px 0 16px}.textile-appearance .form-row{min-width:0}.textile-appearance .form-input{width:100%;box-sizing:border-box}.textile-appearance-caption{display:block;font-size:11px!important;color:var(--text-muted);line-height:1.7;overflow-wrap:anywhere;margin:4px 0}
+.textile-appearance [hidden]{display:none!important}.textile-appearance input:disabled,.textile-appearance select:disabled{opacity:.65}

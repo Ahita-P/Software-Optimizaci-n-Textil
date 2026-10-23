@@ -7,10 +7,14 @@
   function observeTransition(event) {
     if (!event.viewTransition) return;
     event.viewTransition.ready.catch(function () {});
+    event.viewTransition.finished?.catch(function () {});
   }
   window.addEventListener('pageswap', observeTransition);
   window.addEventListener('pagereveal', observeTransition);
   window.addEventListener('doliop:navigating', function () {
-    document.activeViewTransition?.skipTransition();
+    var transition = document.activeViewTransition;
+    if (!transition) return;
+    observeTransition({ viewTransition: transition });
+    transition.skipTransition();
   });
 })();

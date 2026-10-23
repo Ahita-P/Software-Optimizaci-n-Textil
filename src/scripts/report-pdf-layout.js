@@ -88,9 +88,9 @@ export class ReportLayout {
       x+=w;
     });this.y+=h+3.5;
   }
-  legend(rescue=true){
+  legend(rescue=true,analysis=false){
     let x=this.margin;const p=this.pdf;
-    [['Principal',colors.p1],['Rescate',colors.p2],['Merma',colors.waste]].forEach(([label,color],i)=>{
+    [[analysis?'Piezas':'Principal',colors.p1],['Rescate',colors.p2],[analysis?'Espacio libre':'Merma',colors.waste]].forEach(([label,color],i)=>{
       if(i===1&&!rescue)return;
       p.setFillColor(...color);p.setDrawColor(...(i===1?colors.green:colors.muted));p.setLineWidth(.2);if(i===1)p.setLineDashPattern([.8,.5],0);p.rect(x,this.y,4,2.6,'FD');p.setLineDashPattern([],0);
       if(i===2){p.setLineWidth(.12);p.line(x+1,this.y,x+2,this.y+2.6);p.line(x+2.5,this.y,x+3.5,this.y+2.6);}

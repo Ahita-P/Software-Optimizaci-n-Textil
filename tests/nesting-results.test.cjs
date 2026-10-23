@@ -11,7 +11,7 @@ function runtime() {
   const sandbox={console:{log(){}},setTimeout,clearTimeout};sandbox.window=sandbox;sandbox.globalThis=sandbox;
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync('src/motor/cacheLayouts.js','utf8'),sandbox);
-  ['expandirProducto','particionarPorTela','calculador/evaluadorFranja','calculadorMateriales','constructorReporte','ancla/geometriaMatematica','ancla/buscadorCapacidad','ancla/busquedaConfirmada','ancla/subconjuntoValido','ancla/destinosRescate','ancla/cuotaRescate','ancla/salidaGrupo','ancla/sincronizacionCapacidades','ancla/orquestadorRelleno','orquestadorAncla','orquestador'].forEach(file=>vm.runInContext(fs.readFileSync('src/core/'+file+'.js','utf8'),sandbox));
+  ['expandirProducto','particionarPorTela','calculador/evaluadorFranja','calculadorMateriales','constructorReporte','ancla/geometriaMatematica','ancla/candidatosAcomodo','ancla/buscadorCapacidad','ancla/busquedaConfirmada','ancla/subconjuntoValido','ancla/destinosRescate','ancla/cuotaRescate','ancla/salidaGrupo','ancla/sincronizacionCapacidades','ancla/orquestadorRelleno','orquestadorAncla','orquestador'].forEach(file=>vm.runInContext(fs.readFileSync('src/core/'+file+'.js','utf8'),sandbox));
   const nt=sandbox.NestingTextil;
   // Geometry is verified separately by the real browser engine suite; these fixtures exercise counts.
   nt.construirSvgEscenario=t=>t.resultado.svg_element.cloneNode(true);
@@ -136,13 +136,19 @@ test('el adaptador conserva polígonos y no inventa cuadrados si falta geometrí
 test('la conversión de lienzos conserva décimas de milímetro y no cambia la tela desconocida',()=>{
   const state=canvases.createState();state.principal.ancho=160.125;
   const fabrics=[{id:state.principal.telaId,material_id:'a',gramaje_g:180,precio_m:0,ancho_m:1.6,ancho_cm:160,largo_cm:250}];
-  assert.equal(canvases.buildInput(state,fabrics,{},false).telas.principal.ancho,1601.25);
+  assert.equal(canvases.buildInput(state,fabrics,{},false).telas.principal.ancho,1561.25);
   state.principal.telaId='missing';assert.throws(()=>canvases.buildInput(state,fabrics,{},false));assert.equal(state.principal.telaId,'missing');
 });
 test('el marco físico agrega márgenes exteriores sin escalar el área útil ni los moldes',()=>{
   const entry={width:1500,height:2500,cutHeight:1000,margins:{measurement:'useful',lateral:2,superior:1,inferior:1,usarOrillos:true}};
   assert.deepEqual(results.physicalFrame(entry),{width:1520,height:2520,left:10,top:10,bottom:10,cut:1020});
   assert.deepEqual(results.physicalFrame({...entry,margins:undefined}),{width:1500,height:2500,left:0,top:0,bottom:0,cut:1000});
+});
+
+test('el marco nuevo conserva 150 × 150 totales y coloca 146 × 146 útiles a 2 cm de los bordes',()=>{
+  const entry={width:1460,height:1460,cutHeight:1000,margins:{measurement:'gross',ancho:150,largo:150,lateral:2,superior:2,inferior:2,usarOrillos:true}};
+  assert.deepEqual(results.physicalFrame(entry),{width:1500,height:1500,left:20,top:20,bottom:20,cut:1040});
+  assert.deepEqual(results.physicalFrame({...entry,cutHeight:1460}).cut,1500);
 });
 test('un resultado vacío o incompleto nunca se presenta como un corte válido',()=>{
   assert.throws(()=>results.build({gruposPorTela:[]}));

@@ -104,7 +104,7 @@ if(!host&&invoke) {
   }
   function updateModule() {
     if(!document.getElementById('cutRunStatus'))return;
-    for(const id of ['btnLanzarNesting','btnStripNext']){const button=document.getElementById(id);if(button)button.disabled=!!busy();}
+    const button=document.getElementById('btnStripNext');if(button)button.disabled=!!busy();
     document.getElementById('cutStop').hidden=!busy()||job.state==='saving';
     document.getElementById('btnDetenerNesting').hidden=!(busy()&&job.state==='running');
     if(busy()) {
@@ -180,7 +180,7 @@ if(!host&&invoke) {
   }});
   window.addEventListener('doliop:inventory-changed',refreshInventory);
   window.addEventListener('doliop:phase-changed',showPhaseResult);
-  window.addEventListener('doliop:draft-reset',()=>{loadedResult=null;resultLoading=null;++resultRevision;});
+  window.addEventListener('doliop:draft-reset',()=>{loadedResult=null;resultLoading=null;++resultRevision;if(!busy())processLog.select(null);});
   setInterval(()=>{if(!document.hidden)refreshInventory();},30000);
   ready.catch(console.error);
 }

@@ -38,17 +38,22 @@
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) throw new Error('El umbral de devolución debe estar entre 0% y 100%.');
     return value;
   }
-  function calcularDevolucionFranja(width, height, used, threshold) {
+  function calcularDevolucionFranja(width, height, used, threshold, options) {
+    options=options||{};
+    var layers=options.capas??1;
+    if(!Number.isSafeInteger(layers)||layers<1)throw new Error('La cantidad de capas debe ser un entero positivo.');
     threshold = validarUmbralDevolucion(threshold ?? 0);
     if (![width,height].every(function(n) { return Number.isFinite(n) && n > 0; }) || !Number.isFinite(used) || used < 0 || used > height) throw new Error('Dimensiones inválidas para evaluar la franja de tela.');
     var remaining = Math.max(0, height - used);
     var percent = remaining / height * 100;
     var area = remaining * width / 1e6;
-    var cut = remaining > 0 && percent >= threshold;
+    var allowed=layers===1 && options.tipo!=='fijo';
+    var cut = allowed && remaining > 0 && percent >= threshold;
     return {
       eje_corte: 'y', largo_lienzo_mm: height, largo_usado_mm: used,
       franja_sobrante_mm: remaining, franja_pct: Number(percent.toFixed(2)),
       area_franja_m2: area, umbral_devolucion_pct:threshold, corte_devolucion:cut,
+      capas:layers,devolucion_permitida:allowed,
       corte_30: cut, punto_corte_mm: cut ? used : null,
       area_devuelta_m2: cut ? area : 0,
       area_espacio_relleno_franja_m2: cut ? 0 : area,
@@ -58,7 +63,8 @@
   function evaluarFranjaDevolucion(sheet, config) {
     config = config || {};
     return calcularDevolucionFranja(sheet.canvas.ancho || sheet.canvas.width, sheet.canvas.alto || sheet.canvas.height,
-      sheet.canvas.tipo==='fijo'?(sheet.canvas.alto||sheet.canvas.height):calcularLargoMaximoUsado(sheet), config.franja_devolucion_min_pct ?? 0);
+      sheet.canvas.tipo==='fijo'?(sheet.canvas.alto||sheet.canvas.height):calcularLargoMaximoUsado(sheet), config.franja_devolucion_min_pct ?? 0,
+      {capas:sheet.repeticiones??sheet.repetitions??1,tipo:sheet.canvas.tipo});
   }
   // Keep the saved-plan field and legacy API compatible; their names do not fix the threshold.
   function evaluarFranja30Porciento(sheet, anchoRolloMm, config) { return evaluarFranjaDevolucion(sheet,config); }

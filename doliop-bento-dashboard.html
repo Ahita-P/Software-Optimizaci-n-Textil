@@ -1715,14 +1715,15 @@
               </footer>
             </section>
             <aside class="home-card home-prepare" aria-labelledby="homePrepareTitle">
-              <span class="home-eyebrow">DEL DISEÑO AL CORTE</span><h2 id="homePrepareTitle">Todo listo para<br>tu próxima idea.</h2>
-              <p>Prepara lo esencial y encuentra una mejor forma de aprovechar tu tela.</p>
-              <nav aria-label="Preparar un corte">
-                <a href="doliop-productos.html"><span class="home-step-number">01</span><div><strong>Elige tus prendas</strong><small id="homeReadyCount">Consulta tu catálogo</small></div><span aria-hidden="true">↗</span></a>
-                <a href="doliop-rollos.html"><span class="home-step-number">02</span><div><strong>Revisa tus telas</strong><small>Materiales y dimensiones</small></div><span aria-hidden="true">↗</span></a>
-                <a href="doliop-nesting.html"><span class="home-step-number">03</span><div><strong>Encuentra el acomodo</strong><small>Configura, optimiza y compara</small></div><span aria-hidden="true">↗</span></a>
+              <span class="home-eyebrow">DEL PLANO A LA PRODUCCIÓN</span><h2 id="homePrepareTitle">Tu siguiente paso,<br>a un clic.</h2>
+              <p>Optimiza tus moldes o evalúa un acomodo que ya tengas preparado.</p>
+              <nav class="home-tool-list" aria-label="Herramientas de corte">
+                <a class="home-tool home-tool-featured" href="doliop-nesting.html"><span class="home-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="10" rx="1"/><rect x="14" y="3" width="7" height="6" rx="1"/><path d="M3 17h7v4H3zm11-4h7v8h-7z"/></svg></span><div><strong>Optimizar moldes</strong><small id="homeReadyCount">Consulta tu catálogo</small></div><span class="home-tool-arrow" aria-hidden="true">↗</span></a>
+                <a class="home-tool" href="doliop-nesting.html?planos=importar"><span class="home-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H4v18h16V9zM14 3v6h6M12 17v-5m-3 3 3-3 3 3"/></svg></span><div><strong>Evaluar un plano SVG</strong><small>Áreas y aprovechamiento, sin mover las piezas</small></div><span class="home-tool-arrow" aria-hidden="true">↗</span></a>
+                <a class="home-tool" href="doliop-nesting.html?planos=biblioteca"><span class="home-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v16H4zm10 0h6v16h-6M7 7v4m10-4v4"/></svg></span><div><strong>Biblioteca de planos</strong><small id="homeSvgCount">Consultando planos guardados…</small></div><span class="home-tool-arrow" aria-hidden="true">↗</span></a>
               </nav>
-              <a class="home-primary" href="doliop-nesting.html">Preparar nuevo corte <span aria-hidden="true">↗</span></a>
+              <div class="home-report-shortcut"><span class="home-eyebrow">RESULTADOS PARA COMPARTIR</span><p id="homePdfMeta">Consultando el último resultado…</p><button class="home-secondary" id="homeOpenPdf" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8m-8 4h6"/></svg> Ver último reporte PDF</button><a class="home-text-link" href="doliop-reportes.html">Todos los reportes <span aria-hidden="true">↗</span></a></div>
+              <p class="home-tool-notice" id="homeToolsNotice" role="status" hidden></p>
             </aside>
             <section class="home-card home-products" aria-labelledby="homeProductsTitle">
               <header class="home-card-heading"><div><span class="home-eyebrow">TU COLECCIÓN</span><h2 id="homeProductsTitle">Prendas para tu próximo corte</h2></div><a class="home-text-link" href="doliop-productos.html">Abrir catálogo <span aria-hidden="true">↗</span></a></header>
@@ -1735,9 +1736,13 @@
               <div id="homeRecentList"></div>
             </section>
             <section class="home-card home-readiness" id="homeReadiness" aria-labelledby="homeReadinessTitle" tabindex="-1">
-              <header class="home-card-heading"><div><span class="home-eyebrow">A PUNTO PARA PRODUCIR</span><h2 id="homeReadinessTitle">Estado de tu catálogo</h2></div></header>
-              <div id="homeReadinessContent"></div>
-              <a class="home-text-link" href="doliop-productos.html">Gestionar prendas y moldes <span aria-hidden="true">↗</span></a>
+              <header class="home-card-heading"><div><span class="home-eyebrow">TU REGISTRO DE PRODUCCIÓN</span><h2 id="homeReadinessTitle">Tu Excel, aquí mismo.</h2></div><span class="home-document-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H4v18h16V9zM14 3v6h6M7 12h10M7 16h10m-5-4v7"/></svg></span></header>
+              <div class="home-excel-file"><span class="home-file-type">XLSX</span><div><strong id="homeExcelName">Consultando libro…</strong><span id="homeExcelState">Registro de Corte</span></div></div>
+              <dl class="home-excel-facts"><div><dt>Lotes registrados</dt><dd id="homeExcelCuts">—</dd></div><div><dt>Último registro</dt><dd id="homeExcelUpdated">—</dd></div></dl>
+              <p id="homeExcelDescription" class="home-tool-description">Consulta sus hojas, valores y fórmulas desde el visor.</p>
+              <div class="home-excel-actions"><button class="home-primary" id="homeOpenExcel" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Abrir visor Excel</button><button class="home-text-link" id="homeChooseExcel" type="button">Elegir otro archivo <span aria-hidden="true">↗</span></button></div>
+              <p class="home-tool-notice" id="homeExcelNotice" role="status" hidden></p>
+              <div class="home-catalog-summary"><div class="home-catalog-summary-head"><h3>Tu catálogo, preparado</h3><a class="home-text-link" href="doliop-productos.html" aria-label="Gestionar prendas y moldes">Gestionar <span aria-hidden="true">↗</span></a></div><div id="homeReadinessContent"></div></div>
             </section>
           </div>
         </main>

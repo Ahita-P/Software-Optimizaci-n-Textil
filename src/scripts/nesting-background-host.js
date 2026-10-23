@@ -19,9 +19,9 @@ if(new URLSearchParams(location.search).has('engine-host')) {
       await update('saving','Guardando tu resultado en el historial');
       const historyId=await HistoryService.record(pending,'COMPLETADO');
       let linked=false;
-      try{await CutPlanService.linkSelected(pending);linked=true;}
+      try{if(!pending.source?.analysis_only){await CutPlanService.linkSelected(pending);linked=true;}}
       catch(error){console.warn('Resultado conservado; falta vincular el rollo:',String(error.message||error));}
-      await update('done',linked?'Tu plan está listo · corte pendiente de confirmación':'Tu plan está listo · revisa y vincula los rollos',historyId);pending=null;
+      await update('done',pending.source?.analysis_only?'Tu análisis SVG está listo':linked?'Tu plan está listo · corte pendiente de confirmación':'Tu plan está listo · revisa y vincula los rollos',historyId);pending=null;
     }catch(error){await update('save_error','El cálculo terminó. Falta guardar el resultado',null,String(error.message||error));}
     finally{saving=false;}
   }
@@ -47,7 +47,9 @@ if(new URLSearchParams(location.search).has('engine-host')) {
       const motor=nt.crearMotorNesting({engine:input.config.engine,signal:controller.signal,
         iteracionesMax:input.config.iteracionesMax,cache:nt.crearCacheLayouts(),
         configSvgNest:{spacing:input.config.spacing,rotations:input.config.rotations,populationSize:10,mutationRate:10,useHoles:input.config.engine==='deepnest',exploreConcave:false}});
-      const result=await nt.ejecutarPipeline(input,motor,{onLog(message){
+      if(input.prearranged)await window.DoliopSvgReader.ready();
+      const execute=input.prearranged?nt.ejecutarPlanoPreacomodado:nt.ejecutarPipeline;
+      const result=await execute(input,motor,{onLog(message){
         const entry={ms:Math.round(performance.now()-started),message:String(message)};
         record.logs.push(entry);logBuffer.push(entry);
         if(!logTimer)logTimer=setTimeout(()=>flushLogs().catch(console.error),100);

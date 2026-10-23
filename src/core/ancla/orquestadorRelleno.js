@@ -25,7 +25,7 @@
     var iterations=config.iteracionesMaxRelleno??config.iteracionesMax??3;
     var budget=config.maxSearchIterationsRelleno??15;
     var r15=!!config.r15_activo,r15Fill=r15&&!!config.r15_relleno_activo;
-    var r15Config={min_edge_length_mm:config.r15_min_edge_length_mm??50,tolerance_angle_deg:config.r15_tolerance_angle_deg??1,
+    var r15Config={priorizar_borde_largo:true,min_edge_length_mm:config.r15_min_edge_length_mm??50,tolerance_angle_deg:config.r15_tolerance_angle_deg??1,
       activar_cascada:config.r15_activar_cascada!==false};
     var rotations=nt.calcularArrayRotaciones(config.rotacionesRelleno||4,[0,90,180,270]);
     var unitArea=nt.calcularAreaPorUnidad(molds);
@@ -34,7 +34,7 @@
     log('2DA ETAPA: buscando prendas de rescate completas dentro de la tela retenida para P1.');
     for(var template of templates) {
       var canvas=Object.assign({},params.canvas),strip=template.evaluacion_franja||{};
-      var locked=strip.corte_30 || (minimum&&canvas.tipo!=='fijo');
+      var locked=strip.corte_30 || (minimum&&canvas.tipo!=='fijo'&&template.repeticiones===1);
       if(locked)canvas.alto=strip.punto_corte_mm||strip.largo_usado_mm;
       // The solver discards zero-area position regions at an exact strip boundary.
       // Relax its spacing guard only; accepted contours and their cut remain inside the retained strip.
@@ -43,20 +43,28 @@
       var limit=Math.ceil(available/unitArea);
       if(fixed)limit=Math.min(limit,Math.floor(config.cantidadFijaRelleno/template.repeticiones));
       var primary=piezas(params.moldesAncla,template.unidades_por_plantilla,[0,180]);
-      var pinned=minimum&&nt.prepararAnclaFija?nt.prepararAnclaFija(template.resultado):null;
+      var pinned=(minimum||r15)&&nt.prepararAnclaFija?nt.prepararAnclaFija(template.resultado):null;
+      if(r15&&!pinned)throw Error('No se puede conservar el orden de R15 para este rescate. Revisa el plano principal.');
       var prepared=pinned||(r15?nt.crearSuperMoldes(primary,canvas,Object.assign({},r15Config,{prefijo_id:'SM_'+params.productoAnclaId+'_'})):{piezasParaMotor:primary,superMoldesMap:{}});
       if(pinned)log('Rescate en '+template.template_id+': se conservan las posiciones verificadas de P1.');
+      var attempts=new Map(),refiners=new Map();
       var search=await nt.buscarCapacidadConfirmada({limite:limit,presupuesto:budget,inicio:fixed?limit:1,probar:async function(k,attempt) {
         log('Probando '+k+' sets de "'+id+'" en '+template.template_id+' · prueba '+attempt+'/'+budget);
         var fill=piezas(molds,k,rotations);
         var coupled=r15Fill?nt.crearSuperMoldes(fill,canvas,Object.assign({},r15Config,{prefijo_id:'SM_'+id+'_'})):{piezasParaMotor:fill,superMoldesMap:{}};
+        var retry=attempts.get(k)||0;
+        if(retry&&r15Fill){
+          coupled={piezasParaMotor:fill,superMoldesMap:{}};
+          log('Rescate: se flexibilizan sus grupos R15 sin dividir prendas ni alterar P1 fija.');
+        }
         var options={
           iteracionesMax:iterations,rotations:config.rotacionesRelleno||4,spacing:config.spacing??2,
           orientacion_acomodo:config.orientacion_acomodo,
           ...(config.useHoles!==undefined?{useHoles:config.useHoles}:{}),...(config.exploreConcave!==undefined?{exploreConcave:config.exploreConcave}:{}),fidelity:'high'};
-        var result=await params.motor.nestear(prepared.piezasParaMotor.concat(coupled.piezasParaMotor),searchCanvas,options);
         var map=Object.assign({},prepared.superMoldesMap,coupled.superMoldesMap);
-        if(result.fitsCompletely) {
+        async function intentar(compact,phase) {
+          var result=await params.motor.nestear(prepared.piezasParaMotor.concat(coupled.piezasParaMotor),searchCanvas,Object.assign({},options,{compactFixed:compact,searchPhase:phase}));
+          if(!result.fitsCompletely)return result;
           result=nt.aplicarDesempaquetadoR15(result,map,r15);result.superMoldesMap=map;
           try {
             verificarConjuntos(result,molds,k);
@@ -68,10 +76,21 @@
             result.svg_element.setAttribute('viewBox','0 0 '+canvas.ancho+' '+canvas.alto);
             if(nt.validarPlano)nt.validarPlano(result,canvas);
           }
-          catch(error){log('Candidato descartado por geometría: '+error.message);return {fitsCompletely:false};}
+          catch(error){if(error.name==='AbortError')throw error;log('Candidato descartado por geometría: '+error.message);return {fitsCompletely:false};}
+          return result;
         }
-        return result;
+        var compact=!!pinned&&attempts.has(k);
+        attempts.set(k,(attempts.get(k)||0)+1);
+        if(compact){
+          log('Buscando una distribución más compacta del rescate sin desplazar P1.');
+        }
+        refiners.set(k,()=>intentar(compact,'refine'));
+        return intentar(compact,'capacity');
       }});
+      if(search.capacidad>0&&refiners.has(search.capacidad)){
+        var refined=await refiners.get(search.capacidad)();
+        if(refined.fitsCompletely)search.resultadoLayout=refined;
+      }
       var units=search.capacidad,produced=units*template.repeticiones;
       if(!Number.isSafeInteger(produced)||!Number.isSafeInteger(total+produced))throw new Error('El rescate excede el rango numérico seguro.');
       total+=produced;

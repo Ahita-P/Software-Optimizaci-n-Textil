@@ -1,9 +1,14 @@
 (function(root) {
   'use strict';
   function messageForLog(message) {
+    if (/Evaluando el plano SVG original/i.test(message)) return 'Midiendo tu plano original';
+    if (/Calculando únicamente el residual/i.test(message)) return 'Acomodando prendas completas';
+    if (/Análisis completado/i.test(message)) return 'Comprobando medidas y cantidades';
     if (/Consolidando reporte|Verificando|validaci.n geom.trica/i.test(message)) return 'Comprobando medidas y cantidades';
-    if (/Franja sobrante|corte recto/i.test(message)) return 'Separando la franja que vuelve al rollo';
+    if (/corte recto/i.test(message)) return 'Separando la franja que vuelve al rollo';
+    if (/Franja sobrante|sin devoluci.n al rollo/i.test(message)) return 'Comprobando medidas y cantidades';
     if (/2DA ETAPA|Probando.*relleno|sets de "|huecos libres/i.test(message)) return 'Buscando espacio para prendas de rescate';
+    if (/Disposici.n arm.nica/i.test(message)) return 'Organizando filas y conjuntos de corte';
     if (/R15 Pre|pre-acoplad|acoplados|Super-Molde/i.test(message)) return 'Uniendo los bordes de corte compartido';
     if (/candidato|punto medio|Estimaci.n inicial|sets \(/i.test(message)) return 'Acomodando prendas completas';
     if (/Expandiendo|Particionando|Ancla .nico/i.test(message)) return 'Preparando moldes y telas';
@@ -11,6 +16,8 @@
   }
   var state='idle', timer=null, started=0;
   var descriptions={
+    'Organizando filas y conjuntos de corte':'Repetimos motivos y conservamos parejas compatibles para facilitar el marcado y el corte.',
+    'Midiendo tu plano original':'Conservamos las posiciones del SVG y calculamos sus áreas en medidas reales.',
     'Preparando moldes y telas':'Revisamos los contornos y las medidas de tu pedido.',
     'Uniendo los bordes de corte compartido':'Buscamos costuras rectas que puedan compartir un recorrido de corte.',
     'Acomodando prendas completas':'Comparamos posiciones y giros para confirmar cuántas prendas caben por capa.',
@@ -59,7 +66,7 @@
     saving:function() { if(state==='running' && $('dockProcessTitle')) $('dockProcessTitle').textContent='Guardando tu resultado en el historial'; },
     end:function(next, description) {
       if(timer!==null)tick();clearInterval(timer);timer=null;
-      render(next,next==='done'?'Tu plan de corte está listo':next==='cancelled'?'Proceso detenido':'Revisa tu configuración',description || (next==='done'?'Puedes revisar las plantillas y sus repeticiones.':'Puedes consultar el detalle del proceso.'));
+      render(next,next==='done'?'Tu plan de corte está listo':next==='cancelled'?'Proceso detenido':'Revisa tu configuración',description || (next==='done'?'Puedes revisar las plantillas y sus capas.':'Puedes consultar el detalle del proceso.'));
     }
   };
   root.DoliopNestingFeedback=api;

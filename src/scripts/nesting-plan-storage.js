@@ -28,10 +28,10 @@
   function resultPayload(model,snapshot) {
     const c=model.context.persistence,needs=requirements(model);
     return {uid:c.uid,engine:model.context.engine,...(model.context.engine_info?{engine_info:model.context.engine_info}:{}),...(c.config?{config:c.config}:{}),iterations:c.iterations,spacing_mm:c.spacing_mm,rounded:c.rounded,r15:c.r15,
-      elapsed_ms:model.result.tiempo_total_ms||0,requested:model.requested,produced:model.produced,requests:c.requests,
+      elapsed_ms:model.result.tiempo_total_ms||0,requested:model.requested,produced:model.produced,requests:c.requests,...(c.source?{source:c.source}:{}),canvases:c.canvases,materials:c.materials,
       templates:c.templates?c.templates.map(t=>({...t})):model.entries.map(e=>{
         const n=needs.find(n=>n.fabric===e.fabric);
-        return {fabric:e.fabric,kind:e.template.tipo==='residual'?'residual':'estandar',width_mm:e.width,height_mm:e.height,
+        return {fabric:e.fabric,kind:e.template.tipo==='residual'?'residual':'estandar',origin:e.template.origen,width_mm:e.width,height_mm:e.height,
           gross_width_cm:n.width_cm,gross_cut_cm:e.cutHeight/10+n.margin_cm,cut_mm:e.cutHeight,repetitions:e.repeats,
             units:e.units,rescue:e.rescue,area_m2:e.area,efficiency:e.efficiency,
             primary_area_m2:e.primaryArea,rescue_area_m2:e.rescueArea,full_efficiency:e.fullEfficiency,principal_fixed:e.principalFixed,
@@ -73,20 +73,21 @@
       const legacyPrimary=p.snapshot.materialReports?.find(r=>r.fabric_id===t.fabric)?.desglose_plantillas?.find(d=>d.template_id===original.template)?.piezas_utiles?.area_m2/t.repetitions;
       const primaryArea=original.primary_area_m2??(Number.isFinite(legacyPrimary)?legacyPrimary:t.area_m2);
       const primary={...final,area_piezas_mm2:(primaryArea??t.area_m2)*1e6,svg_element:parse(original.views?.[0]||t.svg)};
-      groups.get(t.fabric).plantillas.push({tipo:t.kind,template_id:original.template,repeticiones:t.repetitions,unidades_por_plantilla:t.units,
+      groups.get(t.fabric).plantillas.push({tipo:t.kind,origen:t.origin||original.origin,template_id:original.template,repeticiones:t.repetitions,unidades_por_plantilla:t.units,
         resultado:primary,resultado_relleno:{unidades_colocadas_por_lienzo:t.rescue,resultado_combinado:final},
         evaluacion_franja:{corte_30:t.cut_mm<t.height_mm,punto_corte_mm:t.cut_mm,umbral_devolucion_pct:original.return_threshold_pct},
         escenario_1_svg:parse(original.views?.[0]||t.svg),escenario_2_svg:parse(original.views?.[1]||t.svg),escenario_3_svg:parse(t.svg)});
     });
     const result={gruposPorTela:[...groups.values()],completitud_productos:[{solicitado:p.requested,completable:p.produced}],
       completitud_rescate:[{completable:p.snapshot.rescueUnits||0}],material_report:p.snapshot.materialReports||[],tiempo_total_ms:p.elapsed_ms,
-      cuota_rescate:p.snapshot.rescueQuota||null,sincronizacion_mcm:p.snapshot.synchronization||null};
+      cuota_rescate:p.snapshot.rescueQuota||null,sincronizacion_mcm:p.snapshot.synchronization||null,analysis_only:!!p.source?.analysis_only};
     const fabrics=Object.fromEntries((p.bindings||[]).map(b=>[b.fabric,b.material.name]));
     for(const [key,material] of Object.entries(p.materials||{}))fabrics[key]=material.name;
     const context={product:p.snapshot.product,size:p.snapshot.size,engine:p.engine,engine_info:p.engine_info,warnings:p.snapshot.warnings||[],fabrics,
-      persistence:{uid:p.uid,iterations:p.iterations,spacing_mm:p.spacing_mm,rounded:p.rounded,r15:p.r15,config:p.config,requests:p.requests,canvases:p.canvases,materials:p.materials,templates:p.templates}};
+      persistence:{uid:p.uid,source:p.source,iterations:p.iterations,spacing_mm:p.spacing_mm,rounded:p.rounded,r15:p.r15,config:p.config,requests:p.requests,canvases:p.canvases,materials:p.materials,templates:p.templates}};
     root.DoliopNestingView.render(result,context);snapshot=p.snapshot;recordedId=id;
-    if(options.linked)markSaved(id);else root.DoliopCutInventory?.bind(id);
+    if(p.source?.analysis_only)root.DoliopCutInventory?.reset();
+    else if(options.linked)markSaved(id);else root.DoliopCutInventory?.bind(id);
     root._resultadoNestingActual=result;root._contextoResultadoActual=context;
     $('cutRunStatus').textContent='Resultado disponible';
     $('cutHistoryStatus').textContent='Guardado en Historial · ejecución #'+id;
@@ -134,7 +135,7 @@
         const selectedRoll=model.context.persistence.canvases[n.fabric].rollId;
         const preferred=options.findIndex(o=>String(o.roll.sql_id)===String(selectedRoll));
         if(preferred>=0&&!select.options[preferred+1].disabled)select.value=String(preferred);
-        section.append(label,node('p','Necesitas '+fmt(n.meters)+' m, incluidos márgenes y repeticiones. Ancho mínimo: '+fmt(n.width_cm)+' cm.'),select);
+        section.append(label,node('p','Necesitas '+fmt(n.meters)+' m para todas las capas, incluidos sus márgenes. Ancho mínimo: '+fmt(n.width_cm)+' cm.'),select);
         if(!options.length)section.append(node('p','No hay rollos de esta tela. Regístralo en Rollos y vuelve a abrir esta ventana.'));
         $('cutSaveOptions').append(section);return {fabric:n.fabric,options,select};
       });

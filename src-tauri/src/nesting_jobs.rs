@@ -48,8 +48,12 @@ pub struct LogBatch {
     start: usize,
     entries: Vec<ProcessLog>,
 }
-#[derive(Default)]
-pub struct Runtime(Mutex<Inner>);
+pub struct Runtime(Mutex<Inner>, String);
+impl Default for Runtime {
+    fn default() -> Self {
+        Self(Mutex::new(Inner::default()), format!("{}-{}", std::process::id(), now()))
+    }
+}
 fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -65,6 +69,10 @@ fn owner(window: &tauri::Window) -> Result<(), String> {
     } else {
         Err("El estado final lo publica únicamente el motor.".into())
     }
+}
+#[tauri::command]
+pub fn nesting_session_id(runtime: tauri::State<Runtime>) -> String {
+    runtime.1.clone()
 }
 #[tauri::command]
 pub fn nesting_job_state(runtime: tauri::State<Runtime>) -> Result<Option<Job>, String> {

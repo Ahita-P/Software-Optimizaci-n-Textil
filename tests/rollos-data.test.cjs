@@ -21,3 +21,12 @@ test('materials with active rolls are protected, unused materials may be edited 
 test('SQLite failures are propagated and do not become local catalog records',async()=>{
  const {db,services}=inventory();services.MaterialService.create=async()=>{throw new Error('SQLite disconnected');};await assert.rejects(db.createMaterial(material),/SQLite disconnected/);assert.equal((await db.getMaterials()).length,0);
 });
+
+test('textile appearance inherits from material and per-roll overrides survive unrelated edits',async()=>{
+ const {db}=inventory(),mat=await db.createMaterial({...material,color_textil:'Azul',acabado:'estampado',estampado:'Flores'});
+ const saved=await db.createRoll({...roll,material_id:mat.id});assert.equal(saved.color_textil,null);assert.equal(saved.estampado_efectivo,'Flores');
+ await db.updateRoll(saved.id,{color_textil:'Rojo',acabado:'liso',estampado:'Ignorado'});const own=await db.getRollById(saved.id);assert.equal(own.color_textil_efectivo,'Rojo');assert.equal(own.estampado_efectivo,'');
+ await db.updateRoll(saved.id,{ubicacion:'Mesa 8'});assert.equal((await db.getRollById(saved.id)).color_textil_efectivo,'Rojo');
+ await db.updateRoll(saved.id,{color_textil:null,acabado:null,estampado:null});assert.equal((await db.getRollById(saved.id)).estampado_efectivo,'Flores');
+ assert.equal((await db.getRollById(saved.id)).longDisponible,80);
+});

@@ -35,6 +35,16 @@ export function validSelections(draft, products, fabrics, molds) {
   if(!g._productoActivoKey&&next.phase<5)next.phase=1;
   return next;
 }
+// Preparation survives restarts; an old result/running UID belongs only to its native app session.
+export function forSession(draft,sessionId) {
+  if(!draft)return null;
+  const next=structuredClone(draft);
+  if(next.sessionId!==sessionId){
+    next.phase=1;next.resultId=null;next.jobUid=null;next.view=null;
+  }
+  next.sessionId=sessionId;
+  return next;
+}
 export function selectedSizes(draft, available) {
   const sizes={...draft.sizes},g=draft.globals||{};
   for(const [field,product] of [

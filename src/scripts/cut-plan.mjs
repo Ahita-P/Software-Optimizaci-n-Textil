@@ -6,7 +6,7 @@ export function cutRequirements(data){
     const templates=data.templates.filter(t=>t.fabric===fabric);
     const material=data.materials?.[fabric]||data.bindings?.find(b=>b.fabric===fabric)?.material;
     if(!material||!positive(material.sql_id))throw Error('Este registro no conserva el material de '+fabric+'. Genera un nuevo acomodo para vincularlo al inventario.');
-    for(const t of templates)if(!positive(t.gross_width_cm)||!positive(t.gross_cut_cm)||!Number.isSafeInteger(t.repetitions)||t.repetitions<1)throw Error('Faltan medidas brutas o repeticiones válidas para este corte.');
+    for(const t of templates)if(!positive(t.gross_width_cm)||!positive(t.gross_cut_cm)||!Number.isSafeInteger(t.repetitions)||t.repetitions<1)throw Error('Faltan medidas brutas o una cantidad de capas válida para este corte.');
     return {fabric,material,width_cm:Math.max(...templates.map(t=>t.gross_width_cm)),
       meters:templates.reduce((sum,t)=>sum+t.gross_cut_cm*t.repetitions/100,0),selectedRoll:data.canvases?.[fabric]?.rollId};
   });

@@ -53,8 +53,10 @@ document.getElementById('run').onclick=async function(){
     check(resizedResult.completitud_productos[0].completable===1 && Math.abs(resizedResult.gruposPorTela[0].plantillas[0].resultado.area_piezas_mm2-287500)<1,'El motor utiliza la geometría redimensionada y conserva la abertura');
     var exact=await run(input(5));check(exact.total_plantillas===2 && exact.total_lienzos_fisicos===3,'5 prendas: estándar 2 × 2 y residual 1 × 1');
     check(exact.completitud_productos[0].completable===5,'Conteo real de los moldes colocados');
-    var standard=exact.gruposPorTela[0].plantillas[0], strip=standard.evaluacion_franja;
-    check(strip.eje_corte==='y' && strip.punto_corte_mm>=600 && strip.punto_corte_mm<610,'Franja transversal medida sobre el largo real');
+    var standard=exact.gruposPorTela[0].plantillas[0], residual=exact.gruposPorTela[0].plantillas[1],strip=residual.evaluacion_franja;
+    check(standard.repeticiones===2&&!standard.evaluacion_franja.corte_devolucion&&!standard.escenario_3_svg.querySelector('[data-layer="cut"], [data-layer="returned"]'),'Estándar de dos capas utiliza el largo completo sin línea de devolución');
+    check(residual.repeticiones===1&&strip.eje_corte==='y'&&strip.punto_corte_mm>=600&&strip.punto_corte_mm<610,'Una capa residual permite la devolución transversal medida sobre el largo real');
+    var balance=exact.material_report[0];check(Math.abs(balance.longitud_total_consumida_mm-(2000+strip.punto_corte_mm))<.001,'Consumo útil suma dos capas completas y únicamente recorta la capa residual');
     var svg=standard.escenario_3_svg;check(svg.getAttribute('width')==='1000mm' && svg.getAttribute('height')==='1000mm','SVG exportado en milímetros, sin reescalar');
     check(!!standard.resultado.verificacion_geometrica,'Contornos verificados: sin superposiciones ni desbordes');
     var tinyStripLayout=await nt.crearMotorNesting({iteracionesMax:1,configSvgNest:{spacing:2}}).nestear([{molde_id:'franja_minima',cantidad_total:1,svgPath:'M0 0H400V990H0Z',rotaciones_permitidas:[0]}],{ancho:1000,alto:1000});
@@ -63,6 +65,8 @@ document.getElementById('run').onclick=async function(){
     check(tinyStrip.corte_devolucion && tinyStrip.franja_sobrante_mm>0 && tinyStrip.franja_sobrante_mm<15,'Umbral 0% devuelve una franja horizontal menor de 15 mm');
     check(!nt.evaluarFranja30Porciento(tinySheet,1000,{franja_devolucion_min_pct:30}).corte_30,'Umbral 30% mantiene disponible una franja menor para rescate');
     check(nt.calcularBoundingBoxGlobalPiezas(tinySheet).maxY<=tinyStrip.punto_corte_mm,'La devolución horizontal no corta ningún contorno real');
+    var unique={...tinySheet,repeticiones:1,tipo:'estándar'};
+    check(nt.evaluarFranjaDevolucion(unique).corte_devolucion&&!nt.evaluarFranjaDevolucion({...unique,repeticiones:3}).corte_devolucion,'La regla depende de las capas y también permite devolver una plantilla estándar de una sola capa');
     var multi=await run(input(5,true,true));check(multi.sincronizacion_mcm.unidades_sincronizadas===6 && multi.total_lienzos_fisicos===5,'Dos telas con capacidad 2 y 3: MCM 6, cinco capas');
     var hundred=input(100);hundred.telas.principal.ancho=1400;var hr=await run(hundred);check(hr.total_plantillas===2 && hr.gruposPorTela[0].plantillas[0].repeticiones===33 && hr.completitud_productos[0].completable===100,'100 prendas: un plano de 3 unidades × 33 y un residual de 1 unidad');
     var four=await run(input(5,true,false));check(four.total_plantillas===4 && four.completitud_productos[0].completable===5,'Dos telas sin redondeo: cuatro planos y cinco prendas exactas');
@@ -91,7 +95,7 @@ document.getElementById('run').onclick=async function(){
     var missingPrimary=false;try{nt.verificarConteos([brokenFinal],{moldes:[multiRescue.definicionesProductos.test.moldes[0]]},5,false);}catch(e){missingPrimary=true;}
     check(missingPrimary,'El conteo de P1 verifica el SVG final combinado y rechaza paneles perdidos en el rescate');
     check(multiRescueResult.cuota_rescate.completas===3 && multiRescueResult.completitud_rescate[0].completable===3 && multiRescueResult.total_plantillas===4,'Rescate repartido entre dos telas: tres prendas completas sin paneles sobrantes');
-    check(multiRescueResult.gruposPorTela.every(g=>g.plantillas.every(t=>t.evaluacion_franja.largo_usado_mm<=t.evaluacion_franja_principal.punto_corte_mm+.000001)),'El rescate junto al borde exacto respeta la franja que vuelve al rollo');
+    check(multiRescueResult.gruposPorTela.every(g=>g.plantillas.every(t=>t.repeticiones>1?!t.evaluacion_franja.corte_devolucion:!t.evaluacion_franja.corte_devolucion||t.evaluacion_franja.largo_usado_mm<=t.evaluacion_franja_principal.punto_corte_mm+.000001)),'El rescate respeta la franja devuelta en una capa y usa el largo completo en varias capas');
     check(multiRescueResult.gruposPorTela.every(g=>g.resultado_relleno.total_unidades_colocadas===3),'Los totales de cada tela reflejan la cuota global conciliada');
     var secondaryOnly=input(5);secondaryOnly.definicionesProductos.test.moldes[0].fabric_id='secundaria';secondaryOnly.telas={secundaria:{ancho:1000,alto:1000,material_id:'test'}};
     var secondaryResult=await run(secondaryOnly);
@@ -117,7 +121,7 @@ document.getElementById('run').onclick=async function(){
       var callback;
       window.SvgNest={stop:function(){},config:function(){},parsesvg:s=>new DOMParser().parseFromString(s,'image/svg+xml').documentElement,setbin:function(){},
         start:function(progress,draw){callback=draw;return true;}};
-      var compactPending=nt.SvgNestAdapter.nestOnce([{molde_id:'compacta',cantidad_total:1,svgPath:'M0 0H100V100H0Z',rotaciones_permitidas:[0]}],{ancho:1000,alto:1000},{iteracionesMax:1,spacing:2});
+      var compactPending=nt.SvgNestAdapter.nestOnce([{molde_id:'compacta',cantidad_total:1,svgPath:'M0 0H100V100H0Z',rotaciones_permitidas:[0]}],{ancho:1000,alto:1000},{iteracionesMax:1,populationSize:3,spacing:2});
       function candidateAt(y){return synthetic('<g transform="translate(0 '+y+')"><path data-piece-id="compacta" d="M0 0H100V100H0Z"/></g>').svg_element;}
       callback([candidateAt(400)],.01,1,1);callback([candidateAt(0)],.01,1,1);callback([candidateAt(0)],.01,1,1);
       var compactLayout=await compactPending;

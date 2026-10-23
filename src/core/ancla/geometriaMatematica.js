@@ -127,10 +127,12 @@
     if (!r15Activo || !superMoldesMap || Object.keys(superMoldesMap).length === 0 || !layoutResult) {
       return layoutResult;
     }
+    if(layoutResult.r15_desempaquetado)return layoutResult;
 
     if (NestingTextil.desempaquetarSuperMoldes) {
       layoutResult.superMoldesMap=superMoldesMap;
       var infoDesempaquetado = NestingTextil.desempaquetarSuperMoldes(layoutResult, superMoldesMap);
+      layoutResult.r15_desempaquetado=true;
       if (NestingTextil.calcularMetricasCorteCompartido) {
         layoutResult.metricas_r15 = NestingTextil.calcularMetricasCorteCompartido(infoDesempaquetado);
       }

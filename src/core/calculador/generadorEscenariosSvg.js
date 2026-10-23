@@ -20,7 +20,9 @@
     svg.querySelectorAll('g path, g polygon, g rect').forEach(function(p){
       if(p.style.display==='none'){p.remove();return;}
       var id=p.getAttribute('data-piece-id') || p.getAttribute('data-molde');
-      var fill=!!combined && scenario===3 && id && !primaryIds.has(id);
+      var imported=sheet.resultado.importado;
+      var fill=imported?p.getAttribute('data-priority')==='2':!!combined && scenario===3 && id && !primaryIds.has(id);
+      if(imported&&scenario===1&&fill){p.remove();return;}
       p.setAttribute('data-layer',fill?'rescue':'primary');
       p.setAttribute('data-priority',fill?'2':'1');
       p.setAttribute('fill',p.classList.contains('hole')?'#ffffff':fill?'#b6dfc9':'#d9dde0');
@@ -46,7 +48,7 @@
     }
     if(scenario===3){
       var metrics=(combined && combined.metricas_r15) || sheet.resultado.metricas_r15;
-      ((metrics && metrics.lineas_compartidas_absolutas)||[]).forEach(function(l){svg.appendChild(element('line',{'data-layer':'shared',x1:l.x1,y1:l.y1,x2:l.x2,y2:l.y2,stroke:'#29715b','stroke-width':'0.5'}));});
+      ((metrics && metrics.lineas_compartidas_absolutas)||[]).forEach(function(l){svg.appendChild(element('line',{'data-layer':'shared','data-cut-role':l.referencia?'reference':'shared-cut',x1:l.x1,y1:l.y1,x2:l.x2,y2:l.y2,stroke:'#29715b','stroke-width':'0.5',...(l.referencia?{'stroke-dasharray':'6 4'}:{})}));});
     }
     return svg;
   }

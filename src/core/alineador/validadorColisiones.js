@@ -91,7 +91,7 @@
   /**
    * Verificación exacta de solapamiento físico entre dos polígonos usando ClipperLib.
    * Si ClipperLib no está disponible, realiza fallback seguro a seSolapanBBox.
-   * Retorna true si el área de intersección real es mayor a 1.0 mm².
+   * Usa la misma tolerancia de área que el validador del plano final (0.1 mm²).
    */
   function poligonosSeSolapan(verticesA, rotA, txA, tyA, verticesB, rotB, txB, tyB, clipperLib) {
     clipperLib = clipperLib || obtenerClipperLib();
@@ -134,7 +134,7 @@
         totalAreaMm2 += Math.abs(clipperLib.Clipper.Area(solution[k])) / (scale * scale);
       }
 
-      return totalAreaMm2 > 1.0;
+      return totalAreaMm2 > 0.1;
     } catch (e) {
       var bA = calcularBBox(verticesA, rotA, txA, tyA);
       var bB = calcularBBox(verticesB, rotB, txB, tyB);

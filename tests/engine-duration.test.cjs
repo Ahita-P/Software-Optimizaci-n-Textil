@@ -18,7 +18,7 @@ test('un cálculo lento continúa aunque reciba el antiguo timeBudgetMs', async 
     },
     setbin() {},
     start(_onProgress, onPlacement) {
-      setTimeout(() => onPlacement([], 0, 0, 1, null), 20);
+      setTimeout(() => {for(let i=0;i<6;i++)onPlacement([], 0, 0, 1, null);}, 20);
       return true;
     }
   };

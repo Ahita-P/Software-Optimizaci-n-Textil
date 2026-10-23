@@ -1,0 +1,93 @@
+/* A single inventory selector, followed by the dimensions of the assigned canvas. */
+#panelFase3 .phase-fabrics-layout {
+  grid-template-columns: minmax(0,1fr) 290px;
+  gap: 14px;
+  align-items: start;
+}
+#panelFase3 .fabric-main-config-section { min-width: 0; }
+#panelFase3 .fabric-summary-sidebar { grid-column: 2; grid-row: 1; }
+#panelFase3 .fabric-detail-top-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+}
+#panelFase3 .fabric-detail-thumb-box { width: 48px; height: 54px; }
+#panelFase3 .fabric-detail-main-info { min-width: 0; }
+#panelFase3 .fabric-detail-title-row { flex-wrap: wrap; }
+#panelFase3 .fabric-detail-h2 { overflow-wrap: anywhere; }
+#panelFase3 .fabric-assigned-molds-box { min-width: 0; }
+#panelFase3 .canvas-roll-binding {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--studio-stroke);
+  background: transparent;
+}
+#panelFase3 .canvas-roll-binding > label { grid-column: 1 / -1; margin: 0; }
+#panelFase3 #selRolloLienzo {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  color: var(--text-main);
+  background-color: var(--bg-input);
+  text-overflow: ellipsis;
+}
+#panelFase3 .canvas-roll-actions {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  align-self: start;
+  margin: 0;
+  max-width: 170px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+#panelFase3 .canvas-roll-actions button { min-height: 40px; }
+#panelFase3 #canvasRollStock,
+#panelFase3 #canvasStockWarning { grid-column: 1 / -1; margin: 0; }
+#panelFase3 #canvasRollStock { grid-column: 1; grid-row: 3; }
+#panelFase3 #canvasStockWarning { grid-row: 4; }
+#panelFase3 .canvas-config-body-grid { grid-template-columns: 240px minmax(0,1fr); }
+#panelFase3 .summary-card-block .summary-canvas-heading { flex-wrap: wrap; gap: 4px 10px; }
+#panelFase3 .summary-fabric-subline,
+#panelFase3 .summary-spec-item strong { overflow-wrap: anywhere; }
+.canvas-assignment-guide {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--studio-stroke);
+  border-radius: 10px;
+  color: var(--text-main);
+  background: var(--studio-accent-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media (max-width: 1350px) {
+  #panelFase3 .phase-fabrics-layout { grid-template-columns: minmax(0,1fr); }
+  #panelFase3 .fabric-summary-sidebar {
+    grid-column: 1;
+    grid-row: auto;
+    grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
+  }
+  #panelFase3 .summary-card-header { grid-column: 1 / -1; }
+}
+@media (max-width: 1000px) {
+  #panelFase3 .canvas-roll-binding { grid-template-columns: minmax(0,1fr); }
+  #panelFase3 .canvas-roll-actions { grid-column: 1; grid-row: 4; }
+  #panelFase3 #canvasStockWarning { grid-row: 5; }
+  #panelFase3 .canvas-config-body-grid { grid-template-columns: 220px minmax(0,1fr); }
+}
+@media (max-width: 700px) {
+  #panelFase3 .fabric-detail-top-card { grid-template-columns: 36px minmax(0,1fr); }
+  #panelFase3 .fabric-detail-thumb-box { width: 36px; }
+  #panelFase3 .fabric-assigned-molds-box { grid-column: 1 / -1; }
+  #panelFase3 .canvas-config-body-grid { grid-template-columns: minmax(0,1fr); }
+}

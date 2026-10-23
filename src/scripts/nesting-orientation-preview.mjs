@@ -18,7 +18,7 @@ export function orientationPreview(edge, isRoll) {
   const title = unavailable ? 'Inferior requiere un lienzo fijo' : `Concentrar el acomodo: ${labels[edge]}`;
   const description = unavailable ? 'El borde inferior solo está disponible en lienzos fijos.' : edge === 'auto'
     ? 'El motor conserva su criterio de búsqueda sin imponer un borde preferido. La distribución es ilustrativa.' : roll
-    ? 'Las piezas principales se concentran hacia el borde elegido, priorizando un corte corto. Solo una franja horizontal completamente libre puede permanecer en el rollo, según el umbral configurado.'
+    ? 'Las piezas principales se concentran hacia el borde elegido, priorizando un corte corto. La devolución de franja solo se aplica en planos de una capa, según el umbral configurado.'
     : 'Las piezas principales se concentran hacia el borde elegido. El lienzo fijo se utiliza completo y no genera devolución al rollo.';
   return `<div class="orientation-preview-heading"><span>Vista orientativa</span><span>${unavailable?'Requiere lienzo fijo':roll?'Rollo de tela':'Lienzo fijo'}</span></div>
     <svg viewBox="0 0 440 210" role="img" aria-labelledby="orientationPreviewTitle orientationPreviewDescription">
@@ -33,7 +33,7 @@ export function orientationPreview(edge, isRoll) {
       <text class="orientation-hint" x="235" y="79">Giros e hilo se respetan</text>
       ${roll?'<path class="orientation-cut" d="M202 134h23"/><text class="orientation-label" x="235" y="130">Línea de corte</text><text class="orientation-hint" x="235" y="147">Cruza todo el ancho</text><path class="orientation-leader" d="M202 172h23"/><text class="orientation-label" x="235" y="174">Franja sin cortar</text>':'<path class="orientation-leader" d="M202 157h23"/><text class="orientation-label" x="235" y="153">Se usa el lienzo completo</text><text class="orientation-hint" x="235" y="170">Sin devolución al rollo</text>'}
     </svg>
-    <figcaption>${edge==='auto'?'Sin preferencia de borde':`Borde ${labels[edge].toLowerCase()}`}<span>${roll?'Franja sujeta al umbral de devolución':'Se conservan los giros permitidos'}</span></figcaption>`;
+    <figcaption>${edge==='auto'?'Sin preferencia de borde':`Borde ${labels[edge].toLowerCase()}`}<span>${roll?'Devolución de franja: solo con una capa':'Se conservan los giros permitidos'}</span></figcaption>`;
 }
 
 export function updateOrientationPreview(edge, isRoll) {

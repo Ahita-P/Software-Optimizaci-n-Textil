@@ -24,4 +24,8 @@ log = "0.4"
 tauri = { version = "2.11.3", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+tauri-plugin-dialog = "2"
 sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio"] }
+roxmltree = "0.20"
+zip = { version = "2.4.2", default-features = false, features = ["deflate"] }
+sha2 = "0.10"

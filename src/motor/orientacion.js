@@ -10,7 +10,7 @@
   function policy(value,canvas) {
     var edge=normalize(value),fixed=canvas.tipo==='fijo';
     if(edge==='bottom'&&!fixed)throw new Error('La orientación Inferior requiere un lienzo fijo. En rollos se devuelve la franja del final.');
-    return {edge:edge,objective:edge==='auto'?'legacy':fixed?'edge':'roll-length'};
+    return {edge:edge,objective:fixed?(edge==='auto'?'compact':'edge'):'roll-length'};
   }
   function bounds(box,x,y) {
     return {x:box.x+x,y:box.y+y,width:box.width,height:box.height};
@@ -23,6 +23,7 @@
   function score(box,bin,p) {
     var edge=p.edge,area=box.width*box.height,maxY=box.y+box.height;
     if(p.objective==='legacy')return [box.width*2+box.height,box.x];
+    if(p.objective==='compact')return [area,box.height,box.width,box.y-bin.y,box.x-bin.x];
     var gap=edge==='right'?bin.x+bin.width-box.x-box.width:edge==='bottom'?bin.y+bin.height-maxY:edge==='left'?box.x-bin.x:box.y-bin.y;
     if(p.objective==='roll-length')return [maxY-bin.y,gap,area,box.x-bin.x];
     return [gap,(edge==='left'||edge==='right')?box.width:box.height,area,box.y-bin.y,box.x-bin.x];

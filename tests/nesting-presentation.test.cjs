@@ -18,8 +18,8 @@ test('order bar distinguishes stock, calculation and actual consumption with rep
   const canvas={telaId:'1',rollId:'a'},roll={id:'a',longDisponible:80};let summary=null;
   const root={document:{getElementById:id=>els[id]},addEventListener(){},_lienzosFase3:{principal:canvas,secundaria:{...canvas},secondaryEnabled:true},
     _telasDisponibles:[{id:'1',rolls:[roll]}],_productoActivoKey:'p1',_productoRellenoKey:null,
-    DoliopNestingPresentation:{number},DoliopNestingInventory:{rollFor:()=>roll},DoliopNestingView:{orderSummary:()=>summary},
-    NestingTextil:{gestorProductos:{obtenerTodosLosProductos:()=>({p1:{nombre:'Prenda'}}),obtenerTallaActiva:()=> 'M',obtenerMoldesPorTalla:()=>[]}}};
+    DoliopNestingPresentation:{number},DoliopCanvases:require('../src/scripts/nesting-canvases.js'),_moldesSecundariosIds:['sleeve'],DoliopNestingInventory:{rollFor:()=>roll},DoliopNestingView:{orderSummary:()=>summary},
+    NestingTextil:{gestorProductos:{obtenerTodosLosProductos:()=>({p1:{nombre:'Prenda'}}),obtenerTallaActiva:()=> 'M',obtenerMoldesPorTalla:()=>[{id:'front'},{id:'sleeve'}]}}};
   vm.runInNewContext(fs.readFileSync(require.resolve('../src/scripts/nesting-order-bar.js'),'utf8'),{window:root,document:root.document});
   root.DoliopOrderBar.update();assert.equal(els.bottomStripMetraje.textContent,'80 m disp.');
   assert.match(els.bottomStripFabricLabel.textContent,/1 rollo/); // Two canvases using one roll never double its stock.

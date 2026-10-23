@@ -45,6 +45,12 @@ test('memory eviction changes work only, never candidate quantities or geometry'
   const disabled=createGeometryMemo({maxEntries:0}); disabled.begin();const a=disabled.prepare([polygon()],bin(),[0],config,{});complete(a);
   disabled.begin();assert.equal(disabled.prepare([polygon()],bin(),[0],config,{}).pairs.length,1);
 });
+
+test('a compact-placement retry reuses NFP geometry while keeping its layout cache separate', () => {
+  const memo=createGeometryMemo();memo.begin();
+  const batch=memo.prepare([polygon()],bin(),[0],{...config,compactFixed:false},{});complete(batch);memo.end();memo.begin();
+  assert.equal(memo.prepare([polygon()],bin(),[0],{...config,compactFixed:true},{}).pairs.length,0);
+});
 test('layout keys include physical input, identity and all search rules; R15 changes cannot leak', () => {
   const cache=layouts.create(), piece={id:'m',svgPath:'M0 0H10V10H0Z',cantidad_total:1,rotaciones_permitidas:[0]};
   const key=cache.generarClave([piece],'f',{ancho:100,alto:100},{spacing:2,r15_activo:false});
@@ -52,7 +58,9 @@ test('layout keys include physical input, identity and all search rules; R15 cha
     assert.notEqual(cache.generarClave([{...piece,...change}],'f',{ancho:100,alto:100},{spacing:2,r15_activo:false}),key);
   }
   assert.notEqual(cache.generarClave([piece],'f',{ancho:101,alto:100},{spacing:2,r15_activo:false}),key);
+  assert.notEqual(cache.generarClave([piece],'f',{ancho:100,alto:100,tipo:'fijo'},{spacing:2,r15_activo:false}),key);
   assert.notEqual(cache.generarClave([piece],'f',{ancho:100,alto:100},{spacing:2,r15_activo:true}),key);
+  assert.notEqual(cache.generarClave([piece],'f',{ancho:100,alto:100},{compactFixed:false}),cache.generarClave([piece],'f',{ancho:100,alto:100},{compactFixed:true}));
   const result={placements:[{x:1}],superMoldesMap:{s:{offset:2}}};cache.guardar(key,result);
   result.placements[0].x=99; const copy=cache.obtener(key);copy.superMoldesMap.s.offset=999;
   assert.equal(cache.obtener(key).placements[0].x,1);assert.equal(cache.obtener(key).superMoldesMap.s.offset,2);

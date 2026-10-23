@@ -10,119 +10,21 @@
   var NestingTextil = root.NestingTextil || {};
 
   var geom = null;
-  var col = null;
   if (typeof require === 'function') {
     try { geom = require('./geometriaSvg'); } catch(e) {}
-    try { col = require('./validadorColisiones'); } catch(e) {}
   }
 
   function getGeom() {
     return geom || NestingTextil.geometriaSvg || {};
   }
 
-  function getCol() {
-    return col || NestingTextil.validadorColisiones || {};
-  }
-
-  function getClipperLib() {
-    if (getCol().obtenerClipperLib) return getCol().obtenerClipperLib();
-    return (typeof window !== 'undefined' && window.ClipperLib) || 
-           (typeof ClipperLib !== 'undefined' ? ClipperLib : null);
-  }
-
   /**
    * Construye un svgPath combinado que represente todas las piezas del Super-Molde.
    * Este path es lo que el motor verá como "una sola pieza".
    */
-  function construirSvgSuperMolde(superMolde) {
-    var partes = [];
-    var poligonos = [];
-    var parseVerts = (getGeom().parsearVerticesSvg) || NestingTextil.parsearVerticesSvg;
-    var rotP = (getGeom().rotarPunto) || NestingTextil.rotarPunto;
-
-    for (var i = 0; i < superMolde.componentes.length; i++) {
-      var comp = superMolde.componentes[i];
-      var vertices = parseVerts(comp.svgPath);
-      var rotDeg = comp.rotacion_deg || 0;
-      var tx = comp.offset_x || 0;
-      var ty = comp.offset_y || 0;
-
-      if (vertices.length < 2) continue;
-
-      var transformados = [];
-      for (var v = 0; v < vertices.length; v++) {
-        var p = rotP(vertices[v].x, vertices[v].y, rotDeg);
-        transformados.push({ x: p.x + tx, y: p.y + ty });
-      }
-
-      poligonos.push(transformados);
-
-      var subPath = 'M ' + transformados[0].x.toFixed(1) + ' ' + transformados[0].y.toFixed(1);
-      for (var t = 1; t < transformados.length; t++) {
-        subPath += ' L ' + transformados[t].x.toFixed(1) + ' ' + transformados[t].y.toFixed(1);
-      }
-      subPath += ' Z';
-      partes.push(subPath);
-    }
-
-    var clipperLib = getClipperLib();
-    if (clipperLib && poligonos.length > 1) {
-      try {
-        var scale = 1000;
-        var co = new clipperLib.ClipperOffset();
-        for (var pi = 0; pi < poligonos.length; pi++) {
-          var cPath = poligonos[pi].map(function(pt) {
-            return { X: Math.round(pt.x * scale), Y: Math.round(pt.y * scale) };
-          });
-          co.AddPath(cPath, clipperLib.JoinType.jtMiter, clipperLib.EndType.etClosedPolygon);
-        }
-        var expanded = new clipperLib.Paths();
-        co.Execute(expanded, 200); // +0.2 mm
-
-        var co2 = new clipperLib.ClipperOffset();
-        co2.AddPaths(expanded, clipperLib.JoinType.jtMiter, clipperLib.EndType.etClosedPolygon);
-        var deflated = new clipperLib.Paths();
-        co2.Execute(deflated, -200);
-
-        var candidata = (deflated && deflated.length > 0) ? deflated : null;
-
-        if (!candidata || candidata.length === 0) {
-          var clipper = new clipperLib.Clipper();
-          for (var pj = 0; pj < poligonos.length; pj++) {
-            var clipP = poligonos[pj].map(function(pt) {
-              return { X: Math.round(pt.x * scale), Y: Math.round(pt.y * scale) };
-            });
-            clipper.AddPath(clipP, pj === 0 ? clipperLib.PolyType.ptSubject : clipperLib.PolyType.ptClip, true);
-          }
-          var solution = new clipperLib.Paths();
-          var success = clipper.Execute(
-            clipperLib.ClipType.ctUnion,
-            solution,
-            clipperLib.PolyFillType.pftNonZero,
-            clipperLib.PolyFillType.pftNonZero
-          );
-          if (success && solution.length > 0) {
-            candidata = solution;
-          }
-        }
-
-        if (candidata && candidata.length > 0) {
-          candidata.sort(function(ca, cb) {
-            return Math.abs(clipperLib.Clipper.Area(cb)) - Math.abs(clipperLib.Clipper.Area(ca));
-          });
-
-          var outer = candidata[0];
-          var pathUnificado = 'M ' + (outer[0].X / scale).toFixed(1) + ' ' + (outer[0].Y / scale).toFixed(1);
-          for (var sj = 1; sj < outer.length; sj++) {
-            pathUnificado += ' L ' + (outer[sj].X / scale).toFixed(1) + ' ' + (outer[sj].Y / scale).toFixed(1);
-          }
-          pathUnificado += ' Z';
-          return pathUnificado;
-        }
-      } catch (e) {}
-    }
-
-    return partes.join(' ');
+  function construirSvgSuperMolde(superMolde, points) {
+    var build=typeof require==='function'?require('./envolventeSuperMolde'):NestingTextil.construirEnvolventeSuperMolde;
+    return build(superMolde,points);
   }
 
   /**
@@ -192,18 +94,23 @@
 
         var matchRot = transform.match(/rotate\(\s*([\d.-]+)\s*\)/);
         var gRotDeg = matchRot ? parseFloat(matchRot[1]) : 0;
+        var matrix=grupo.transform?.baseVal?.consolidate()?.matrix;
+        function absolute(point){
+          if(matrix)return {x:matrix.a*point.x+matrix.c*point.y+matrix.e,y:matrix.b*point.x+matrix.d*point.y+matrix.f};
+          var p=rotP(point.x,point.y,gRotDeg);return {x:p.x+gx,y:p.y+gy};
+        }
 
         for (var l = 0; l < sm.lineas_compartidas.length; l++) {
           var linea = sm.lineas_compartidas[l];
-          var p1 = rotP(linea.inicio.x, linea.inicio.y, gRotDeg);
-          var p2 = rotP(linea.fin.x, linea.fin.y, gRotDeg);
+          var p1 = absolute(linea.inicio);
+          var p2 = absolute(linea.fin);
 
           lineasAbsolutas.push({
-            x1: p1.x + gx,
-            y1: p1.y + gy,
-            x2: p2.x + gx,
-            y2: p2.y + gy,
-            longitud: linea.longitud
+            x1: p1.x,
+            y1: p1.y,
+            x2: p2.x,
+            y2: p2.y,
+              longitud: linea.longitud,referencia:!!linea.referencia
           });
         }
 
@@ -244,6 +151,7 @@
               lineEl.setAttribute('stroke-dasharray', '8,4');
               lineEl.setAttribute('class', 'linea-corte-compartido');
               lineEl.setAttribute('data-r15-components', JSON.stringify(linLocal.componentes || []));
+              if(linLocal.referencia)lineEl.setAttribute('data-r15-reference','true');
               grupo.appendChild(lineEl);
             }
             if (grupo.setAttribute) grupo.setAttribute('data-desempaquetado', 'true');
@@ -257,13 +165,7 @@
       for (var pi = 0; pi < resultado.placements.length; pi++) {
         var pl = resultado.placements[pi];
         var pId = pl.piece_id || '';
-        var smMatchPl = null;
-        for (var sKey in superMoldesMap) {
-          if (pId.indexOf(sKey) !== -1) {
-            smMatchPl = superMoldesMap[sKey];
-            break;
-          }
-        }
+        var smMatchPl = superMoldesMap[pId];
         if (smMatchPl) {
           if (!superMoldesProcesados[smMatchPl.id]) {
             moldesJuntados += smMatchPl.componentes.length;
@@ -281,31 +183,13 @@
               y1: rp1.y + plY,
               x2: rp2.x + plX,
               y2: rp2.y + plY,
-              longitud: lin2.longitud
+              longitud: lin2.longitud,referencia:!!lin2.referencia
             });
           }
         }
       }
     }
 
-    // 3. Respaldo directo desde superMoldesMap
-    if (moldesJuntados === 0 && smIds.length > 0) {
-      for (var s2 = 0; s2 < smIds.length; s2++) {
-        var smObj = superMoldesMap[smIds[s2]];
-        if (smObj && smObj.componentes) {
-          moldesJuntados += smObj.componentes.length;
-          for (var l3 = 0; l3 < smObj.lineas_compartidas.length; l3++) {
-            lineasAbsolutas.push({
-              x1: smObj.lineas_compartidas[l3].inicio.x,
-              y1: smObj.lineas_compartidas[l3].inicio.y,
-              x2: smObj.lineas_compartidas[l3].fin.x,
-              y2: smObj.lineas_compartidas[l3].fin.y,
-              longitud: smObj.lineas_compartidas[l3].longitud
-            });
-          }
-        }
-      }
-    }
 
     return {
       lineas_compartidas_absolutas: lineasAbsolutas,
@@ -340,8 +224,8 @@
     return {
       moldes_juntados: infoDesempaquetado.moldes_juntados || 0,
       super_moldes_creados: infoDesempaquetado.super_moldes_creados || (lineas.length > 0 ? Math.ceil(lineas.length) : 0),
-      longitud_compartida_mm: Math.round(longitudTotal),
-      longitud_compartida_m: Number((longitudTotal / 1000).toFixed(2)),
+      longitud_compartida_mm: longitudTotal,
+      longitud_compartida_m: longitudTotal / 1000,
       lineas_compartidas_absolutas: lineas
     };
   }

@@ -32,7 +32,7 @@ export const HistoryService = {
     const db = await database();
     const totals = await db.select('SELECT COUNT(*) AS total FROM v_reportes');
     const rows = await db.select('SELECT v.*,e.registro_json FROM v_reportes v JOIN Ejecucion e ON e.idEjecucion=v.id ORDER BY v.fecha DESC,v.id DESC LIMIT 8');
-    const best = await db.select("SELECT id FROM v_reportes WHERE estado='COMPLETADO' AND aprovechamiento IS NOT NULL ORDER BY aprovechamiento DESC,fecha DESC,id DESC LIMIT 1");
+    const best = await db.select("SELECT id FROM v_reportes WHERE estado='COMPLETADO' AND analisis_svg=0 AND aprovechamiento IS NOT NULL ORDER BY aprovechamiento DESC,fecha DESC,id DESC LIMIT 1");
     const bestDetail = best.length ? await this.detail(best[0].id) : null;
     return { total: Number(totals[0]?.total || 0), rows, bestDetail };
   },
@@ -45,12 +45,13 @@ export const HistoryService = {
     const plan = JSON.parse(row.plan_json || 'null');
     const files = await db.select('SELECT * FROM ArchivoEjecucion WHERE idEjecucion=$1 ORDER BY idArchivo DESC', [Number(id)]);
     const consumption=await db.select('SELECT * FROM MovimientoRollo WHERE idEjecucion=$1 ORDER BY idRollo',[Number(id)]);
-    if (data) return { row, data, plan, files, consumption };
+    const excelCuts=await db.select('SELECT e.*,a.ruta FROM CorteExportacion e JOIN CorteArchivo a ON a.idExcel=e.idExcel WHERE e.idEjecucion=$1 ORDER BY e.idExportacion DESC',[Number(id)]);
+    if (data) return { row, data, plan, files, consumption, excelCuts };
     // Read previous normalized executions without inventing missing configuration.
     const templates = await db.select('SELECT l.*,r.unidades_relleno,m.nombre AS material_nombre,ro.lote FROM Lienzo l LEFT JOIN Registro r ON r.idLienzo=l.idLienzo AND r.activo=1 LEFT JOIN Rollo ro ON ro.idRollo=l.idRollo LEFT JOIN Material m ON m.idMaterial=ro.idMaterial WHERE l.idEjecucion=$1 AND l.activo=1 ORDER BY l.idLienzo', [Number(id)]);
     const requests = await db.select('SELECT p.nomProd AS name,t.numTalla AS size,s.prioridad AS priority,s.cantidadSol AS quantity FROM SolEjec s JOIN ProductoTalla pt ON pt.idProdTalla=s.idProductoTalla JOIN Producto p ON p.idProducto=pt.idProducto JOIN Talla t ON t.idTalla=pt.idTalla WHERE s.idEjecucion=$1 ORDER BY s.prioridad', [Number(id)]);
     const records = await db.select('SELECT * FROM Registro WHERE idEjecucion=$1 AND activo=1 ORDER BY id_registro', [Number(id)]);
-    return { row, files, plan, consumption, legacy: true, data: { requests, records, requested: row.solicitadas, produced: row.producidas,
+    return { row, files, plan, consumption, excelCuts, legacy: true, data: { requests, records, requested: row.solicitadas, produced: row.producidas,
       iterations: row.iteraciones, spacing_mm: row.separacion_mm, rounded: Boolean(row.modo_redondeo), r15: Boolean(row.r15_activo), elapsed_ms: row.tiempo_calculo_ms,
       templates: templates.map(t => ({ fabric: t.fabric_id, name: t.material_nombre, kind: t.tipo_plantilla, width_mm: t.ancho_cm*10, height_mm: t.alto_cm*10,
         cut_mm: t.largo_usado_cm == null ? null : t.largo_usado_cm*10, gross_width_cm: t.ancho_bruto_cm, gross_cut_cm: t.largo_bruto_corte_cm,
@@ -59,6 +60,8 @@ export const HistoryService = {
   },
   record(data, status, message = null) { return invoke('guardar_registro_ejecucion', { data, status, message }); },
   export(id, tipo, plantilla = null, pdf = null) { return invoke('exportar_archivo_ejecucion', { id, tipo, plantilla, pdf }); },
+  savePdf(id, pdf) { return invoke('guardar_pdf_ejecucion', { id, pdf: Array.from(pdf) }); },
+  async readPdf(archivo) { return new Uint8Array(await invoke('leer_pdf_ejecucion', { archivo })); },
   showFile(archivo) { return invoke('mostrar_archivo_ejecucion', { archivo }); }
 };
 window.DoliOpHistory = HistoryService;

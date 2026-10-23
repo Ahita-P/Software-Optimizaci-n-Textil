@@ -14,6 +14,7 @@ export const soles = value => numeric(value)===null?'No registrado':'S/ '+pdfNum
 export const dimensions = (w,h) => numeric(w)>0&&numeric(h)>0?pdfNumber(w,2)+' x '+pdfNumber(h,2)+' cm':'No registradas';
 
 function orderRows(report) {
+  if(report.analysisOnly)return [[report.title,pdfNumber(report.data.source.contours,0),pdfNumber(report.layers,0),'Posiciones conservadas']];
   const r=report.row,complete=r.estado==='COMPLETADO',wanted=numeric(r.solicitadas),made=complete?numeric(r.producidas):null;
   const balance=made===null||wanted===null?'Sin resultado completo':made===wanted?'Pedido exacto':made>wanted?pdfNumber(made-wanted,0)+' adicionales':pdfNumber(wanted-made,0)+' pendientes';
   const rows=[[report.title+' / principal',pdfNumber(wanted,0),pdfNumber(made,0),balance]];
@@ -46,23 +47,23 @@ export function buildPdfModel(report) {
     gross:dimensions(t.gross_width_cm,t.gross_cut_cm),
     cut:measure(numeric(t.cut_mm)===null?null:t.cut_mm/10,'cm',2)
   }));
-  const inventory=report.consumption?.length?'confirmed':report.bindings.length?'pending':'unlinked';
+  const inventory=report.analysisOnly?'analysis':report.consumption?.length?'confirmed':report.bindings.length?'pending':'unlinked';
   const state=inventory==='confirmed'?'Consumo registrado / corte confirmado':inventory==='pending'?'Consumo previsto / corte pendiente de confirmar':'Consumo previsto / sin rollo vinculado';
-  const status=complete?state:'Resultado sin completar / '+report.status;
+  const status=complete?report.analysisOnly?'Análisis del SVG / sin movimiento de inventario':state:'Resultado sin completar / '+report.status;
   const comparison=complete&&benefits.rescueEnabled&&benefits.comparable;
   const change=(before,after,unit,digits=3)=>before===null||after===null?'No registrado':measure(Math.max(0,before-after),unit,digits)+' menos';
   const comparisonRows=comparison?[
-    ['Aprovechamiento',measure(benefits.primaryEfficiency,'%',2),measure(benefits.efficiency,'%',2),'+'+measure(benefits.gain,'pp',2)],
+    ['Aprovechamiento',measure(benefits.primaryEfficiency,'%',2),measure(benefits.efficiency,'%',2),'+'+measure(benefits.gain,'%',2)],
     ['Merma',measure(benefits.before.area,'m²'),measure(benefits.waste.area,'m²'),change(benefits.before.area,benefits.waste.area,'m²')],
     ['Peso de merma',measure(benefits.before.kg,'kg'),measure(benefits.waste.kg,'kg'),change(benefits.before.kg,benefits.waste.kg,'kg')],
     ['Valor en merma',soles(benefits.before.cost),soles(benefits.waste.cost),benefits.avoided.cost===null?'No registrado':soles(benefits.avoided.cost)+' menos']
   ]:[];
-  return {report,benefits,complete,plans,inventory,status,comparison,comparisonRows,
+  return {report,analysisOnly:!!report.analysisOnly,imported:!!report.imported,benefits,complete,plans,inventory,status,comparison,comparisonRows,
     date:date(report.row.fecha),orders:orderRows(report),rolls:rollRequirements(report,benefits),
     multiFabric:new Set(plans.map(p=>p.template.fabric)).size>1,
     materials:benefits.materials.map(m=>({...m,rows:[
-      ['Prenda principal',m.primary],...(benefits.rescueEnabled?[['Prendas de rescate',m.rescue]]:[]),
-      ['Merma restante',m.waste],['Total útil cortado',m.total]
+      [report.analysisOnly?'Piezas del plano':'Prenda principal',m.primary],...(benefits.rescueEnabled?[['Prendas de rescate',m.rescue]]:[]),
+      [report.analysisOnly?'Espacio libre':'Merma restante',m.waste],[report.analysisOnly?'Área evaluada':'Total útil cortado',m.total]
     ].map(([label,v])=>[label,pdfNumber(v.area),pdfNumber(v.kg),pdfNumber(v.cost,2)])})),
     legacyRows:(report.data.records||[]).map(r=>[fabricName(r.fabric_id),measure(r.area_util_m2,'m²'),measure(r.area_desperdicio_m2,'m²'),measure(r.porcentaje_util,'%',2)])
   };

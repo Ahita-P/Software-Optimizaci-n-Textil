@@ -110,7 +110,8 @@
       var telaSheets = sheetsPorTela[fabricId];
       var telaConf = fabrics[fabricId] || {};
       var materialId=telaConf.material_id,mat=catalog[materialId];
-      if(!mat||!(mat.densidad_kg_m2>0)||!Number.isFinite(mat.precio_por_m2)||mat.precio_por_m2<0)throw new Error('Faltan datos del material registrado para '+fabricId+'.');
+      if(!params.allowMissingMaterial&&(!mat||!(mat.densidad_kg_m2>0)||!Number.isFinite(mat.precio_por_m2)||mat.precio_por_m2<0))throw new Error('Faltan datos del material registrado para '+fabricId+'.');
+      mat=mat||{nombre:'Material sin especificar'};
       var anchoRolloMm=telaConf.ancho_rollo_mm ?? mat.ancho_rollo ?? telaConf.ancho_bruto_mm ?? telaConf.ancho;
       var anchoRolloM = anchoRolloMm / 1000;
       var densidad = mat.densidad_kg_m2 ?? 0;
@@ -119,6 +120,7 @@
       var maxRolloM = maxRolloMm / 1000;
 
       var longitudBrutaMm = 0;
+      var longitudFisicaMm = 0;
       var areaBrutaM2 = 0;
       var areaDevueltaAlRolloM2 = 0;
       var areaPiezasColocadasM2 = 0; // Prendas Ancla (Principales)
@@ -129,6 +131,7 @@
       var moldesJuntadosTotal = 0;
       var superMoldesTotal = 0;
       var longitudCompartidaTotalM = 0;
+      var referenciaInterna = false;
 
       var desglosePlantillas = [];
 
@@ -153,6 +156,7 @@
         var largoCortadoLoteMm = largoCortadoMm * reps;
 
         longitudBrutaMm += largoCortadoLoteMm;
+        longitudFisicaMm += (largoCortadoMm+(telaConf.margen_largo_mm||0))*reps;
         areaBrutaM2 += areaConsumidaLoteM2;
 
         var pctUso = (sh.resultado && typeof sh.resultado.porcentaje_uso === 'number') 
@@ -220,6 +224,7 @@
           moldesJuntadosTotal += (metR15.moldes_juntados || 0) * reps;
           superMoldesTotal += (metR15.super_moldes_creados || 0) * reps;
           longitudCompartidaTotalM += (metR15.longitud_compartida_m || 0) * reps;
+          referenciaInterna=referenciaInterna||(metR15.lineas_compartidas_absolutas||[]).some(l=>l.referencia);
         }
 
         desglosePlantillas.push({
@@ -270,6 +275,7 @@
           },
 
           evaluacion_franja: {
+            capas:reps,devolucion_permitida:evalFranja.devolucion_permitida,
             umbral_devolucion_pct: evalFranja.umbral_devolucion_pct,
             franja_sobrante_mm: evalFranja.franja_sobrante_mm,
             franja_pct: evalFranja.franja_pct,
@@ -327,15 +333,15 @@
       var pctResiduoBrutoGlobal = areaTotalConsumidaM2 > 0 ? (areaResiduoBrutoGlobalM2 / areaTotalConsumidaM2) * 100 : 0;
       var pctResiduoFinalGlobal = areaTotalConsumidaM2 > 0 ? (areaResiduoFinalGlobalM2 / areaTotalConsumidaM2) * 100 : 0;
 
-      var pctConsumoRollo = maxRolloMm>0?(longitudBrutaMm / maxRolloMm) * 100:0;
-      var longitudRemanenteRolloM = Math.max(0, maxRolloM - longitudTotalConsumidaM);
+      var pctConsumoRollo = maxRolloMm>0?(longitudFisicaMm / maxRolloMm) * 100:0;
+      var longitudRemanenteRolloM = Math.max(0, maxRolloM - longitudFisicaMm/1000);
       var pctRemanenteRollo = maxRolloMm>0?Math.max(0, 100 - pctConsumoRollo):0;
 
       var advertencia = null;
       if(maxRolloMm<=0){
         advertencia='No hay metraje disponible en un rollo vinculado. Registra o selecciona un rollo antes de confirmar el corte.';
       } else if (pctConsumoRollo > 100) {
-        advertencia = '⚠️ AVISO: El metraje requerido (' + longitudTotalConsumidaM.toFixed(1) + ' m) supera la longitud total del rollo (' + maxRolloM.toFixed(1) + ' m). Se requiere más de 1 rollo de tela.';
+        advertencia = '⚠️ AVISO: El metraje requerido (' + (longitudFisicaMm/1000).toFixed(1) + ' m) supera la longitud total del rollo (' + maxRolloM.toFixed(1) + ' m). Se requiere más de 1 rollo de tela.';
       } else if (pctConsumoRollo >= 80) {
         advertencia = 'Consumo de rollo supera el 80% (' + pctConsumoRollo.toFixed(1) + '%). Verificar stock disponible.';
       }
@@ -428,7 +434,7 @@
 
         estado_rollo: {
           longitud_total_rollo_m: Number(maxRolloM.toFixed(2)),
-          longitud_consumida_m: Number(longitudTotalConsumidaM.toFixed(2)),
+          longitud_consumida_m: Number((longitudFisicaMm/1000).toFixed(3)),
           porcentaje_consumo: Number(pctConsumoRollo.toFixed(1)),
           longitud_remanente_rollo_m: Number(longitudRemanenteRolloM.toFixed(2)),
           porcentaje_remanente: Number(pctRemanenteRollo.toFixed(1)),
@@ -436,6 +442,7 @@
         },
 
         corte_compartido_r15: {
+          referencia_interna:referenciaInterna,
           moldes_juntados: moldesJuntadosTotal,
           super_moldes_creados: superMoldesTotal,
           longitud_compartida_m: Number(longitudCompartidaTotalM.toFixed(2))
@@ -453,6 +460,7 @@
         kg_remanente_recuperado: Number(((areaRellenoTotalM2 > 0 ? areaRellenoTotalM2 : areaDevueltaAlRolloM2) * densidad).toFixed(3)),
         costo_total: Number(costoTotal.toFixed(2)),
         longitud_total_consumida_mm: longitudBrutaMm,
+        longitud_fisica_mm: longitudFisicaMm,
         longitud_total_consumida_m: Number(longitudTotalConsumidaM.toFixed(2)),
         longitud_maxima_rollo_m: Number(maxRolloM.toFixed(2)),
         porcentaje_consumo_rollo: Number(pctConsumoRollo.toFixed(1)),

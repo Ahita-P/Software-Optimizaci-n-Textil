@@ -5,7 +5,7 @@ Esta versión reúne las mejoras de presentación de resultados en Nesting, Hist
 ## Resultados en la aplicación
 
 - Resumen de prendas completas de rescate, área recuperada, peso estimado y valor del material en soles.
-- Comparación del mismo acomodo principal sin y con rescate, cuando los datos guardados permiten verificarla. La mejora se expresa en puntos porcentuales.
+- Comparación del mismo acomodo principal sin y con rescate, cuando los datos guardados permiten verificarla. La mejora se muestra con «%»; la ayuda y la nota del PDF aclaran que es la diferencia entre ambos porcentajes sobre la misma área de corte, no un aumento relativo respecto al valor inicial. El cálculo y los resultados guardados se conservan.
 - Balance por tela que distingue piezas principales, rescate, merma, franja conservada y metraje previsto con márgenes y repeticiones.
 - Ayudas accesibles junto a las cifras e ilustración de la orientación elegida en Reglas.
 

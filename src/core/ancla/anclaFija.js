@@ -15,7 +15,7 @@
       if(!matrix||Math.abs(matrix.a*matrix.d-matrix.b*matrix.c-1)>1e-6)return null;
       var angle=Math.round(((Math.atan2(matrix.b,matrix.a)*180/Math.PI+360)%360)*1e8)/1e8;
       if(angle===360)angle=0;
-      pieces.push({molde_id:id,cantidad_total:1,svgPath:shape.getAttribute('d'),rotaciones_permitidas:[angle],
+      pieces.push({molde_id:id,cantidad_total:1,svgPath:group.getAttribute('data-harmonic-source')||shape.getAttribute('d'),rotaciones_permitidas:[angle],
         fixedPosition:{x:matrix.e,y:matrix.f,rotation:angle}});
     }
     return pieces.length?{piezasParaMotor:pieces,superMoldesMap:map}:null;

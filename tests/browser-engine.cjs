@@ -10,7 +10,8 @@ const output=path.resolve(process.env.DOLIOP_QA_OUTPUT||'output/verification/v'+
   const origin=process.env.DOLIOP_TEST_ORIGIN||'http://127.0.0.1:1420';
   await page.goto(new URL('/tests/nesting-browser.html',origin).href);
   // This is the test runner's wait limit, not a limit imposed on the nesting engine.
-  await page.waitForFunction(()=>!document.getElementById('run').disabled,{},{timeout:300000});
+  const monitor=setInterval(async()=>{try{const value=await page.locator('#status').textContent({timeout:1000});fs.mkdirSync(output,{recursive:true});fs.writeFileSync(path.join(output,'browser-progress.txt'),value);}catch{}},10000);
+  try{await page.waitForFunction(()=>!document.getElementById('run').disabled,{},{timeout:300000});}finally{clearInterval(monitor);}
   const status=await page.locator('#status').textContent();
   fs.mkdirSync(output,{recursive:true});
   fs.writeFileSync(path.join(output,'browser-engine-performance.txt'),status+'\n'+JSON.stringify(errors));

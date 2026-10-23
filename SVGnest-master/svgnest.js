@@ -25,6 +25,7 @@
 		var binPolygon = null;
 		var binBounds = null;
 		var nfpCache = {};
+		var placementMemo = new Map();
 		var geometryMemo = null;
 		this.setGeometryMemo = function(memo){ geometryMemo = memo; };
 		var config = {
@@ -37,7 +38,8 @@
 			useHoles: false,
 			exploreConcave: false,
 			placementOrientation: 'auto',
-			placementObjective: 'legacy'
+			placementObjective: 'legacy',
+			compactFixed: false
 		};
 		
 		this.working = false;
@@ -122,6 +124,8 @@
 			}
 			config.placementOrientation = NestingOrientation.normalize(c.placementOrientation);
 			config.placementObjective = c.placementObjective || 'legacy';
+			config.compactFixed = !!c.compactFixed;
+			config.initialSearch = c.initialSearch || [];
 			
 			SvgParser.config({ tolerance: config.curveTolerance});
 			
@@ -129,6 +133,7 @@
 			nfpCache = {};
 			binPolygon = null;
 			GA = null;
+			placementMemo.clear();
 						
 			return config;
 		}
@@ -237,17 +242,22 @@
 			var self = this;
 			this.working = false;
 			
-			workerTimer = setInterval(function(){
-				if(!self.working){
-					self.launchWorkers.call(self, tree, binPolygon, config, progressCallback, displayCallback);
-					self.working = true;
-				}
-				
-				progressCallback(progress);
-			}, 100);
+			var runGeneration = self._generation || 0;
+			self._scheduleNext = function(){
+				if((self._generation||0)!==runGeneration)return;
+				workerTimer=setTimeout(function(){
+					workerTimer=null;
+					if((self._generation||0)!==runGeneration||self.working)return;
+					self.working=true;
+					try{self.launchWorkers.call(self,tree,binPolygon,config,progressCallback,displayCallback);}
+					catch(error){self.working=false;displayCallback(null,0,0,0,error);}
+				},0);
+			};
+			self._scheduleNext();
 		}
 		
 		this.launchWorkers = function(tree, binPolygon, config, progressCallback, displayCallback){
+            var self = this;
             var generation = this._generation || 0;
 			function shuffle(array) {
 			  var currentIndex = array.length, temporaryValue, randomIndex ;
@@ -313,10 +323,17 @@
 			}
 			
 			var nfpPairs = [];
+			function placementKey(){return JSON.stringify(placelist.map(function(p,i){return [p.nfp_id===undefined?'id:'+p.id:p.nfp_id,rotations[i],p.fixed_position||null];}));}
+			var genotypeKey=placementKey(),cachedPlacement=placementMemo.get(genotypeKey);
+			if(cachedPlacement){
+				individual.fitness=cachedPlacement.fitness;individual.rank=cachedPlacement.rank;
+				displayCallback(null,0,0,0,null,{reused:true});self.working=false;self._scheduleNext?.();return;
+			}
 			var key;
 			var newCache = {};
 			var prepareStarted = performance.now();
 			var memoBatch = geometryMemo ? geometryMemo.prepare(placelist, binPolygon, rotations, config, nfpCache) : null;
+			genotypeKey=placementKey();
 			if(geometryMemo) geometryMemo.noteStage('prepare', performance.now()-prepareStarted);
 
 			if(memoBatch){
@@ -371,6 +388,7 @@
 			p._spawnMapWorker = function (i, cb, done, env, wrk){
 				// hijack the worker call to check progress
 				progress = spawncount++/nfpPairs.length;
+				progressCallback(progress);
 				return Parallel.prototype._spawnMapWorker.call(p, i, cb, done, env, wrk);
 			}
 			
@@ -593,20 +611,21 @@
                     if ((self._generation || 0) !== generation) return;
 					if(geometryMemo) geometryMemo.noteStage('placement', performance.now()-placementStarted);
 					if(!placements || placements.length == 0){
-                        self.working = false; displayCallback();
+					self.working = false; displayCallback();self._scheduleNext?.();
 						return;
 					}
 					
-					individual.fitness = placements[0].fitness;
 					var bestresult = placements[0];
 					
 					for(var i=1; i<placements.length; i++){
-						if(placements[i].fitness < bestresult.fitness){
+					if(NestingSearch.compare(placements[i],bestresult,NestingOrientation)<0){
 							bestresult = placements[i];
 						}
 					}
 					
-					if(!best || bestresult.fitness < best.fitness){
+				individual.fitness=bestresult.fitness;individual.rank=bestresult.rank;
+				placementMemo.set(genotypeKey,{fitness:bestresult.fitness,rank:bestresult.rank});
+				if(!best || NestingSearch.compare(bestresult,best,NestingOrientation)<0){
 						best = bestresult;
 						
 						var placedArea = 0;
@@ -621,12 +640,14 @@
 								numPlacedParts++;
 							}
 						}
-						displayCallback(self.applyPlacement(best.placements), placedArea/totalArea, numPlacedParts, numParts);
+					displayCallback(self.applyPlacement(best.placements), placedArea/totalArea, numPlacedParts, numParts, null,
+						{ids:individual.placement.map(function(p){return p.id;}),angles:individual.rotation.slice()});
 					}
 					else{
 						displayCallback();
 					}
 					self.working = false;
+				self._scheduleNext?.();
 				}, function (err) {
 					activeParallels.delete(p2);
 					if ((self._generation || 0) !== generation) return;
@@ -874,11 +895,12 @@
 		
 		this.stop = function(){
             this._generation = (this._generation || 0) + 1;
+			this._scheduleNext = null;
 			activeParallels.forEach(function (parallel) { parallel.cancel(); });
 			activeParallels.clear();
 			this.working = false;
 			if(workerTimer){
-				clearInterval(workerTimer);
+				clearTimeout(workerTimer);
 				workerTimer = null;
 			}
 		};
@@ -890,17 +912,8 @@
 		this.binBounds = GeometryUtil.getPolygonBounds(bin);
 		
 		// population is an array of individuals. Each individual is a object representing the order of insertion and the angle each part is rotated
-		var angles = [];
-		for(var i=0; i<adam.length; i++){
-			angles.push(this.randomAngle(adam[i]));
-		}
-		
-		this.population = [{placement: adam, rotation: angles}];
-		
-		while(this.population.length < config.populationSize){
-			var mutant = this.mutate(this.population[0]);
-			this.population.push(mutant);
-		}
+		this.population = NestingSearch.population(adam,this.config,GeometryUtil,this.binBounds,this.randomAngle.bind(this));
+		this.localStep = 0;
 	}
 	
 	// returns a random angle of insertion
@@ -932,12 +945,12 @@
 			var rotatedPart = GeometryUtil.rotatePolygon(part, angleList[i]);
 			
 			// don't use obviously bad angles where the part doesn't fit in the bin
-			if(rotatedPart.width < this.binBounds.width && rotatedPart.height < this.binBounds.height){
+			if(rotatedPart.width <= this.binBounds.width+1e-7 && rotatedPart.height <= this.binBounds.height+1e-7){
 				return angleList[i];
 			}
 		}
 		
-		return 0;
+		return angleList[0];
 	}
 	
 	// returns a mutated individual with the given mutation rate
@@ -1008,11 +1021,14 @@
 				
 		// Individuals with higher fitness are more likely to be selected for mating
 		this.population.sort(function(a, b){
-			return a.fitness - b.fitness;
+			return NestingSearch.compare(a,b,NestingOrientation);
 		});
 		
 		// fittest individual is preserved in the new generation (elitism)
 		var newpopulation = [this.population[0]];
+		for(var local=0;local<Math.ceil(this.population.length/3);local++){
+			newpopulation.push(NestingSearch.local(this.population[0],this.localStep++,this.config));
+		}
 		
 		while(newpopulation.length < this.population.length){
 			var male = this.randomWeightedIndividual();

@@ -3,14 +3,16 @@
   // Compatibility depends on geometry and permitted rotations, not the copy number.
   function generate(pieces, config, geometry) {
     var minEdge=config.min_edge_length_mm, ratio=config.min_edge_ratio, tolerance=config.tolerance_angle_deg;
-    var edges=new Map(), matches=new Map(), pairs=[];
+    var edges=new Map(), matches=new Map(), pairs=[],identities=new Map();
     var types=pieces.map(function(piece) {
       if (!edges.has(piece.svgPath)) edges.set(piece.svgPath,geometry.extract(piece.svgPath,minEdge));
-      return {piece:piece,edges:edges.get(piece.svgPath)};
+      if(!identities.has(piece.svgPath))identities.set(piece.svgPath,identities.size);
+      return {piece:piece,edges:edges.get(piece.svgPath),type:identities.get(piece.svgPath)};
     });
     function compatible(a,b) {
-      var rotations=b.piece.rotaciones_permitidas || [0,180];
-      var key=JSON.stringify([a.piece.svgPath,b.piece.svgPath,rotations]);
+      var allowedA=a.piece.rotaciones_permitidas || [0,180],allowedB=b.piece.rotaciones_permitidas || [0,180];
+      var rotations=[...new Set(allowedA.flatMap(ra=>allowedB.map(rb=>((rb-ra)%360+360)%360)))];
+      var key=JSON.stringify([a.type,b.type,allowedA,allowedB]);
       if (matches.has(key)) return matches.get(key);
       var result=[];
       a.edges.forEach(function(ea) {

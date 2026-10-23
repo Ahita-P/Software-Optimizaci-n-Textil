@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="src/styles/nesting-sidebar.css">
   <link rel="stylesheet" href="src/styles/nesting-appearance.css">
   <link rel="stylesheet" href="src/styles/nesting-refinements.css">
+  <link rel="stylesheet" href="src/styles/nesting-fabrics.css">
   <link rel="stylesheet" href="src/styles/nesting-results.css">
   <link rel="stylesheet" href="src/styles/nesting-feedback.css">
   <script src="src/scripts/nesting-feedback.js"></script>
@@ -496,7 +497,7 @@
                     <div class="detail-features-list">
                       <div class="feature-item">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>Puedes configurar el corte compartido R15</span>
+                        <span>Puedes activar la disposición armónica R15</span>
                       </div>
                       <div class="feature-item">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
@@ -581,6 +582,7 @@
                 </div>
 
                 <!-- TOOLBAR BENTO DE CONTROLES, TALLAS Y FILTROS -->
+                <p id="canvasAssignmentGuide" class="canvas-assignment-guide" role="status" hidden>Para usar otra tela, asigna al menos un molde principal a Tela 2. Después podrás configurar su rollo y sus medidas en Telas.</p>
                 <div class="moldes-control-toolbar">
                   <!-- Select oculto para sincronización automática con módulos del core -->
                   <div style="display:none;">
@@ -660,49 +662,11 @@
               </div>
 
               <div class="phase-fabrics-layout">
-                <!-- ═════════════════════════════════════════════════════
-                     COLUMNA 1: TELAS DISPONIBLES
-                     ═════════════════════════════════════════════════════ -->
-                <aside class="fabrics-available-card">
-                  <div class="fabrics-card-header">
-                    <div class="fabrics-header-title">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sidebar-accent, #ea580c)" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                      <span>Telas Disponibles</span>
-                    </div>
-                  </div>
-
-                  <!-- Buscador y filtro de categoría -->
-                  <div class="toolbar-search-box" style="width:100%;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" aria-label="Buscar tela" id="filtroTextoTela" placeholder="Buscar tela..." oninput="buscarTelasEnCatalogo(this.value)">
-                  </div>
-
-                  <div class="fabrics-category-row">
-                    <span style="font-size:11.5px; font-weight:700; color:var(--text-dim);">Categoría</span>
-                    <select class="bento-select" aria-label="Categoría de tela" id="selCatTelas" onchange="filtrarCategoriaTelas(this.value)" style="padding:4px 10px; font-size:11.5px; width:auto; border-radius:var(--radius-pill); cursor:pointer;">
-                      <option value="todas">Todas</option>
-                    </select>
-                  </div>
-
-                  <!-- Lista interactiva de tarjetas de tela -->
-                  <div class="fabrics-cards-list" id="listaTelasDisponibles">
-                    <!-- Renderizado dinámicamente por JS -->
-                  </div>
-
-                  <button type="button" class="btn-add-fabric" onclick="abrirModalNuevaTela()">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                    <span>Registrar material en Rollos</span>
-                  </button>
-                </aside>
-
-                <!-- ═════════════════════════════════════════════════════
-                     COLUMNA 2: DETALLE DE TELA + CONFIGURACIÓN DE LIENZOS
-                     ═════════════════════════════════════════════════════ -->
                 <section class="fabric-main-config-section">
                   <div class="canvas-editor-switcher" role="group" aria-label="Lienzo que estás editando">
                     <button type="button" id="btnEditarLienzo1" aria-pressed="true" onclick="seleccionarLienzoFase3('principal')">Lienzo 1 · Principal</button>
                     <button type="button" id="btnEditarLienzo2" aria-pressed="false" onclick="seleccionarLienzoFase3('secundaria')" hidden>Lienzo 2 · Secundario</button>
-                    <button type="button" id="btnAgregarLienzo2" class="canvas-add-button" onclick="configurarSegundoLienzoDesdeFase3()">+ Agregar segundo lienzo</button>
+                    <button type="button" id="btnAgregarLienzo2" class="canvas-add-button" onclick="configurarSegundoLienzoDesdeFase3()">+ Usar otra tela</button>
                   </div>
                   <!-- TARJETA SUPERIOR: DETALLE DE LA TELA SELECCIONADA -->
                   <div class="fabric-detail-top-card">
@@ -733,6 +697,13 @@
                         <span>Ver detalles →</span>
                       </button>
                     </div>
+                    <div class="canvas-roll-binding">
+                      <label for="selRolloLienzo">Tela y rollo</label>
+                      <select id="selRolloLienzo" class="bento-select" onchange="seleccionarRolloLienzo(this.value)"><option value="">Consultando inventario…</option></select>
+                      <p id="canvasRollStock" role="status"></p>
+                      <div class="canvas-roll-actions"><button type="button" id="btnUseRollWidth" class="btn-action-outline" onclick="usarAnchoDelRollo()">Usar ancho del rollo</button><a href="doliop-rollos.html">Ver inventario ↗</a></div>
+                      <p id="canvasStockWarning" class="canvas-stock-warning" role="status" hidden></p>
+                    </div>
                   </div>
 
                   <!-- TARJETA INFERIOR: CONFIGURACIÓN DE LIENZOS + SIMULADOR FÍSICO 3D -->
@@ -744,7 +715,7 @@
                         </div>
                         <div>
                           <h3 class="canvas-config-title">Tu espacio de corte</h3>
-                          <div class="canvas-config-subtitle">Define el área útil. Los márgenes se añaden por fuera.</div>
+                          <div class="canvas-config-subtitle">Define el tamaño total. Los márgenes reservan espacio dentro del lienzo.</div>
                         </div>
                       </div>
 
@@ -753,13 +724,6 @@
 
                     <p class="canvas-editor-context" id="canvasEditorContext" aria-live="polite">Editando Lienzo 1. La tela y las medidas se guardan solo en este lienzo.</p>
                     <p class="canvas-editor-error" id="canvasEditorError" role="alert" hidden></p>
-                    <div class="canvas-roll-binding">
-                      <label for="selRolloLienzo">Rollo para este lienzo</label>
-                      <select id="selRolloLienzo" class="bento-select" onchange="seleccionarRolloLienzo(this.value)"><option value="">Consultando inventario…</option></select>
-                      <p id="canvasRollStock" role="status"></p>
-                      <div class="canvas-roll-actions"><button type="button" id="btnUseRollWidth" class="btn-action-outline" onclick="usarAnchoDelRollo()">Usar ancho del rollo</button><a href="doliop-rollos.html">Ver inventario ↗</a></div>
-                      <p id="canvasStockWarning" class="canvas-stock-warning" role="status" hidden></p>
-                    </div>
                     <div class="canvas-config-body-grid">
                       <!-- Controles numéricos (Columna Izquierda de la tarjeta) -->
                       <div class="canvas-controls-col">
@@ -773,11 +737,11 @@
 
                         <div class="control-row-inputs">
                           <div class="control-input-field">
-                            <label class="control-label-text" for="editorAncho">Ancho útil (cm)</label>
+                            <label class="control-label-text" for="editorAncho">Ancho total (cm)</label>
                             <input type="number" id="editorAncho" value="160" min="50" max="400" step="0.1" oninput="onCambioParametrosRollo()" aria-describedby="canvasEditorError">
                           </div>
                           <div class="control-input-field">
-                            <label class="control-label-text" for="editorAlto">Largo útil (cm)</label>
+                            <label class="control-label-text" for="editorAlto">Largo total (cm)</label>
                             <input type="number" id="editorAlto" value="250" min="50" max="5000" step="0.1" oninput="onCambioParametrosRollo()" aria-describedby="canvasEditorError">
                           </div>
                         </div>
@@ -786,16 +750,16 @@
                           <span class="control-label-text">Márgenes y configuración</span>
                           <div class="margins-grid-2x2">
                             <div class="margin-input-field">
-                              <label class="margin-field-label" for="inputMargenLateral">Lateral total (cm)</label>
+                              <label class="margin-field-label" for="inputMargenLateral">Cada lateral (cm)</label>
                               <input type="number" id="inputMargenLateral" value="2.0" min="0" max="10" step="0.1" oninput="onCambioParametrosRollo()">
                             </div>
                             <div class="margin-input-field">
                               <label class="margin-field-label" for="inputMargenSuperior">Superior (cm)</label>
-                              <input type="number" id="inputMargenSuperior" value="1.0" min="0" max="10" step="0.1" oninput="onCambioParametrosRollo()">
+                              <input type="number" id="inputMargenSuperior" value="2.0" min="0" max="10" step="0.1" oninput="onCambioParametrosRollo()">
                             </div>
                             <div class="margin-input-field">
                               <label class="margin-field-label" for="inputMargenInferior">Inferior (cm)</label>
-                              <input type="number" id="inputMargenInferior" value="1.0" min="0" max="10" step="0.1" oninput="onCambioParametrosRollo()">
+                              <input type="number" id="inputMargenInferior" value="2.0" min="0" max="10" step="0.1" oninput="onCambioParametrosRollo()">
                             </div>
                           </div>
                         </div>
@@ -831,7 +795,7 @@
 
                         <div class="canvas-info-notice">
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                            <span>Los márgenes se añaden al área útil. El ancho total debe caber en el rollo.</span>
+                            <span>Los márgenes se descuentan por dentro. 150 × 150 cm con 2 cm en cada borde dejan 146 × 146 cm útiles.</span>
                         </div>
                       </div>
 
@@ -845,8 +809,8 @@
                           <!-- Vista proporcional del lienzo y sus márgenes. -->
                         </div>
                         <div class="canvas-preview-metrics" aria-live="polite" aria-atomic="true">
-                          <div><span>Dimensiones útiles</span><strong id="previewUsableDimensions">154 × 244 cm</strong></div>
-                          <div><span>Área de corte</span><strong class="canvas-area-value" id="previewUsableArea">3.76 m²</strong></div>
+                          <div><span>Dimensiones útiles</span><strong id="previewUsableDimensions">—</strong></div>
+                          <div><span>Área de corte</span><strong class="canvas-area-value" id="previewUsableArea">—</strong></div>
                           <div><span>Formato</span><strong id="previewCanvasType">Rollo de tela</strong></div>
                         </div>
 
@@ -883,16 +847,15 @@
                      ═════════════════════════════════════════════════════ -->
                 <aside class="fabric-summary-sidebar" aria-label="Resumen de materiales">
                   <div class="summary-card-header"><div class="summary-header-title">Resumen de materiales</div><span class="summary-header-hint">Tela y medidas de cada lienzo</span></div>
-                  <section class="summary-card-block" aria-labelledby="summaryLienzo1Title">
+                  <section class="summary-card-block" id="summaryBlockLienzo1" aria-labelledby="summaryLienzo1Title">
                     <div class="summary-canvas-heading"><h3 id="summaryLienzo1Title" class="summary-canvas-title">Lienzo 1</h3><button type="button" class="canvas-summary-edit" onclick="seleccionarLienzoFase3('principal', true)">Editar lienzo 1 ↗</button></div>
                     <div class="summary-fabric-row" id="summaryP1FabricRow"><div class="summary-swatch-box" id="summaryP1Swatch"></div><div class="summary-fabric-details"><div class="summary-block-header">Tela principal</div><div class="summary-fabric-name" id="summaryP1Name">Selecciona una tela</div><div class="summary-fabric-subline" id="summaryP1Sub"></div></div></div>
-                    <div class="summary-canvas-specs-list" id="summaryLienzo1Specs"><div class="summary-spec-item"><span>Ancho</span><strong id="sumL1Ancho">—</strong></div><div class="summary-spec-item"><span>Largo útil</span><strong id="sumL1Largo">—</strong></div><div class="summary-spec-item"><span>Área útil</span><strong id="sumL1Util">—</strong></div><div class="summary-spec-item"><span>Separación</span><strong id="sumL1Padding">—</strong></div><div class="summary-spec-item"><span>Márgenes</span><strong id="sumL1Margen">—</strong></div><div class="summary-spec-item"><span>Sentido del hilo</span><strong id="sumL1Hilo">—</strong></div></div>
+                    <div class="summary-canvas-specs-list" id="summaryLienzo1Specs"><div class="summary-spec-item"><span>Ancho total</span><strong id="sumL1Ancho">—</strong></div><div class="summary-spec-item"><span>Largo total</span><strong id="sumL1Largo">—</strong></div><div class="summary-spec-item"><span>Área útil</span><strong id="sumL1Util">—</strong></div><div class="summary-spec-item"><span>Separación</span><strong id="sumL1Padding">—</strong></div><div class="summary-spec-item"><span>Márgenes</span><strong id="sumL1Margen">—</strong></div><div class="summary-spec-item"><span>Sentido del hilo</span><strong id="sumL1Hilo">—</strong></div></div>
                   </section>
                   <section class="summary-card-block" id="summaryBlockLienzo2" aria-labelledby="summaryLienzo2Title">
                     <div class="summary-canvas-heading"><h3 id="summaryLienzo2Title" class="summary-canvas-title">Lienzo 2</h3><button type="button" id="summaryEditLienzo2" class="canvas-summary-edit" onclick="seleccionarLienzoFase3('secundaria', true)" hidden>Editar lienzo 2 ↗</button></div>
                     <div class="summary-fabric-row" id="summaryP2FabricRow"><div class="summary-swatch-box swatch-dryfit" id="summaryP2Swatch"></div><div class="summary-fabric-details"><div class="summary-block-header">Tela secundaria</div><div class="summary-fabric-name" id="summaryP2Name">Sin tela secundaria</div><div class="summary-fabric-subline" id="summaryP2Sub"></div></div></div>
-                    <div id="boxLienzo2NoConfig" class="summary-canvas-empty"><p>Agrega un segundo lienzo si tu prenda necesita otra tela.</p><button type="button" class="btn-config-canvas2" onclick="configurarSegundoLienzoDesdeFase3()">+ Configurar segundo lienzo</button></div>
-                    <div id="boxLienzo2Configurado" class="summary-canvas-specs-list" style="display:none;"><div class="summary-spec-item"><span>Ancho</span><strong id="sumL2Ancho">—</strong></div><div class="summary-spec-item"><span>Largo útil</span><strong id="sumL2Largo">—</strong></div><div class="summary-spec-item"><span>Área útil</span><strong id="sumL2Util">—</strong></div><div class="summary-spec-item"><span>Separación</span><strong id="sumL2Padding">—</strong></div><div class="summary-spec-item"><span>Márgenes</span><strong id="sumL2Margen">—</strong></div><div class="summary-spec-item"><span>Sentido del hilo</span><strong id="sumL2Hilo">—</strong></div><div class="summary-spec-item"><span>Moldes asignados</span><strong id="sumL2Moldes">0</strong></div>
+                    <div id="boxLienzo2Configurado" class="summary-canvas-specs-list" hidden><div class="summary-spec-item"><span>Ancho total</span><strong id="sumL2Ancho">—</strong></div><div class="summary-spec-item"><span>Largo total</span><strong id="sumL2Largo">—</strong></div><div class="summary-spec-item"><span>Área útil</span><strong id="sumL2Util">—</strong></div><div class="summary-spec-item"><span>Separación</span><strong id="sumL2Padding">—</strong></div><div class="summary-spec-item"><span>Márgenes</span><strong id="sumL2Margen">—</strong></div><div class="summary-spec-item"><span>Sentido del hilo</span><strong id="sumL2Hilo">—</strong></div><div class="summary-spec-item"><span>Moldes asignados</span><strong id="sumL2Moldes">0</strong></div>
                       <div class="summary-assignment"><p class="canvas-molds-hint" id="lienzo2MoldesHint">Asigna piezas a Tela 2 en Moldes para incluir este lienzo en el corte.</p><button type="button" class="canvas-summary-edit" onclick="irAFase(2); setFiltroCanvasMoldes('todos')">Asignar moldes ↗</button></div>
                     </div>
                   </section>
@@ -912,13 +875,13 @@
                     <div>
                       <strong class="rule-header-title">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-emerald)" stroke-width="2"><path d="M14 2a2 2 0 0 0-2 2v1H8a2 2 0 0 0-2 2v4H5a2 2 0 1 0 0 4h1v4a2 2 0 0 0 2 2h4v1a2 2 0 1 0 4 0v-1h4a2 2 0 0 0 2-2v-4h1a2 2 0 1 0 0-4h-1V7a2 2 0 0 0-2-2h-4V4a2 2 0 0 0-2-2z"/></svg>
-                        <span>Regla R15: Super-Moldes</span>
-                        <span style="font-size:10px; background:var(--studio-accent-soft); color:var(--accent-emerald); padding:2px 6px; border-radius:4px;">Corte Compartido</span>
+                        <span>R15 · Disposición armónica</span>
+                        <span style="font-size:10px; background:var(--studio-accent-soft); color:var(--accent-emerald); padding:2px 6px; border-radius:4px;">Orden y supermoldes</span>
                       </strong>
-                      <div class="rule-desc">Fusión de costuras rectas para ahorrar tiempo de corte y tela en trazado continuo.</div>
+                      <div class="rule-desc">Concentra primero P1 hacia el borde elegido, en filas o columnas ordenadas. Une los bordes largos compatibles y alinea sus extremos. El rescate ocupa después los huecos; puede requerir más tela que un acomodo libre.</div>
                     </div>
                     <label class="toggle-switch-ui">
-                      <input type="checkbox" id="chkR15" aria-label="Activar corte compartido R15" checked>
+                      <input type="checkbox" id="chkR15" aria-label="Activar disposición armónica R15" checked>
                       <span class="toggle-slider-round"></span>
                     </label>
                   </div>
@@ -939,7 +902,7 @@
 
                   <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted); cursor:pointer; margin-top:4px;">
                     <input type="checkbox" id="chkR15Relleno" style="accent-color:var(--accent-emerald);">
-                    <span>Aplicar también R15 a las piezas de relleno (gorros/bolsos)</span>
+                    <span>Agrupar también los moldes de rescate. Las piezas principales conservan su orden.</span>
                   </label>
                 </div>
 
@@ -1044,7 +1007,7 @@
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h11a5 5 0 0 1 0 10H7M4 8l4-4M4 8l4 4"/></svg>
                         <span>Franja que vuelve al rollo</span>
                       </strong>
-                      <div class="rule-desc">Un corte horizontal separa la tela libre del final del lienzo.</div>
+                      <div class="rule-desc">Solo con una capa, un corte horizontal separa la tela libre del final del lienzo.</div>
                     </div>
                   </div>
                   <div class="return-strip-control">
@@ -1111,10 +1074,6 @@
                 </div>
               </div>
 
-              <div style="display:flex; justify-content:space-between; margin-top:16px;">
-                <button type="button" class="btn-quick-qty" style="padding:10px 18px;" onclick="irAFase(3)">← Volver a Telas</button>
-                <button type="button" class="btn-launch-nesting-main" style="width:auto; padding:10px 24px; font-size:13px;" onclick="irAFase(5)">Siguiente: Motor & Nesting →</button>
-              </div>
             </div>
 
             <!-- ═════════════════════════════════════════════════════════
@@ -1131,14 +1090,14 @@
                 <div class="cut-result-notes"><p id="cutSaveStatus" class="cut-save-status" role="status"></p><p id="cutInventoryStatus" class="cut-save-status" role="status"></p><p id="cutRuleOutcome" class="cut-save-status" role="status" hidden></p></div>
                 <div class="cut-order-overview" id="cutOrderOverview">
                   <div><span class="benefit-label" data-result-note="primary">Prendas principales</span><strong id="cutKpiUnits">—</strong><small id="cutExtra"></small></div>
-                  <div><span class="benefit-label" data-result-note="layers">Repeticiones de corte</span><strong id="cutKpiLayers">—</strong></div>
+                  <div><span class="benefit-label" data-result-note="layers">Capas de tela</span><strong id="cutKpiLayers">—</strong></div>
                   <div><span class="benefit-label" data-result-note="efficiency">Aprovechamiento</span><strong id="cutKpiUse">—</strong></div>
                   <div><span class="benefit-badge" data-inventory-state>Consumo previsto</span><span class="benefit-label" data-result-note="inventory"></span></div>
                 </div>
                 <div id="cutBenefits"></div>
                 <div class="cut-result-details"><details id="cutSizingWarnings" class="cut-sizing-warnings" hidden><summary>Medidas ajustadas para este corte</summary><p>Se usan las medidas que definiste en el sistema. Revisa los ajustes del contorno antes de cortar.</p><ul></ul></details></div>
                 <div class="cut-workbench">
-                  <aside class="cut-library"><div class="cut-library-title">Planos de corte <span id="cutTemplateCount"></span></div><label class="cut-fabric-label" for="cutFabric">Tela del plano</label><select id="cutFabric"></select><p>Un plano estándar con sus repeticiones y, si hace falta, uno residual.</p><div id="cutTemplateList"></div><div id="cutSelectionStats"></div></aside>
+                  <aside class="cut-library"><div class="cut-library-title">Planos de corte <span id="cutTemplateCount"></span></div><label class="cut-fabric-label" for="cutFabric">Tela del plano</label><select id="cutFabric"></select><p>Un plano estándar con sus capas y, si hace falta, uno residual.</p><div id="cutTemplateList"></div><div id="cutSelectionStats"></div></aside>
                   <section class="cut-viewer" aria-label="Visor del plano de corte">
                     <div class="cut-viewer-heading"><div><h3 id="cutTemplateTitle"></h3><p id="cutTemplateSubtitle"></p></div><button type="button" id="cutDownload">Descargar SVG · mm</button></div>
                     <div class="cut-toolbar"><div id="cutScenarioTabs" aria-label="Vista del plano"><button type="button" data-scenario="1">Principal</button><button type="button" data-scenario="2">Espacio libre</button><button type="button" data-scenario="3">Plan final</button></div><div class="cut-zoom"><button type="button" id="cutZoomOut" aria-label="Alejar plano">−</button><span id="cutZoomValue">100%</span><button type="button" id="cutZoomIn" aria-label="Acercar plano">+</button><button type="button" id="cutFit">Ajustar</button></div></div>
@@ -1192,12 +1151,6 @@
                 <strong class="dock-kpi-val" id="dockTelasInvolucradas">1 (Principal)</strong>
               </div>
             </div>
-
-            <!-- Botón de Ejecución Principal con Efecto Glow -->
-            <button type="button" class="btn-launch-dock" id="btnLanzarNesting" onclick="lanzarNestingDesdeUI()">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
-              <span>Lanzar Nesting Textil</span>
-            </button>
 
             <button type="button" class="btn-stop-dock" id="btnDetenerNesting" onclick="detenerNestingDesdeUI()" hidden>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
@@ -1356,10 +1309,13 @@
   <script src="SVGnest-master/util/placementworker.js"></script>
   <script src="SVGnest-master/svgparser.js"></script>
   <script src="src/motor/orientacion.js"></script>
+<script src="src/motor/busquedaGenetica.js"></script>
+<script src="src/motor/filasArmonicas.js"></script>
   <script src="SVGnest-master/svgnest.js"></script>
 
   <!-- Capa de motores intercambiables -->
   <script src="src/engines/registry.js"></script>
+  <script src="src/engines/svgnest/harmonic.js"></script>
   <script src="src/engines/svgnest/adapter.js"></script>
   <script src="src/engines/deepnest/adapter.js"></script>
   <script src="src/engines/index.js"></script>
@@ -1379,15 +1335,18 @@
   <script src="src/core/alineador/geometriaSvg.js"></script>
   <script src="src/core/alineador/detectorBordes.js"></script>
   <script src="src/core/alineador/validadorColisiones.js"></script>
-  <script src="src/core/alineador/desempaquetadorSuperMoldes.js"></script>
+  <script src="src/core/alineador/envolventeSuperMolde.js"></script>
+<script src="src/core/alineador/desempaquetadorSuperMoldes.js"></script>
   <script src="src/core/alineador/paresBordes.js"></script>
-  <script src="src/core/alineador/acopladorSuperMoldes.js"></script>
+  <script src="src/core/alineador/politicaSuperMoldes.js"></script>
+<script src="src/core/alineador/acopladorSuperMoldes.js"></script>
   <script src="src/core/alineadorBordes.js"></script>
   <script src="src/core/constructorReporte.js"></script>
   <script src="src/motor/geometryMemo.js"></script>
   <script src="src/motor/cacheLayouts.js"></script>
   <script src="src/motor/nestearUnaVez.js"></script>
   <script src="src/core/ancla/geometriaMatematica.js"></script>
+  <script src="src/core/ancla/candidatosAcomodo.js"></script>
   <script src="src/core/ancla/buscadorCapacidad.js"></script>
 <script src="src/core/ancla/busquedaConfirmada.js"></script>
 <script src="src/core/ancla/subconjuntoValido.js"></script>
@@ -1617,8 +1576,8 @@
         if (paso === 1) btnStripNextText.textContent = 'Continuar a Moldes';
         else if (paso === 2) btnStripNextText.textContent = 'Continuar a Telas';
         else if (paso === 3) btnStripNextText.textContent = 'Continuar a Reglas';
-        else if (paso === 4) btnStripNextText.textContent = 'Lanzar Nesting Textil';
-        else if (paso === 5) btnStripNextText.textContent = 'Nueva Optimización';
+        else if (paso === 4) btnStripNextText.textContent = 'Generar plan de corte';
+        else if (paso === 5) btnStripNextText.textContent = 'Preparar otro pedido';
       }
 
       actualizarStickyOrderStrip();
@@ -1932,6 +1891,7 @@
         if (f2Tit && prod) f2Tit.textContent = 'Configuración de Moldes — ' + (prod.nombre || prod.name || pKey);
         renderizarGaleriaMoldes();
       }
+      window.dispatchEvent(new Event('doliop:product-size-changed'));
     }
     window.seleccionarProductoPrincipal = seleccionarProductoPrincipal;
 
@@ -2245,7 +2205,8 @@
       } else if (_faseActual === 4) {
         return lanzarNestingDesdeUI();
       } else {
-        return lanzarNestingDesdeUI();
+        if (window.DoliopWorkspace) return DoliopWorkspace.newDraft();
+        irAFase(1);
       }
     }
     window.avanzarDesdeBottomStrip = avanzarDesdeBottomStrip;
@@ -2582,8 +2543,6 @@
     var _telaSeleccionadaId = '';
     var _tipoLienzoFase3 = 'rollo';
     var _lienzosFase3 = DoliopCanvases.createState();
-    var _filtroTextoTela = '';
-    var _filtroCatTela = 'todas';
 
     var _inventoryRevision = 0;
     async function cargarTelasDesdeInventario() {
@@ -2592,11 +2551,6 @@
       if(revision!==_inventoryRevision)return;
       _telasDisponibles=DoliopNestingInventory.fabrics(materials,rolls);
       DoliopNestingInventory.reconcile(_lienzosFase3,_telasDisponibles);
-      const category=document.getElementById('selCatTelas');
-      category.replaceChildren(new Option('Todas','todas'));
-      for(const type of [...new Set(materials.map(m=>m.tipo).filter(Boolean))])category.append(new Option(type,type.toLowerCase()));
-      if(![...category.options].some(o=>o.value===_filtroCatTela))_filtroCatTela='todas';
-      category.value=_filtroCatTela;
       for(const key of ['principal','secundaria']){
         const select=document.getElementById(key==='principal'?'selMaterial':'selMaterialSecundaria');
         select.replaceChildren(..._telasDisponibles.map(t=>new Option(t.nombre,t.material_id)));
@@ -2869,10 +2823,10 @@
       var tActiva = (NestingTextil && NestingTextil.gestorProductos) ? NestingTextil.gestorProductos.obtenerTallaActiva(pKey) : 'T-M';
       var moldes = (NestingTextil && NestingTextil.gestorProductos) ? (NestingTextil.gestorProductos.obtenerMoldesPorTalla(pKey, tActiva) || []) : [];
       var alertBox = document.getElementById('avisoRestriccionMoldes');
-      var btnLaunch = document.getElementById('btnLanzarNesting');
+      var btnLaunch = document.getElementById('btnStripNext');
 
       if(alertBox)alertBox.style.display='none';
-      if(btnLaunch && !_nestingController && !_preparandoNesting)btnLaunch.disabled=false;
+      if(btnLaunch && !_nestingController && !_preparandoNesting && !window.DoliopJobs?.active)btnLaunch.disabled=false;
       var cardSec=document.getElementById('cardLienzoSecundario');
       if(cardSec)cardSec.classList.toggle('disabled',!moldes.some(function(m){return _moldesSecundariosIds.includes(m.id);}));
     }
@@ -2921,84 +2875,9 @@
     window.setPresetAncho = setPresetAncho;
 
     // ═══ FASE 3: LÓGICA DE TELAS, LIENZOS Y SIMULADOR FÍSICO 3D ═══
-    function buscarTelasEnCatalogo(q) {
-      _filtroTextoTela = (q || '').toLowerCase().trim();
-      renderizarTelasDisponibles();
-    }
-    window.buscarTelasEnCatalogo = buscarTelasEnCatalogo;
-
-    function filtrarCategoriaTelas(cat) {
-      _filtroCatTela = cat || 'todas';
-      renderizarTelasDisponibles();
-    }
-    window.filtrarCategoriaTelas = filtrarCategoriaTelas;
-
     function renderizarTelasDisponibles() {
-      var container = document.getElementById('listaTelasDisponibles');
-      var badgeTotal = document.getElementById('badgeTotalTelas');
-      if (!container) return;
-      container.innerHTML = '';
-
-      var filtradas = _telasDisponibles.filter(function(t) {
-        if (_filtroCatTela !== 'todas' && t.categoria !== _filtroCatTela) return false;
-        if (_filtroTextoTela) {
-          var nMatch = t.nombre.toLowerCase().indexOf(_filtroTextoTela) !== -1;
-          var dMatch = (t.descripcion || '').toLowerCase().indexOf(_filtroTextoTela) !== -1;
-          if (!nMatch && !dMatch) return false;
-        }
-        return true;
-      });
-
-      if (badgeTotal) badgeTotal.textContent = filtradas.length + (filtradas.length === 1 ? ' tela' : ' telas');
-
-      if (filtradas.length === 0) {
-        container.innerHTML = `
-          <div style="padding: 24px 16px; text-align: center; color: var(--text-dim); background: var(--bg-input); border-radius: var(--radius-md); border: 1px dashed var(--border-subtle); margin: 8px 0;">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin: 0 auto 8px auto; display: block; opacity: 0.6;"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
-            <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">No hay materiales con estos filtros</div>
-            <div style="font-size: 11px; margin-bottom: 12px;">Registra tus materiales y rollos en Inventario de Rollos.</div>
-            <button type="button" class="btn-action-outline" onclick="abrirModalNuevaTela()" style="font-size: 11px; padding: 6px 12px; margin: 0 auto; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
-              <span>＋ Registrar material en Rollos</span>
-            </button>
-          </div>
-        `;
-        return;
-      }
-
-      filtradas.forEach(function(t) {
-        var isSelected = t.id === _telaSeleccionadaId;
-        var item = document.createElement('button');
-        item.type = 'button';
-        item.setAttribute('aria-pressed', isSelected);
-        item.className = 'fabric-card-item' + (isSelected ? ' selected' : '');
-        item.setAttribute('data-fabric-id', t.id);
-
-        var roleTagHtml = '';
-        var assignedTo = [];
-        if (_lienzosFase3 && _lienzosFase3.principal && t.id === _lienzosFase3.principal.telaId) assignedTo.push('Lienzo 1');
-        if (_lienzosFase3 && _lienzosFase3.secondaryEnabled && _lienzosFase3.secundaria && t.id === _lienzosFase3.secundaria.telaId) assignedTo.push('Lienzo 2');
-        if (assignedTo.length) roleTagHtml = '<span class="fabric-card-role-tag">' + assignedTo.join(' · ') + '</span>';
-
-        item.innerHTML =
-          '<div class="fabric-card-thumb ' + (t.claseSwatch || '') + '" style="background-color: ' + (t.colorPredeterminado || t.color || 'var(--accent-cyan)') + ';"></div>' +
-          '<div class="fabric-card-info">' +
-            '<div class="fabric-card-title" title="' + escapeHtml(t.nombre) + '">' + escapeHtml(t.nombre) + '</div>' +
-            roleTagHtml +
-            '<div class="fabric-card-meta">' +
-              '<span>S/ ' + Number(t.costo_m2).toFixed(2) + ' / m²</span>' +
-              '<span>' + t.rolls.length + (t.rolls.length===1?' rollo':' rollos') + ' · ' + t.available_m.toLocaleString('es-PE') + ' m disponibles</span>' +
-            '</div>' +
-          '</div>' +
-          '<div class="fabric-card-check">' +
-            (isSelected ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
-          '</div>';
-
-        item.addEventListener('click', function() {
-          seleccionarTela(t.id);
-        });
-
-        container.appendChild(item);
-      });
+      var config = _lienzosFase3[_lienzosFase3.active];
+      DoliopNestingInventory.render(config, _telasDisponibles.find(t => t.id === config.telaId));
     }
     window.renderizarTelasDisponibles = renderizarTelasDisponibles;
 
@@ -3074,7 +2953,7 @@
     function seleccionarLienzoFase3(key, enfocar) {
       if (key !== 'principal' && key !== 'secundaria') return;
       if (!guardarEditorLienzo()) return;
-      if (key === 'secundaria') _lienzosFase3.secondaryEnabled = true;
+      if (!lienzosAsignadosFase3().keys.includes(key)) return;
       _lienzosFase3.active = key;
       cargarEditorLienzo();
       if (enfocar) document.getElementById('editorAncho').focus();
@@ -3106,7 +2985,7 @@
         config.telaId = telaId;
         config.rollId=tela.rolls[0]?.id||'';
         const roll=DoliopNestingInventory.rollFor(tela,config);
-        if(roll)config.ancho=Number(roll.anchoRollo)-(config.usarOrillos?config.lateral:0);
+        if(roll)config.ancho=Number(roll.anchoRollo);
         document.getElementById('editorAncho').value = config.ancho;
       }
       _telaSeleccionadaId = telaId;
@@ -3178,16 +3057,19 @@
     window.seleccionarTela = seleccionarTela;
     function seleccionarRolloLienzo(id){
       if(!guardarEditorLienzo())return;
-      var config=_lienzosFase3[_lienzosFase3.active],tela=_telasDisponibles.find(t=>t.id===config.telaId);
-      if(!tela?.rolls.some(r=>String(r.id)===id))return;
-      config.rollId=id;cargarEditorLienzo();
+      var selected=DoliopNestingInventory.selection(_telasDisponibles,id);
+      if(!selected)return;
+      var config=_lienzosFase3[_lienzosFase3.active];
+      if(config.telaId!==selected.fabric.id && selected.roll)config.ancho=Number(selected.roll.anchoRollo);
+      config.telaId=selected.fabric.id;config.rollId=selected.roll?.id||'';
+      sincronizarLienzosCompatibilidad();cargarEditorLienzo();
     }
     window.seleccionarRolloLienzo=seleccionarRolloLienzo;
     function usarAnchoDelRollo(){
       if(!guardarEditorLienzo())return;
       var config=_lienzosFase3[_lienzosFase3.active],tela=_telasDisponibles.find(t=>t.id===config.telaId);
       var roll=DoliopNestingInventory.rollFor(tela,config);if(!roll)return;
-      document.getElementById('editorAncho').value=Number(roll.anchoRollo)-(config.usarOrillos?config.lateral:0);
+      document.getElementById('editorAncho').value=Number(roll.anchoRollo);
       onCambioParametrosRollo();
     }
     window.usarAnchoDelRollo=usarAnchoDelRollo;
@@ -3216,11 +3098,9 @@
 
     // Presentation only: fit the textile to the drafting area without distorting its ratio.
     function generarSimuladorRolloSvg(anchoCm, largoCm, padCm, mLatCm, mSupCm, mInfCm, usarOrillos) {
-      var lateral = (usarOrillos ? mLatCm : 0) / 2;
+      var lateral = usarOrillos ? mLatCm : 0;
       var superior = mSupCm;
       var inferior = mInfCm;
-      anchoCm += lateral * 2;
-      largoCm += superior + inferior;
       var scale = 270 / Math.max(anchoCm, largoCm, 1);
       var w = anchoCm * scale;
       var h = largoCm * scale;
@@ -3273,12 +3153,13 @@
       var usarOrillos = config.usarOrillos;
 
       stage.innerHTML = generarSimuladorRolloSvg(ancho, largo, pad, mLat, mSup, mInf, usarOrillos);
-      var utilAncho = ancho;
-      var utilLargo = largo;
+      var useful = DoliopCanvases.geometry(config);
+      var utilAncho = useful.ancho;
+      var utilLargo = useful.largo;
       document.getElementById('previewUsableDimensions').textContent = utilAncho.toLocaleString('es-PE') + ' × ' + utilLargo.toLocaleString('es-PE') + ' cm';
       document.getElementById('previewUsableArea').textContent = (utilAncho * utilLargo / 10000).toFixed(2) + ' m²';
       var gross = DoliopCanvases.gross(config);
-      document.getElementById('previewCanvasType').textContent = 'Con márgenes: ' + gross.ancho.toLocaleString('es-PE') + ' × ' + gross.largo.toLocaleString('es-PE') + ' cm';
+      document.getElementById('previewCanvasType').textContent = 'Total: ' + gross.ancho.toLocaleString('es-PE') + ' × ' + gross.largo.toLocaleString('es-PE') + ' cm';
       document.getElementById('btnTipoLienzoRollo').setAttribute('aria-pressed', _tipoLienzoFase3 !== 'fijo');
       document.getElementById('btnTipoLienzoFijo').setAttribute('aria-pressed', _tipoLienzoFase3 === 'fijo');
 
@@ -3289,25 +3170,34 @@
       var lSup = document.getElementById('legendSupTxt');
       var lInf = document.getElementById('legendInfTxt');
       if (lPad) lPad.textContent = 'Separación (' + pad + ' cm)';
-      if (lLat) lLat.textContent = 'Margen lateral total (' + mLat + ' cm)';
+      if (lLat) lLat.textContent = 'Cada lateral (' + mLat + ' cm)';
       if (lSup) lSup.textContent = 'Margen superior (' + mSup + ' cm)';
       if (lInf) lInf.textContent = 'Margen inferior (' + mInf + ' cm)';
     }
     window.actualizarSimuladorRollo = actualizarSimuladorRollo;
 
+    function lienzosAsignadosFase3() {
+      var size = NestingTextil.gestorProductos.obtenerTallaActiva(_productoActivoKey);
+      var molds = NestingTextil.gestorProductos.obtenerMoldesPorTalla(_productoActivoKey, size) || [];
+      return DoliopCanvases.assigned(_lienzosFase3, molds, _moldesSecundariosIds);
+    }
     function actualizarResumenSidebarFase3() {
-      var moldes = NestingTextil.gestorProductos.obtenerMoldesPorTalla(_productoActivoKey, NestingTextil.gestorProductos.obtenerTallaActiva(_productoActivoKey)) || [];
-      var t2Moldes = moldes.filter(function(m) { return _moldesSecundariosIds.indexOf(m.id) !== -1; }).length;
-      if (t2Moldes > 0) _lienzosFase3.secondaryEnabled = true;
-      document.getElementById('btnEditarLienzo2').hidden = !_lienzosFase3.secondaryEnabled;
-      document.getElementById('btnAgregarLienzo2').hidden = _lienzosFase3.secondaryEnabled;
-      document.getElementById('boxLienzo2NoConfig').style.display = _lienzosFase3.secondaryEnabled ? 'none' : 'block';
-      document.getElementById('boxLienzo2Configurado').style.display = _lienzosFase3.secondaryEnabled ? 'grid' : 'none';
-      document.getElementById('summaryP2FabricRow').hidden = !_lienzosFase3.secondaryEnabled;
-      document.getElementById('summaryEditLienzo2').hidden = !_lienzosFase3.secondaryEnabled;
+      var before = _lienzosFase3.active;
+      var assigned = lienzosAsignadosFase3(), t2Moldes = assigned.counts.secundaria;
+      if (before !== _lienzosFase3.active) { cargarEditorLienzo(); return; }
+      for (var [index,key] of ['principal','secundaria'].entries()) {
+        var active = assigned.keys.includes(key);
+        document.getElementById('btnEditarLienzo' + (index+1)).hidden = !active;
+        document.getElementById('summaryBlockLienzo' + (index+1)).hidden = !active;
+      }
+      document.getElementById('btnAgregarLienzo2').hidden = t2Moldes > 0;
+      document.getElementById('boxLienzo2Configurado').hidden = !t2Moldes;
+      document.getElementById('summaryP2FabricRow').hidden = !t2Moldes;
+      document.getElementById('summaryEditLienzo2').hidden = !t2Moldes;
       document.getElementById('lienzo2MoldesHint').hidden = t2Moldes > 0;
+      if(t2Moldes)document.getElementById('canvasAssignmentGuide').hidden = true;
       document.getElementById('sumL2Moldes').textContent = t2Moldes + (t2Moldes === 1 ? ' molde' : ' moldes');
-      document.getElementById('lblDetalleTelaMoldesCount').textContent = (_lienzosFase3.active === 'principal' ? moldes.length - t2Moldes : t2Moldes) + ' moldes';
+      document.getElementById('lblDetalleTelaMoldesCount').textContent = assigned.counts[_lienzosFase3.active] + ' moldes';
 
       ['principal', 'secundaria'].forEach(function(key, index) {
         var config = _lienzosFase3[key];
@@ -3337,14 +3227,16 @@
         document.getElementById('sumL' + number + 'Largo').textContent = fmt(config.largo) + ' cm';
         document.getElementById('sumL' + number + 'Util').textContent = usable.area.toFixed(2) + ' m²';
         document.getElementById('sumL' + number + 'Padding').textContent = document.getElementById('inputSpacing').value + ' mm entre moldes';
-        document.getElementById('sumL' + number + 'Margen').textContent = 'Lat. ' + fmt(config.usarOrillos ? config.lateral : 0) + ' · Sup. ' + fmt(config.superior) + ' · Inf. ' + fmt(config.inferior) + ' cm';
+        document.getElementById('sumL' + number + 'Margen').textContent = 'Cada lateral ' + fmt(config.usarOrillos ? config.lateral : 0) + ' · Sup. ' + fmt(config.superior) + ' · Inf. ' + fmt(config.inferior) + ' cm';
         document.getElementById('sumL' + number + 'Hilo').textContent = !config.respetarHilo || config.hilo === 'libre' ? 'Libre' : (config.hilo === 'ancho' ? 'En el ancho' : 'En el largo');
       });
     }
     window.actualizarResumenSidebarFase3 = actualizarResumenSidebarFase3;
 
     function configurarSegundoLienzoDesdeFase3() {
-      seleccionarLienzoFase3('secundaria', true);
+      if (!guardarEditorLienzo()) return;
+      cambiarTabMoldesFase2('p1');setFiltroCanvasMoldes('todos');irAFase(2);
+      document.getElementById('canvasAssignmentGuide').hidden = false;
     }
     window.configurarSegundoLienzoDesdeFase3 = configurarSegundoLienzoDesdeFase3;
 
@@ -3592,7 +3484,6 @@
       _preparandoNesting = true;
       try {
       if (_nestingController) return;
-      document.getElementById('btnLanzarNesting').disabled=true;
       document.getElementById('btnStripNext').disabled=true;
       document.getElementById('dockStatusTexto').textContent='Preparando el pedido…';
       document.getElementById('cutRunStatus').textContent='Preparando el pedido · verificando telas y medidas';
@@ -3705,7 +3596,7 @@
         document.getElementById('cutRunStatus').textContent = 'Calculando plantillas y capas · ' + elapsedLabel + ' · continuará hasta terminar o hasta que lo detengas';
       }, 1000);
       // UI en estado ejecutando
-      document.getElementById('btnLanzarNesting').disabled = true;
+      document.getElementById('btnStripNext').disabled = true;
       document.getElementById('btnDetenerNesting').hidden = false;
       var elDockStatus = document.getElementById('dockStatusTexto');
       if (elDockStatus) elDockStatus.textContent = 'Ejecutando optimización...';
@@ -3753,11 +3644,13 @@
           rotacionesRelleno: rotRellVal,
           spacing: spacing,
           franja_devolucion_min_pct: returnThreshold,
+          franja_solo_una_capa: true,
           orientacion_acomodo: orientation,
           version_reglas: '0.3.19',
           iteracionesMax: iteracionesNesteo,
           iteracionesMaxRelleno: iteracionesNesteo,
           r15_activo: r15Activo,
+          ...(r15Activo ? {r15_version:'armonica-2'} : {}),
           r15_min_edge_length_mm: r15MinEdge,
           r15_activar_cascada: r15Cascada,
           r15_relleno_activo: r15RellenoActivo,
@@ -3844,7 +3737,7 @@
         if (elEng) elEng.textContent = 'Motor Listo';
         var elDot = document.getElementById('statusDot');
         if (elDot) elDot.style.background = '#10b981';
-        var elBtnL = document.getElementById('btnLanzarNesting');
+        var elBtnL = document.getElementById('btnStripNext');
         if (elBtnL) elBtnL.disabled = false;
         var elBtnD = document.getElementById('btnDetenerNesting');
         if (elBtnD) elBtnD.hidden = true;
@@ -3867,7 +3760,7 @@
         if (elDockSt) elDockSt.textContent = 'Error: ' + err.message;
         var elDot = document.getElementById('statusDot');
         if (elDot) elDot.style.background = '#ef4444';
-        var elBtnL = document.getElementById('btnLanzarNesting');
+        var elBtnL = document.getElementById('btnStripNext');
         if (elBtnL) elBtnL.disabled = false;
         var elBtnD = document.getElementById('btnDetenerNesting');
         if (elBtnD) elBtnD.hidden = true;
@@ -3881,7 +3774,6 @@
       } catch (validationError) {
         clearInterval(runElapsedTicker);
         if (_nestingController) { _nestingController.abort(); _nestingController=null; }
-        document.getElementById('btnLanzarNesting').disabled=false;
         document.getElementById('btnStripNext').disabled=false;
         document.getElementById('cutStop').hidden=true;
         document.getElementById('btnDetenerNesting').hidden=true;
@@ -3892,7 +3784,6 @@
       } finally {
         _preparandoNesting=false;
         var running=!!_nestingController||!!window.DoliopJobs?.active;
-        document.getElementById('btnLanzarNesting').disabled=running;
         document.getElementById('btnStripNext').disabled=running;
       }
     }
@@ -3903,7 +3794,7 @@
       if (_nestingController) _nestingController.abort();
       dockLog('Detención solicitada por el usuario.', 'warn');
       document.getElementById('dockStatusTexto').textContent = 'Detenido';
-      document.getElementById('btnLanzarNesting').disabled = false;
+      document.getElementById('btnStripNext').disabled = false;
       document.getElementById('btnDetenerNesting').hidden = true;
       window.DoliopNestingFeedback.end('cancelled','Puedes ajustar tu pedido y volver a intentarlo.');
     }
@@ -4057,7 +3948,7 @@
   <dialog id="cutSaveDialog" class="cut-save-dialog" aria-labelledby="cutSaveTitle" aria-describedby="cutSaveIntro">
     <form id="cutSaveForm">
       <p class="cut-eyebrow">PLAN DE PRODUCCIÓN</p><h2 id="cutSaveTitle">Vincula tu plan a los rollos</h2>
-      <p id="cutSaveIntro">Elige el rollo de cada tela. Guardaremos las plantillas, sus repeticiones, las medidas y las prendas en SQLite. El metraje no se descuenta al guardar.</p>
+      <p id="cutSaveIntro">Elige el rollo de cada tela. Guardaremos las plantillas, sus capas, las medidas y las prendas en SQLite. El metraje no se descuenta al guardar.</p>
       <div id="cutSaveOptions"></div><p id="cutSaveError" role="status" aria-live="polite"></p>
       <div class="cut-save-actions"><button id="cutSaveClose" type="button">Volver al plano</button><button id="cutConfirmSave" type="submit">Guardar en SQLite</button></div>
     </form>
@@ -4075,5 +3966,7 @@
     <p id="cutConsumptionError" role="status" aria-live="polite"></p>
     <div class="cut-save-actions"><button id="cutConsumptionClose" type="button">Volver sin descontar</button><button id="cutCommitCut" type="button">Confirmar y descontar tela</button></div>
   </dialog>
+  <script src="src/scripts/svg-reader-loader.js"></script>
+  <script type="module" src="src/scripts/svg-plans.js"></script>
 </body>
 </html>

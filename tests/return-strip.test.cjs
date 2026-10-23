@@ -25,8 +25,8 @@ test('invalid thresholds and dimensions never produce a fabricated return',()=>{
   const unavailable=strip.evaluarFranjaDevolucion({canvas:{ancho:1000,alto:1000},resultado:{porcentaje_uso:.2}});
   assert.equal(unavailable.corte_devolucion,false);
 });
-test('material balance uses the final rescue strip for consumption and return on every layer',()=>{
-  const evaluation=strip.calcularDevolucionFranja(1000,1000,800,0);
+test('material balance consumes the whole canvas for repeated layers even with a free band',()=>{
+  const evaluation=strip.calcularDevolucionFranja(1000,1000,800,0,{capas:3});
   const result=materials.generarReporteMateriales({
     materialCatalog:{f:{nombre:'Fixture',densidad_kg_m2:.2,precio_por_m2:4,ancho_rollo:1000,longitud_maxima_rollo:10000}},
     fabricsConfig:{principal:{ancho:1000,alto:1000,material_id:'f'}},
@@ -34,14 +34,36 @@ test('material balance uses the final rescue strip for consumption and return on
       resultado:{porcentaje_uso:.2},evaluacion_franja:evaluation,
       resultado_relleno:{producto_id:'rescue',unidades_colocadas_por_lienzo:1,total_unidades_producidas:3,resultado_combinado:{area_piezas_mm2:250000}}}]
   })[0];
-  assert.equal(result.total_cortado.longitud_m,2.4);
-  assert.equal(result.devuelto_al_rollo.area_m2,.6);
+  assert.equal(result.total_cortado.longitud_m,3);
+  assert.equal(result.devuelto_al_rollo.area_m2,0);
   assert.equal(result.desglose_plantillas[0].evaluacion_franja.umbral_devolucion_pct,0);
-  assert.ok(Math.abs(result.desglose_plantillas[0].resultado_final.porcentaje_uso_total-31.25)<.051);
+  assert.ok(Math.abs(result.desglose_plantillas[0].resultado_final.porcentaje_uso_total-25)<.051);
+});
+
+test('la devolución solo se permite para una capa de rollo, incluso con umbral cero',()=>{
+  const single=strip.calcularDevolucionFranja(1460,1460,800,0,{capas:1,tipo:'rollo'});
+  const layered=strip.calcularDevolucionFranja(1460,1460,800,0,{capas:2,tipo:'rollo'});
+  const fixed=strip.calcularDevolucionFranja(1460,1460,800,0,{capas:1,tipo:'fijo'});
+  assert.equal(single.corte_devolucion,true);assert.equal(single.punto_corte_mm,800);
+  for(const result of [layered,fixed]){assert.equal(result.corte_devolucion,false);assert.equal(result.punto_corte_mm,null);assert.equal(result.area_devuelta_m2,0);assert.equal(result.espacio_relleno_incluye_franja,true);}
+  assert.equal(layered.capas,2);assert.equal(layered.devolucion_permitida,false);
+  for(const capas of [0,-1,1.5,Infinity])assert.throws(()=>strip.calcularDevolucionFranja(1000,1000,800,0,{capas}));
+});
+
+test('el aviso de stock incluye los márgenes interiores de todas las capas y la residual',()=>{
+  const result=materials.generarReporteMateriales({
+    materialCatalog:{f:{nombre:'Tela de prueba',densidad_kg_m2:.2,precio_por_m2:4}},
+    fabricsConfig:{principal:{ancho:1460,alto:1460,material_id:'f',ancho_rollo_mm:1500,margen_largo_mm:40,longitud_disponible_rollo_mm:5250}},
+    sheets:[{repeticiones:3,used:1000},{repeticiones:1,used:800}].map(t=>({fabric_id:'principal',canvas:{ancho:1460,alto:1460},repeticiones:t.repeticiones,
+      resultado:{area_piezas_mm2:200000},evaluacion_franja:strip.calcularDevolucionFranja(1460,1460,t.used,0,{capas:t.repeticiones})}))
+  })[0];
+  assert.equal(result.longitud_total_consumida_mm,5180);assert.equal(result.longitud_fisica_mm,5340);
+  assert.equal(result.estado_rollo.longitud_consumida_m,5.34);assert.ok(result.porcentaje_consumo_rollo>100);assert.match(result.advertencia_rollo,/metraje requerido/);
 });
 test('progress messages translate real processing stages instead of displaying technical values',()=>{
   assert.equal(feedback.messageForLog('📊 Fase 7: Consolidando reporte final...'),'Comprobando medidas y cantidades');
   assert.equal(feedback.messageForLog('• Probando 2 sets de "fill"'),'Buscando espacio para prendas de rescate');
   assert.equal(feedback.messageForLog('Franja sobrante = 12% → Corte recto'),'Separando la franja que vuelve al rollo');
+  assert.equal(feedback.messageForLog('3 capas: largo completo, sin devolución al rollo.'),'Comprobando medidas y cantidades');
   assert.equal(feedback.messageForLog('El MCM de capacidades es 12'),null);
 });

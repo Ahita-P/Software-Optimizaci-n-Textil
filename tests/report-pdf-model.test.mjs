@@ -15,7 +15,7 @@ test('PDF shares weighted areas, kg and value with the interface without countin
   const r=record(),original=structuredClone(r),m=buildPdfModel(r),b=globalThis.DoliopResultBenefits.fromReport(r);
   assert.deepEqual(m.benefits,b);assert.equal(b.rescueUnits,3);assert.equal(b.total.area,12);assert.equal(b.rescue.area,1.5);assert.equal(b.rescue.kg,.375);assert.equal(b.rescue.cost,22.5);
   assert.equal(b.primaryEfficiency,50);assert.equal(b.efficiency,62.5);assert.equal(b.gain,12.5);
-  assert.equal(m.comparisonRows[0][3],'+12.50 pp');assert.equal(m.orders[1][2],'3');assert.deepEqual(r,original);
+  assert.equal(m.comparisonRows[0][3],'+12.50 %');assert.equal(m.orders[1][2],'3');assert.deepEqual(r,original);
 });
 test('requirements for two materials bound to the same roll add gross metres once',()=>{
   const m=buildPdfModel(record());assert.equal(m.rolls.length,1);assert.equal(m.rolls[0].meters,12.24);assert.equal(m.inventory,'pending');
@@ -43,4 +43,10 @@ test('a global rescue total is not repeated for each rescue product',()=>{
 test('fixed rescue requests show the remaining target without claiming it was met',()=>{
   const r=record();r.requests[1].quantity=5;let m=buildPdfModel(r);assert.equal(m.orders[1][3],'2 pendientes');
   r.rescue=5;m=buildPdfModel(r);assert.equal(m.orders[1][3],'Meta alcanzada');
+});
+
+test('free SVG analysis reports areas and layers without invented garments or inventory pending',()=>{
+ const r=record();r.data.source={kind:'svg_importado',analysis_only:true,contours:8};r.analysisOnly=true;r.imported=true;r.layers=2;r.requests=[];
+ r.row.solicitadas=0;r.row.producidas=0;r.bindings=[];
+ const m=buildPdfModel(r);assert.equal(m.inventory,'analysis');assert.match(m.status,/sin movimiento/);assert.equal(m.orders[0][1],'8');assert.equal(m.orders[0][2],'2');assert.equal(m.materials[0].rows[0][0],'Piezas del plano');
 });

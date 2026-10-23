@@ -1,8 +1,11 @@
 import { catalogReady } from './sqlite-catalog-sync.js';
 import { InventoryService } from '../services/inventory.js';
+import {appearanceLabel} from '../services/textile-appearance.mjs';
+import {setupAppearance} from './textile-appearance-form.js';
 await catalogReady;
 const db = window.DoliOpRollosDB;
 const $ = id => document.getElementById(id);
+const materialAppearance=setupAppearance('mat'),rollAppearance=setupAppearance('roll',true);
 const number = value => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(value) || 0);
 const money = value => 'S/ ' + new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -68,7 +71,7 @@ function renderList() {
   if (activeTab === 'materials') { renderMaterials(search); return; }
   let filtered = rolls.filter(roll => filterStatus(roll) &&
     (!$('inventoryMaterial').value || roll.material_id === $('inventoryMaterial').value) &&
-    fold([roll.lote, materialName(roll), roll.ubicacion].join(' ')).includes(search));
+    fold([roll.lote, materialName(roll), roll.ubicacion,appearanceLabel(roll)].join(' ')).includes(search));
   if ($('inventorySort').value === 'stock') filtered.sort((a,b) => available(a) - available(b));
   else if ($('inventorySort').value === 'material') filtered.sort((a,b) => materialName(a).localeCompare(materialName(b), 'es'));
   else filtered.sort((a,b) => (Date.parse(b.fechaIngreso) || 0) - (Date.parse(a.fechaIngreso) || 0));
@@ -91,6 +94,7 @@ function renderList() {
       '<td class="roll-cell-width" data-label="Ancho"><strong>' + number(roll.anchoRollo) + '<small> cm</small></strong></td>' +
       '<td class="roll-cell-stock" data-label="Disponible"><div class="roll-meter-label"><strong>' + number(available(roll)) + '<small> m</small></strong><span>de ' + number(roll.longRollo) + ' m</span></div><div class="roll-meter-track" aria-hidden="true"><span style="width:' + percentage(roll) + '%"></span></div><small class="roll-stock-note">' + (low(roll) ? 'Poco metraje' : statusOf(roll) === 'agotado' ? 'Sin existencias' : number(percentage(roll)) + '% restante') + '</small></td>' +
       '<td class="roll-cell-status">' + statusMarkup(roll) + '</td><td class="roll-cell-actions"><button class="roll-edit" type="button" aria-label="Editar rollo ' + escapeHtml(roll.lote) + '">Editar <span aria-hidden="true">↗</span></button></td>';
+    const look=document.createElement('small');look.className='textile-appearance-caption';look.textContent=appearanceLabel(roll);row.querySelector('.roll-open>span:last-child').append(look);
     row.querySelector('.roll-open').addEventListener('click', () => openDetail(roll.id));
     row.querySelector('.roll-edit').addEventListener('click', () => openRoll(roll.id));
     table.querySelector('tbody').append(row);
@@ -98,7 +102,7 @@ function renderList() {
   $('rollsGrid').replaceChildren(table);
 }
 function renderMaterials(search) {
-  const filtered = materials.filter(m => fold(m.nombre + ' ' + m.tipo).includes(search));
+  const filtered = materials.filter(m => fold(m.nombre + ' ' + m.tipo+' '+appearanceLabel(m)).includes(search));
   $('materialsCountLabel').textContent = filtered.length + ' de ' + materials.length + ' materiales';
   if (!filtered.length) {
     empty($('materialsGrid'), materials.length ? 'No encontramos ese material' : 'Cada tela tiene sus propiedades', materials.length ? 'Busca por el nombre del material o el tipo de tejido.' : 'Añade tu primer material para empezar a registrar rollos.', materials.length ? 'Limpiar búsqueda' : 'Registrar material', materials.length ? () => { $('rollsSearchInput').value = ''; renderList(); } : () => openMaterial());
@@ -111,6 +115,7 @@ function renderMaterials(search) {
     const card = document.createElement('article');
     card.className = 'material-studio-card';
     card.innerHTML = '<div class="material-card-heading"><span class="material-swatch" style="--material-color:' + color(mat.color) + '" aria-hidden="true"></span><span>' + escapeHtml(mat.tipo || 'Tejido') + '</span><button type="button" class="roll-edit" aria-label="Editar material ' + escapeHtml(mat.nombre) + '">Editar ↗</button></div><h3>' + escapeHtml(mat.nombre) + '</h3><dl class="material-properties"><div><dt>Densidad</dt><dd>' + number(mat.densidad_kg_m2 * 1000) + ' <small>g/m²</small></dd></div><div><dt>Precio por m²</dt><dd>' + money(mat.precio_por_m2) + '</dd></div></dl><button class="material-stock-link" type="button"><span><strong>' + number(meters) + ' m</strong><small>' + associated.length + (associated.length === 1 ? ' rollo registrado' : ' rollos registrados') + '</small></span><span aria-hidden="true">↗</span></button>';
+    const look=document.createElement('p');look.className='textile-appearance-caption';look.textContent=appearanceLabel(mat);card.querySelector('h3').after(look);
     card.querySelector('.roll-edit').addEventListener('click', () => openMaterial(mat.id));
     card.querySelector('.material-stock-link').addEventListener('click', () => selectMaterial(mat.id));
     $('materialsGrid').append(card);
@@ -185,6 +190,7 @@ function openDetail(id) {
   $('rollDetailGauge').innerHTML = '<strong>' + number(available(roll)) + '<small> m disponibles</small></strong><div class="roll-meter-track" aria-hidden="true"><span style="width:' + percentage(roll) + '%"></span></div><p>' + number(percentage(roll)) + '% de los ' + number(roll.longRollo) + ' m registrados</p>';
   const date = new Date(roll.fechaIngreso);
   const facts = [['Ancho del rollo',number(roll.anchoRollo)+' cm'],['Longitud total',number(roll.longRollo)+' m'],['Ubicación',roll.ubicacion || 'Sin ubicación asignada'],['Fecha de ingreso',Number.isNaN(date.getTime()) ? 'Sin fecha' : date.toLocaleDateString('es-PE',{day:'numeric',month:'short',year:'numeric'})],['Costo de compra',money(roll.costoTotal)]];
+  facts.push(['Aspecto de la tela',appearanceLabel(roll)]);
   $('rollDetailFacts').innerHTML = facts.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+escapeHtml(value)+'</dd></div>').join('');
   $('rollDetailDialog').showModal();
 }
@@ -206,6 +212,7 @@ async function openRoll(id = null) {
   $('selectRollMaterial').value = roll?.material_id || $('inventoryMaterial').value || materials[0].id;
   for (const [field,key,fallback] of [['inpRollAncho','anchoRollo',150],['inpRollLong','longRollo',80],['inpRollDisponible','longDisponible',80],['inpRollCosto','costoTotal',0],['selectRollEstado','estado','disponible'],['inpRollLote','lote',''],['inpRollUbicacion','ubicacion','']]) $(field).value = roll ? (roll[key] ?? fallback) : fallback;
   $('deleteRoll').hidden = !roll;
+  rollAppearance.load(roll||{},materials.find(m=>m.id===$('selectRollMaterial').value));
   updateFormMeter();
   $('modalRollForm').showModal();
 }
@@ -220,6 +227,7 @@ function openMaterial(id = null) {
     $(field).value = mat ? (mat[key] ?? fallback) : fallback;
   }
   $('inpMatColorHex').textContent = $('inpMatColor').value;
+  materialAppearance.load(mat||{});
   const count = rolls.filter(r => r.material_id === id).length;
   $('materialUsageNote').textContent = count ? 'Este material está vinculado a ' + count + (count === 1 ? ' rollo. Reasígnalo' : ' rollos. Reasígnalos') + ' antes de eliminarlo.' : '';
   $('deleteMaterial').hidden = !mat;
@@ -237,10 +245,11 @@ async function saveForm(event, kind) {
     if (roll) {
       const payload = {};
       for (const [field,key] of [['selectRollMaterial','material_id'],['inpRollAncho','anchoRollo'],['inpRollLong','longRollo'],['inpRollDisponible','longDisponible'],['inpRollCosto','costoTotal'],['selectRollEstado','estado'],['inpRollLote','lote'],['inpRollUbicacion','ubicacion']]) payload[key] = $(field).value.trim();
+      Object.assign(payload,rollAppearance.read());
       if (editingRoll) await db.updateRoll(editingRoll, payload);
       else await db.createRoll(payload);
     } else {
-      const payload = {nombre:$('inpMatNombre').value.trim(), densidad_kg_m2:$('inpMatDensidad').value, precio_por_m2:$('inpMatPrecio').value, tipo:$('selectMatTipo').value, color:$('inpMatColor').value};
+      const payload = {nombre:$('inpMatNombre').value.trim(), densidad_kg_m2:$('inpMatDensidad').value, precio_por_m2:$('inpMatPrecio').value, tipo:$('selectMatTipo').value, color:$('inpMatColor').value,...materialAppearance.read()};
       if (editingMaterial) await db.updateMaterial(editingMaterial,payload);
       else await db.createMaterial(payload);
     }
@@ -254,6 +263,7 @@ async function saveForm(event, kind) {
 }
 $('rollForm').addEventListener('submit', event => saveForm(event,'Roll'));
 $('materialForm').addEventListener('submit', event => saveForm(event,'Material'));
+$('selectRollMaterial').addEventListener('change',()=>rollAppearance.load(rollAppearance.read(),materials.find(m=>m.id===$('selectRollMaterial').value)));
 for (const kind of ['Roll','Material']) {
   const dialog = $('modal' + kind + 'Form');
   ['Close','Cancel'].forEach(action => $('btn' + action + kind + 'Form').addEventListener('click', () => { dialog.close(); if (kind === 'Material') rollAfterMaterial = false; }));

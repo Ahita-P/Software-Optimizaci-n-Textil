@@ -38,7 +38,7 @@
     if (!svgPath || typeof svgPath !== 'string') return [];
 
     var lineales = [];
-    var tokens = svgPath.match(/[a-zA-Z]|[-+]?[0-9]*\.?[0-9]+/g);
+    var tokens = svgPath.match(/[a-df-zA-DF-Z]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?/g);
     if (!tokens) return [];
 
     var i = 0;
@@ -186,6 +186,8 @@
     var parseVertices = (getGeom().parsearVerticesSvg) || NestingTextil.parsearVerticesSvg;
     var vertices = parseVertices(svgPath, false);
     if (vertices.length < 2) return [];
+    var signedArea=vertices.reduce(function(sum,p,i){var q=vertices[(i+1)%vertices.length];return sum+p.x*q.y-q.x*p.y;},0);
+    var winding=signedArea<0?-1:1;
 
     var lineales = detectarSegmentosLineales(svgPath);
 
@@ -227,8 +229,8 @@
       var angulo_deg = angulo_rad * RAD_TO_DEG;
 
       // Normal exterior
-      var nx = seg.dy / seg.longitud;
-      var ny = -seg.dx / seg.longitud;
+      var nx = winding * seg.dy / seg.longitud;
+      var ny = -winding * seg.dx / seg.longitud;
 
       bordes.push({
         inicio: { x: seg.inicio.x, y: seg.inicio.y },

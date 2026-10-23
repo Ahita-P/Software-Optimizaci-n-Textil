@@ -154,7 +154,7 @@ NestingTextil.ejecutarPipeline = function(entrada, motor, opciones) {
               if (rep.desglose_plantillas) {
                 for (var dp = 0; dp < rep.desglose_plantillas.length; dp++) {
                   var pInfo = rep.desglose_plantillas[dp];
-                  log('     • [' + pInfo.template_id + ' × ' + pInfo.repeticiones_fisicas + ' lienzos]: ' + pInfo.total_prendas_producidas + ' prendas | ' + pInfo.longitud_consumida_m + ' m | ' + pInfo.area_total_m2 + ' m² | ' + pInfo.peso_total_kg + ' kg ($' + pInfo.costo_total_usd + ')');
+                  log('     • [' + pInfo.template_id + ' × ' + pInfo.repeticiones_fisicas + ' capas]: ' + pInfo.total_prendas_producidas + ' prendas | ' + pInfo.longitud_consumida_m + ' m | ' + pInfo.area_total_m2 + ' m² | ' + pInfo.peso_total_kg + ' kg ($' + pInfo.costo_total_usd + ')');
                   log('       - Útil en prendas: ' + pInfo.piezas_utiles.porcentaje + '% (' + pInfo.piezas_utiles.peso_kg + ' kg)');
                   if (pInfo.evaluacion_franja) {
                     var ef = pInfo.evaluacion_franja;
@@ -292,6 +292,7 @@ function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
         // Construir un objeto sheet compatible para evaluarFranja30Porciento
         var sheetParaEval = {
           canvas: grupo.canvas,
+          repeticiones:pl.repeticiones,
           resultado: pl.resultado
         };
         var evalFranja = NestingTextil.evaluarFranja30Porciento(sheetParaEval, anchoRolloMm, entrada.config);
@@ -300,6 +301,8 @@ function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
 
         if (evalFranja.corte_30) {
           log('  ✂️ [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% (umbral ' + evalFranja.umbral_devolucion_pct + '%) → Corte recto en ' + evalFranja.punto_corte_mm + ' mm. Tela devuelta al rollo sin costo.');
+        } else if(pl.repeticiones>1) {
+          log('  • ['+pl.template_id+']: '+pl.repeticiones+' capas: largo completo, sin devolución al rollo.');
         } else if (evalFranja.franja_sobrante_mm > 0) {
           log('  🟡 [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% → Disponible para relleno.');
         }

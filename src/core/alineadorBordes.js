@@ -1,5 +1,5 @@
 /**
- * src/core/alineadorBordes.js — Regla R15: Pre-acoplamiento Aglomerativo de Super-Moldes
+ * src/core/alineadorBordes.js — Validación de supermoldes para la disposición armónica R15
  * 
  * Fachada principal modularizada del alineador de bordes y corte compartido (Common Line Cutting).
  * Delega la lógica especializada a submódulos en src/core/alineador/:
@@ -7,8 +7,9 @@
  * 1. geometriaSvg.js: Primitivas Bézier, muestreo de curvas y transformaciones geométricas.
  * 2. detectorBordes.js: Detección de segmentos lineales, fusión colineal y extracción de bordes rectos.
  * 3. validadorColisiones.js: Bounding Box y validación exacta de colisiones físicas con ClipperLib.
- * 4. acopladorSuperMoldes.js: Emparejamiento greedy, cascada de sobrantes y generación de Super-Moldes.
+ * 4. acopladorSuperMoldes.js: Selección geométrica de parejas, cascada acotada y alternativas flexibles.
  * 5. desempaquetadorSuperMoldes.js: Síntesis SVG combinada, desempaquetado de componentes y métricas.
+ * 6. politicaSuperMoldes.js / envolventeSuperMolde.js: Giros legales, bordes expuestos y envolventes conservadoras.
  */
 
 (function(root) {

@@ -1,6 +1,19 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createDraftWriter,validSelections,selectedSizes} from '../src/scripts/nesting-workspace-core.mjs';
+import {createDraftWriter,validSelections,selectedSizes,forSession} from '../src/scripts/nesting-workspace-core.mjs';
+test('a new native session restores preparation without reopening an earlier execution',()=>{
+  for(const token of [undefined,'previous-process']){
+    const draft={sessionId:token,phase:5,resultId:71,jobUid:'finished',view:{sheet:1},sizes:{p1:'M'},globals:{_productoActivoKey:'p1'},canvases:{principal:{ancho:150}},fields:{inputCantidad:{value:'100'}}};
+    const next=forSession(draft,'current-process');
+    assert.equal(next.phase,1);assert.equal(next.resultId,null);assert.equal(next.jobUid,null);assert.equal(next.view,null);
+    for(const key of ['sizes','globals','canvases','fields'])assert.deepEqual(next[key],draft[key]);
+    assert.equal(draft.resultId,71);assert.equal(next.sessionId,'current-process');
+  }
+});
+test('navigation within the same native session preserves progress and access to the current result',()=>{
+  const draft={sessionId:'same-process',phase:5,resultId:71,jobUid:'running',view:{sheet:1}};
+  assert.deepEqual(forSession(draft,'same-process'),draft);assert.equal(forSession(null,'same-process'),null);
+});
 test('navigation flush waits for the newest draft even when a previous SQLite write is slow',async()=>{
   let current=1,release;const writes=[];
   const writer=createDraftWriter(()=>({quantity:current}),async draft=>{writes.push(draft);if(writes.length===1)await new Promise(r=>release=r);});

@@ -2,6 +2,7 @@
   'use strict';
   var nt = root.NestingTextil = root.NestingTextil || {};
   var orientation = root.NestingOrientation || (typeof require==='function'?require('./orientacion'):null);
+  var search = root.NestingSearch || (typeof require==='function'?require('./busquedaGenetica'):null);
   nt.crearMotorNesting = function(options) {
     options = options || {};
     var cache = options.cache || nt.crearCacheLayouts();
@@ -24,16 +25,21 @@
       try {policy=orientation.policy(effective.orientacion_acomodo,canvas);}catch(error){return Promise.reject(error);}
       effective.placementOrientation=policy.edge;
       effective.placementObjective=policy.objective;
+      effective.searchVersion=search?.version||'general-1';
       // Descriptive labels are not sufficient to prove a layout can be reused.
       var key = cache.generarClave(pieces, run.fabricId || '', canvas, effective);
       var cached = cache.obtener(key);
       if (cached) return Promise.resolve(cached);
+      var {iteracionesMax,searchPhase,initialSearch,incumbent,...familyConfig}=effective;
+      var familyKey='incumbent|'+cache.generarClave(pieces,run.fabricId||'',canvas,familyConfig);
+      var previous=cache.obtener(familyKey);
+      if(previous?.fitsCompletely){effective.incumbent=previous;effective.initialSearch=previous.search_state||[];}
       calls++;
       var start = performance.now();
       return nt.nestOnce(pieces, canvas, effective).then(function(result) {
         elapsed += performance.now() - start;
         // A heuristic failure remains retryable; cache only confirmed complete layouts.
-        if (result.fitsCompletely) cache.guardar(key, result);
+        if (result.fitsCompletely) {cache.guardar(key, result);cache.guardar(familyKey,result);}
         return result;
       });
     }

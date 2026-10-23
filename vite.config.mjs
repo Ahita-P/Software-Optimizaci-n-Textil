@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
+import { pdfRuntime } from './scripts/pdf-runtime.mjs';
 
 export default defineConfig({
+  plugins: [pdfRuntime()],
   clearScreen: false,
   server: {
     port: 1420,

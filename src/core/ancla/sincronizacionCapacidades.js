@@ -13,7 +13,10 @@
     if(!Number.isSafeInteger(quantity)||quantity<1 || !pools.length)throw new Error('Pedido inválido para sincronizar las telas.');
     function evaluate(choices) {
       var rounded=roundedTarget(quantity,choices.map(c=>c.capacidad));if(!rounded)return null;
-      var cost=choices.reduce((n,c)=>n+c.area_corte_mm2*(rounded.target/c.capacidad),0);
+      var cost=choices.reduce((n,c)=>{
+        var layers=rounded.target/c.capacidad;
+        return n+(layers===1?c.area_corte_mm2:(c.area_lienzo_mm2??c.area_corte_mm2))*layers;
+      },0);
       return Object.assign(rounded,{cost,choices});
     }
     var baseline=evaluate(pools.map(p=>p[0])),best=baseline;
@@ -47,7 +50,8 @@
         var cut=strip.corte_30?strip.punto_corte_mm:group.canvas.alto;
         // Include outer margins and full roll width in the comparison when provided by the UI.
         var fabric=entry.telas[group.fabric_id],grossHeight=cut+(fabric.margen_largo_mm||0),grossWidth=fabric.ancho_bruto_mm||group.canvas.ancho;
-        pool.push({capacidad:capacity,resultadoLayout:subset,superMoldesMap:{},metricasR15:null,area_corte_mm2:grossHeight*grossWidth});
+        pool.push({capacidad:capacity,resultadoLayout:subset,superMoldesMap:{},metricasR15:null,
+          area_corte_mm2:grossHeight*grossWidth,area_lienzo_mm2:(group.canvas.alto+(fabric.margen_largo_mm||0))*grossWidth});
       }
       pools.push(pool);maxima.push(info.capacidad);
     }

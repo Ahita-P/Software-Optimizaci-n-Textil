@@ -15,7 +15,7 @@ for case in manifest['cases']:
     reader = PdfReader(file)
     texts = [page.extract_text() or '' for page in reader.pages]
     content = '\n'.join(texts)
-    assert not re.search(r'iteraciones|registro t[eé]cnico|SVGnest|Deepnest|WASM|NO_DEBE_EXPORTARSE|USD', content, re.I), file
+    assert not re.search(r'iteraciones|registro t[eé]cnico|SVGnest|Deepnest|WASM|NO_DEBE_EXPORTARSE|USD|\bpp\b|puntos porcentuales', content, re.I), file
     assert 'REPORTE DE CORTE' in content
     drawings = [(i + 1, re.search(r'PLANO (P\d+) /', text)) for i, text in enumerate(texts)]
     drawings = [(i, match[1]) for i, match in drawings if match]
@@ -24,7 +24,7 @@ for case in manifest['cases']:
     for text in texts:
         if 'Qué aporta el rescate' in text:
             assert all(label in text for label in ['Sin rescate', 'Con rescate', 'Peso de merma', 'Valor en merma']), file
-        if 'Guía para realizar los cortes' in text:
+        if 'Guía de planos y capas' in text:
             assert 'P01' in text, (file, 'Guía separada de su tabla')
     pages = []
     with pdfplumber.open(file) as pdf:
@@ -54,7 +54,8 @@ for case in manifest['cases']:
     if case['label'] == 'rescate-sin-prendas':
         assert 'No se colocaron prendas de rescate completas' in content
     if case['label'] == 'muchas-repeticiones':
-        assert '1,000 CORTES EN TOTAL' in content
+        assert '1,000 CAPAS EN TOTAL' in content
+    assert not re.search(r'REALIZAR \S+ CORTES? EN TOTAL|P[12] / corte|Prendas por corte|Repeticiones de corte', content), file
     if case['label'] == 'anterior-sin-plan':
         assert 'Rescate desactivado' not in content
     inspection.append({'case': case['label'], 'pages': pages, 'drawings': drawings})

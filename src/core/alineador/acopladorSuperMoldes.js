@@ -1,448 +1,129 @@
-// Emparejamiento de bordes compartidos y cascada, conservando instancias de corte.
-
+/* R15 pairs compatible contours; cascades stay small and can be relaxed without losing molds. */
 (function(root) {
   'use strict';
-
-  var NestingTextil = root.NestingTextil || {};
-
-  var geom = null;
-  var det = null;
-  var col = null;
-  var des = null;
-  var generatePairs = null;
-
-  if (typeof require === 'function') {
-    try { geom = require('./geometriaSvg'); } catch(e) {}
-    try { det = require('./detectorBordes'); } catch(e) {}
-    try { col = require('./validadorColisiones'); } catch(e) {}
-    try { des = require('./desempaquetadorSuperMoldes'); } catch(e) {}
-    try { generatePairs = require('./paresBordes'); } catch(e) {}
+  var nt=root.NestingTextil=root.NestingTextil||{};
+  var policy=typeof require==='function'?require('./politicaSuperMoldes'):nt.politicaSuperMoldes;
+  var generate=typeof require==='function'?require('./paresBordes'):nt.generateBorderPairs;
+  var geom=typeof require==='function'?require('./geometriaSvg'):nt.geometriaSvg;
+  var det=typeof require==='function'?require('./detectorBordes'):nt.detectorBordes;
+  var des=typeof require==='function'?require('./desempaquetadorSuperMoldes'):nt.desempaquetadorSuperMoldes;
+  var DEFAULTS={min_edge_length_mm:50,min_edge_ratio:.70,tolerance_angle_deg:1,activar_cascada:true,max_componentes:4};
+  function settings(config){return Object.assign({},DEFAULTS,config);}
+  function generarParesCandidatos(pieces,config) {
+    return generate(pieces,settings(config),{extract:det.extraerBordesRectos,parallel:geom.sonParalelos,rotate:geom.rotarPunto});
   }
-
-  function getGeom() { return geom || NestingTextil.geometriaSvg || {}; }
-  function getDet() { return det || NestingTextil.detectorBordes || {}; }
-  function getCol() { return col || NestingTextil.validadorColisiones || {}; }
-  function getDes() { return des || NestingTextil.desempaquetadorSuperMoldes || {}; }
-
-  var CONFIG_DEFAULT = {
-    min_edge_length_mm: 50,
-    min_edge_ratio: 0.70,
-    tolerance_angle_deg: 1.0,
-    activar_cascada: true
-  };
-
-  /**
-   * Genera todos los pares candidatos de bordes alineables entre piezas del mismo tipo
-   * o de tipos complementarios, ordenados por mayor ahorro de corte.
-   */
-  function generarParesCandidatos(piezasExpandidas, config) {
-    config = config || CONFIG_DEFAULT;
-    var minEdge = config.min_edge_length_mm || CONFIG_DEFAULT.min_edge_length_mm;
-    var tolAngle = config.tolerance_angle_deg || CONFIG_DEFAULT.tolerance_angle_deg;
-    var minRatio = (config.min_edge_ratio !== undefined) ? config.min_edge_ratio : CONFIG_DEFAULT.min_edge_ratio;
-
-    var extraerBordes = (getDet().extraerBordesRectos) || NestingTextil.extraerBordesRectos;
-    var sonParalelos = (getGeom().sonParalelos) || NestingTextil.geometriaSvg.sonParalelos;
-    var rotP = (getGeom().rotarPunto) || NestingTextil.rotarPunto;
-
-    return (generatePairs || NestingTextil.generateBorderPairs)(piezasExpandidas, {
-      min_edge_length_mm:minEdge, tolerance_angle_deg:tolAngle, min_edge_ratio:minRatio
-    }, {extract:extraerBordes,parallel:sonParalelos,rotate:rotP});
+  function instances(pieces) {
+    var result=[];
+    pieces.forEach((p,index)=>{
+      var quantity=p.cantidad_total??1;
+      if(!Number.isSafeInteger(quantity)||quantity<1)throw new Error('Cantidad de molde inválida para R15.');
+      for(var i=0;i<quantity;i++)result.push(Object.assign({},p,{
+        molde_id:p.molde_id??p.id,cantidad_total:1,id_unico:String(p.molde_id??p.id)+'_'+index+'_inst_'+i,
+        rotaciones_permitidas:p.rotaciones_permitidas||[0,180],rotacion_deg:0,offset_x:0,offset_y:0}));
+    });
+    return result;
   }
-
-  /**
-   * Obtiene los bordes rectos exteriores de un Super-Molde.
-   */
-  function obtenerBordesExteriorSuperMolde(superMolde, minEdge) {
-    var bordes = [];
-    var extraerBordes = (getDet().extraerBordesRectos) || NestingTextil.extraerBordesRectos;
-    var transfBorde = (getGeom().transformarBorde) || NestingTextil.geometriaSvg.transformarBorde;
-
-    for (var i = 0; i < superMolde.componentes.length; i++) {
-      var comp = superMolde.componentes[i];
-      var bordesComp = extraerBordes(comp.svgPath, minEdge);
-      for (var b = 0; b < bordesComp.length; b++) {
-        var bordeTransformado = transfBorde(
-          bordesComp[b],
-          comp.rotacion_deg || 0,
-          comp.offset_x || 0,
-          comp.offset_y || 0
-        );
-        bordes.push(bordeTransformado);
-      }
-    }
-    return bordes;
+  function eligible(piece) {
+    // Compound contours and unsupported SVG commands remain independent physical pieces.
+    var path=piece.svgPath||'';
+    return path&&(path.match(/[Mm]/g)||[]).length===1&&!/[AaSsTt]/.test(path);
   }
-
-  // Acopla instancias completas; mantiene sus transformaciones para desempaquetarlas.
-  function crearSuperMoldes(piezas, canvas, config) {
-    config = config || {};
-    var minEdge = config.min_edge_length_mm || CONFIG_DEFAULT.min_edge_length_mm;
-    var activarCascada = config.activar_cascada !== undefined ? config.activar_cascada : CONFIG_DEFAULT.activar_cascada;
-    var prefijoId = config.prefijo_id || (config.producto_id ? ('SM_' + config.producto_id + '_') : 'SM_');
-
-    var parseOriginal = (getGeom().parsearVerticesSvg) || NestingTextil.parsearVerticesSvg;
-    var verticesPorGeometria = new Map();
-    var parseVerts = function(path) {
-      if (!verticesPorGeometria.has(path)) verticesPorGeometria.set(path, parseOriginal(path));
-      return verticesPorGeometria.get(path);
-    };
-    var rotP = (getGeom().rotarPunto) || NestingTextil.rotarPunto;
-    var sonParalelos = (getGeom().sonParalelos) || NestingTextil.geometriaSvg.sonParalelos;
-    var interRot = (getGeom().interseccionRotaciones) || NestingTextil.geometriaSvg.interseccionRotaciones;
-    var extraerBordes = (getDet().extraerBordesRectos) || NestingTextil.extraerBordesRectos;
-
-    var calcBBox = (getCol().calcularBBox) || NestingTextil.validadorColisiones.calcularBBox;
-    var calcBBoxSM = (getCol().calcularBBoxSuperMolde) || NestingTextil.validadorColisiones.calcularBBoxSuperMolde;
-    var poligonosSeSolapan = (getCol().poligonosSeSolapan) || NestingTextil.validadorColisiones.poligonosSeSolapan;
-    var getClipper = (getCol().obtenerClipperLib) || NestingTextil.validadorColisiones.obtenerClipperLib;
-    var calcVecAcople = (getCol().calcularVectorAcoplamiento) || NestingTextil.validadorColisiones.calcularVectorAcoplamiento;
-
-    var construirSvgSM = (getDes().construirSvgSuperMolde) || NestingTextil.construirSvgSuperMolde;
-
-    // ── Paso 1: Expandir piezas a instancias individuales ──
-    var instancias = [];
-    for (var i = 0; i < piezas.length; i++) {
-      var p = piezas[i];
-      var qty = p.cantidad_total || 1;
-      for (var j = 0; j < qty; j++) {
-        instancias.push({
-          molde_id: p.molde_id || p.id,
-          nombre: p.nombre || p.molde_id || p.id,
-          svgPath: p.svgPath || '',
-          color: p.color || '#3498db',
-          rotaciones_permitidas: p.rotaciones_permitidas || [0, 180],
-          permitir_espejo: !!p.permitir_espejo,
-          instancia_idx: j,
-          id_unico: (p.molde_id || p.id) + '_inst_' + j
-        });
-      }
-    }
-
-    var totalPiezas = instancias.length;
-
-    if (totalPiezas < 2) {
-      return {
-        piezasParaMotor: piezas,
-        superMoldesMap: {},
-        metricas: { moldes_juntados: 0, total_piezas: totalPiezas, longitud_compartida_mm: 0, lineas_compartidas: [] }
-      };
-    }
-
-    // ── Paso 2: Generar pares candidatos ──
-    var paresCandidatos = generarParesCandidatos(instancias, config);
-
-    // ── Paso 3: Emparejamiento primario (Greedy de a 2) ──
-    var usada = {};
-    var superMoldes = [];
-    var superMoldeId = 0;
-
-    for (var pi = 0; pi < paresCandidatos.length; pi++) {
-      var par = paresCandidatos[pi];
-      var idxA = par.indice_pieza_a;
-      var idxB = par.indice_pieza_b;
-
-      if (usada[idxA] || usada[idxB]) continue;
-
-      var piezaA = instancias[idxA];
-      var piezaB = instancias[idxB];
-
-      if (!piezaA.svgPath || !piezaB.svgPath) continue;
-
-      var bordeA = par.borde_a;
-      var bordeB = par.borde_b;
-      var rotB = par.rotacion_b_deg;
-
-      var vector = calcVecAcople(bordeA, bordeB, rotB);
-
-      var verticesA = parseVerts(piezaA.svgPath);
-      var verticesB = parseVerts(piezaB.svgPath);
-
-      var bboxA = calcBBox(verticesA, 0, 0, 0);
-      var bboxB = calcBBox(verticesB, rotB, vector.dx, vector.dy);
-
-      var smMinX = Math.min(bboxA.minX, bboxB.minX);
-      var smMaxX = Math.max(bboxA.maxX, bboxB.maxX);
-      var smMinY = Math.min(bboxA.minY, bboxB.minY);
-      var smMaxY = Math.max(bboxA.maxY, bboxB.maxY);
-      var smWidth = smMaxX - smMinX;
-      var smHeight = smMaxY - smMinY;
-
-      if (smWidth > canvas.ancho || smHeight > canvas.alto) continue;
-
-      var clipper = getClipper();
-      if (poligonosSeSolapan(verticesA, 0, 0, 0, verticesB, rotB, vector.dx, vector.dy, clipper)) {
-        continue;
-      }
-
-      var smId = prefijoId + superMoldeId;
-      superMoldeId++;
-
-      var smOriginX = Math.min(bboxA.minX, bboxB.minX);
-      var smOriginY = Math.min(bboxA.minY, bboxB.minY);
-
-      var lenA = bordeA.longitud;
-      var minL = par.longitud_compartida || Math.min(lenA, bordeB.longitud);
-      var cAx = (bordeA.inicio.x + bordeA.fin.x) / 2;
-      var cAy = (bordeA.inicio.y + bordeA.fin.y) / 2;
-      var ux = (bordeA.fin.x - bordeA.inicio.x) / (lenA || 1);
-      var uy = (bordeA.fin.y - bordeA.inicio.y) / (lenA || 1);
-      var halfL = minL / 2;
-
-      var pInicioComp = { x: cAx - ux * halfL - smOriginX, y: cAy - uy * halfL - smOriginY };
-      var pFinComp = { x: cAx + ux * halfL - smOriginX, y: cAy + uy * halfL - smOriginY };
-
-      var sm = {
-        id: smId,
-        tipo: 'super_molde',
-        componentes: [
-          {
-            molde_id: piezaA.molde_id,
-            id_unico: piezaA.id_unico,
-            nombre: piezaA.nombre,
-            svgPath: piezaA.svgPath,
-            color: piezaA.color,
-            rotacion_deg: 0,
-            offset_x: -smOriginX,
-            offset_y: -smOriginY,
-            rotaciones_permitidas: piezaA.rotaciones_permitidas
-          },
-          {
-            molde_id: piezaB.molde_id,
-            id_unico: piezaB.id_unico,
-            nombre: piezaB.nombre,
-            svgPath: piezaB.svgPath,
-            color: piezaB.color,
-            rotacion_deg: rotB,
-            offset_x: vector.dx - smOriginX,
-            offset_y: vector.dy - smOriginY,
-            rotaciones_permitidas: piezaB.rotaciones_permitidas
-          }
-        ],
-        lineas_compartidas: [{
-          componentes: [piezaA.id_unico,piezaB.id_unico],
-          inicio: pInicioComp,
-          fin: pFinComp,
-          longitud: minL
-        }],
-        rotaciones_permitidas: interRot(
-          piezaA.rotaciones_permitidas,
-          piezaB.rotaciones_permitidas
-        )
-      };
-
-      superMoldes.push(sm);
-      usada[idxA] = true;
-      usada[idxB] = true;
-    }
-
-    // ── Paso 4: Acoplamiento en cascada de sobrantes ──
-    if (activarCascada && superMoldes.length > 0) {
-      for (var si = 0; si < superMoldes.length; si++) {
-        var smActual = superMoldes[si];
-
-        for (var ui = 0; ui < instancias.length; ui++) {
-          if (usada[ui]) continue;
-
-          var sobrante = instancias[ui];
-          if (!sobrante.svgPath) continue;
-
-          var bordesSobrante = extraerBordes(sobrante.svgPath, minEdge);
-          if (bordesSobrante.length === 0) continue;
-
-          var bordesSM = obtenerBordesExteriorSuperMolde(smActual, minEdge);
-
-          var mejorAcople = null;
-          var mejorAhorro = 0;
-
-          for (var bs = 0; bs < bordesSM.length; bs++) {
-            for (var bo = 0; bo < bordesSobrante.length; bo++) {
-              var rotsSobrante = sobrante.rotaciones_permitidas || [0, 180];
-              for (var rs = 0; rs < rotsSobrante.length; rs++) {
-                var rotSob = rotsSobrante[rs];
-                var angSob = bordesSobrante[bo].angulo_deg + rotSob;
-
-                if (sonParalelos(bordesSM[bs].angulo_deg, angSob, config.tolerance_angle_deg || CONFIG_DEFAULT.tolerance_angle_deg)) {
-                  var ahorro = Math.min(bordesSM[bs].longitud, bordesSobrante[bo].longitud);
-                  var maxLen = Math.max(bordesSM[bs].longitud, bordesSobrante[bo].longitud);
-                  var minRat = (config.min_edge_ratio !== undefined) ? config.min_edge_ratio : CONFIG_DEFAULT.min_edge_ratio;
-                  if (maxLen > 0 && (ahorro / maxLen) < minRat) continue;
-
-                  var nSob_rot = rotP(bordesSobrante[bo].normal.x, bordesSobrante[bo].normal.y, rotSob);
-                  var dotNorm = (bordesSM[bs].normal.x * nSob_rot.x) + (bordesSM[bs].normal.y * nSob_rot.y);
-                  if (dotNorm > -0.85) continue;
-
-                  if (ahorro > mejorAhorro) {
-                    var vecAcople = calcVecAcople(bordesSM[bs], bordesSobrante[bo], rotSob);
-                    
-                    var verticesSob = parseVerts(sobrante.svgPath);
-                    var bboxSob = calcBBox(verticesSob, rotSob, vecAcople.dx, vecAcople.dy);
-                    var bboxSM = calcBBoxSM(smActual);
-
-                    var unionWidth = Math.max(bboxSM.maxX, bboxSob.maxX) - Math.min(bboxSM.minX, bboxSob.minX);
-                    var unionHeight = Math.max(bboxSM.maxY, bboxSob.maxY) - Math.min(bboxSM.minY, bboxSob.minY);
-
-                    if (unionWidth <= canvas.ancho && unionHeight <= canvas.alto) {
-                      var seSolapa = false;
-                      var clipperCas = getClipper();
-                      for (var ci = 0; ci < smActual.componentes.length; ci++) {
-                        var comp = smActual.componentes[ci];
-                        var vertComp = parseVerts(comp.svgPath);
-                        if (poligonosSeSolapan(vertComp, comp.rotacion_deg || 0, comp.offset_x || 0, comp.offset_y || 0,
-                                               verticesSob, rotSob, vecAcople.dx, vecAcople.dy, clipperCas)) {
-                          seSolapa = true;
-                          break;
-                        }
-                      }
-
-                      if (!seSolapa) {
-                        mejorAhorro = ahorro;
-                        mejorAcople = {
-                          borde_sm: bordesSM[bs],
-                          borde_sobrante: bordesSobrante[bo],
-                          rotacion_deg: rotSob,
-                          vector: vecAcople,
-                          longitud_compartida: ahorro
-                        };
-                      }
-                    }
-                  }
-                }
-              }
+  function normalize(group,geometry) {
+    var origin=geometry.box(group.componentes,0);
+    return Object.assign({},group,{
+      componentes:group.componentes.map(c=>Object.assign({},c,{offset_x:(c.offset_x||0)-origin.minX,offset_y:(c.offset_y||0)-origin.minY})),
+      lineas_compartidas:group.lineas_compartidas.map(l=>Object.assign({},l,{
+        inicio:{x:l.inicio.x-origin.minX,y:l.inicio.y-origin.minY},fin:{x:l.fin.x-origin.minX,y:l.fin.y-origin.minY}}))});
+  }
+  function output(groups,all,geometry,prefix) {
+    var map={},pieces=[],used=new Set(),lines=[];
+    groups.forEach((group,index)=>{
+      var sm=normalize(group,geometry),path=des.construirSvgSuperMolde(sm,geometry.points);
+      if(!path)return; // A disconnected or invalid envelope must never hide a component from the solver.
+      sm.id=(prefix||'SM_')+index;sm.tipo='super_molde';
+      sm.componentes.forEach(c=>used.add(c.id_unico));map[sm.id]=sm;lines.push(...sm.lineas_compartidas);
+      pieces.push({molde_id:sm.id,nombre:'Super-Molde ('+sm.componentes.length+' piezas)',cantidad_total:1,qty_per_unit:1,
+        svgPath:path,color:sm.componentes[0].color,rotaciones_permitidas:sm.rotaciones_permitidas,
+        permitir_espejo:false,es_super_molde:true,super_molde_id:sm.id});
+    });
+    var loose=new Map();
+    all.filter(p=>!used.has(p.id_unico)).forEach(p=>{
+      // Preserve metadata and geometry if a mold did not enter any accepted group.
+      var key=JSON.stringify([p.molde_id,p.svgPath,p.poligono,p.rotaciones_permitidas,p.permitir_espejo]);
+      if(!loose.has(key))loose.set(key,Object.assign({},p,{cantidad_total:0}));
+      loose.get(key).cantidad_total++;
+    });
+    loose.forEach(p=>{delete p.id_unico;delete p.rotacion_deg;delete p.offset_x;delete p.offset_y;pieces.push(p);});
+    var shared=lines.reduce((n,l)=>n+l.longitud,0);
+    return {piezasParaMotor:pieces,superMoldesMap:map,metricas:{moldes_juntados:used.size,total_piezas:all.length,
+      longitud_compartida_mm:shared,longitud_compartida_m:shared/1000,super_moldes_creados:Object.keys(map).length,lineas_compartidas:lines}};
+  }
+  function crearSuperMoldes(pieces,canvas,config) {
+    config=settings(config);
+    var all=instances(pieces),geometry=policy.create(canvas,config),pairs=generarParesCandidatos(all,config);
+    var cache=new Map(),candidates=[],types=new Map(),typeByPiece=all.map(p=>{
+      var key=JSON.stringify([p.svgPath,p.rotaciones_permitidas]);
+      if(!types.has(key))types.set(key,types.size);return types.get(key);
+    }),canGroup=all.map(eligible);
+    // Evaluate geometry once per compatible border/type/rotation; copies only consume instances.
+    pairs.forEach(pair=>{
+      var a=all[pair.indice_pieza_a],b=all[pair.indice_pieza_b];
+      if(!canGroup[pair.indice_pieza_a]||!canGroup[pair.indice_pieza_b])return;
+      var key=JSON.stringify([typeByPiece[pair.indice_pieza_a],typeByPiece[pair.indice_pieza_b],pair.borde_a.indice_segmento,pair.borde_b.indice_segmento,pair.rotacion_b_deg]);
+      if(!cache.has(key))cache.set(key,geometry.attach({componentes:[a],lineas_compartidas:[]},b,pair.borde_a,pair.borde_b,pair.rotacion_b_deg));
+      var match=cache.get(key);if(match)candidates.push({pair,match});
+    });
+    candidates.sort((a,b)=>policy.compare(a.match,b.match,config.priorizar_borde_largo));
+    var used=new Set(),groups=[];
+    candidates.forEach(({pair,match})=>{
+      var a=all[pair.indice_pieza_a],b=all[pair.indice_pieza_b];if(used.has(a.id_unico)||used.has(b.id_unico))return;
+      var group=Object.assign({},match,{componentes:match.componentes.map((c,i)=>Object.assign({},i?b:a,{
+        rotacion_deg:c.rotacion_deg,offset_x:c.offset_x,offset_y:c.offset_y})),
+        lineas_compartidas:match.lineas_compartidas.map(l=>Object.assign({},l,{componentes:[a.id_unico,b.id_unico]}))});
+      group.pareja_inicial={componentes:group.componentes.slice(),lineas_compartidas:group.lineas_compartidas.slice(),
+        rotaciones_permitidas:group.rotaciones_permitidas,calidad:group.calidad};
+      groups.push(group);used.add(a.id_unico);used.add(b.id_unico);
+    });
+    if(config.activar_cascada)groups.forEach((group,index)=>{
+      var max=Math.max(2,Math.floor(config.max_componentes));
+      while(group.componentes.length<max) {
+        var best=null,chosen=null;
+        for(var p of all) {
+          if(used.has(p.id_unico)||!eligible(p))continue;
+          var rotations=[...new Set(group.rotaciones_permitidas.flatMap(g=>p.rotaciones_permitidas.map(r=>policy.angle(r-g))))];
+          for(var a of geometry.exterior(group))for(var b of geometry.borderList(p.svgPath)) {
+            if(Math.min(a.longitud,b.longitud)/Math.max(a.longitud,b.longitud)<config.min_edge_ratio)continue;
+            for(var r of rotations) {
+              var normal=geom.rotarPunto(b.normal.x,b.normal.y,r);
+              if(a.normal.x*normal.x+a.normal.y*normal.y>-.85)continue;
+              var candidate=geometry.attach(group,p,a,b,r);
+              if(candidate&&(!best||policy.compare(candidate,best,config.priorizar_borde_largo)<0)){best=candidate;chosen=p;}
             }
           }
-
-          if (mejorAcople) {
-            smActual.componentes.push({
-              molde_id: sobrante.molde_id,
-              id_unico: sobrante.id_unico,
-              nombre: sobrante.nombre,
-              svgPath: sobrante.svgPath,
-              color: sobrante.color,
-              rotacion_deg: mejorAcople.rotacion_deg,
-              offset_x: mejorAcople.vector.dx,
-              offset_y: mejorAcople.vector.dy,
-              rotaciones_permitidas: sobrante.rotaciones_permitidas
-            });
-
-            var lenBSM = mejorAcople.borde_sm.longitud;
-            var minLCas = mejorAcople.longitud_compartida;
-            var cAxCas = (mejorAcople.borde_sm.inicio.x + mejorAcople.borde_sm.fin.x) / 2;
-            var cAyCas = (mejorAcople.borde_sm.inicio.y + mejorAcople.borde_sm.fin.y) / 2;
-            var uxCas = (mejorAcople.borde_sm.fin.x - mejorAcople.borde_sm.inicio.x) / (lenBSM || 1);
-            var uyCas = (mejorAcople.borde_sm.fin.y - mejorAcople.borde_sm.inicio.y) / (lenBSM || 1);
-            var halfLCas = minLCas / 2;
-
-            smActual.lineas_compartidas.push({
-              componentes: smActual.componentes.map(function(c){return c.id_unico;}),
-              inicio: { x: cAxCas - uxCas * halfLCas, y: cAyCas - uyCas * halfLCas },
-              fin: { x: cAxCas + uxCas * halfLCas, y: cAyCas + uyCas * halfLCas },
-              longitud: minLCas
-            });
-
-            smActual.rotaciones_permitidas = interRot(
-              smActual.rotaciones_permitidas,
-              sobrante.rotaciones_permitidas
-            );
-
-            usada[ui] = true;
-          }
         }
+        if(!best)break;
+        best.pareja_inicial=group.pareja_inicial;group=best;groups[index]=group;used.add(chosen.id_unico);
       }
-    }
-
-    // ── Paso 5: Construir la lista final para el motor ──
-    var piezasParaMotor = [];
-    var superMoldesMap = {};
-
-    for (var smi = 0; smi < superMoldes.length; smi++) {
-      var smFinal = superMoldes[smi];
-      var svgCombinado = construirSvgSM(smFinal);
-
-      piezasParaMotor.push({
-        molde_id: smFinal.id,
-        nombre: 'Super-Molde (' + smFinal.componentes.length + ' piezas)',
-        cantidad_total: 1,
-        qty_per_unit: 1,
-        svgPath: svgCombinado,
-        color: smFinal.componentes[0].color,
-        rotaciones_permitidas: smFinal.rotaciones_permitidas,
-        permitir_espejo: false,
-        es_super_molde: true,
-        super_molde_id: smFinal.id
-      });
-
-      superMoldesMap[smFinal.id] = smFinal;
-    }
-
-    // Agregar piezas sueltas (no usadas)
-    var piezasSueltasPorMolde = {};
-    for (var ui2 = 0; ui2 < instancias.length; ui2++) {
-      if (usada[ui2]) continue;
-      var inst = instancias[ui2];
-      var key = inst.molde_id;
-      if (!piezasSueltasPorMolde[key]) {
-        piezasSueltasPorMolde[key] = {
-          molde_id: inst.molde_id,
-          nombre: inst.nombre,
-          svgPath: inst.svgPath,
-          color: inst.color,
-          rotaciones_permitidas: inst.rotaciones_permitidas,
-          permitir_espejo: inst.permitir_espejo,
-          cantidad_total: 0,
-          qty_per_unit: 1
-        };
-      }
-      piezasSueltasPorMolde[key].cantidad_total++;
-    }
-
-    var keysSueltas = Object.keys(piezasSueltasPorMolde);
-    for (var ks = 0; ks < keysSueltas.length; ks++) {
-      piezasParaMotor.push(piezasSueltasPorMolde[keysSueltas[ks]]);
-    }
-
-    // ── Métricas ──
-    var moldesJuntados = 0;
-    var longitudCompartidaTotal = 0;
-    var lineasCompartidasGlobal = [];
-
-    for (var mi = 0; mi < superMoldes.length; mi++) {
-      moldesJuntados += superMoldes[mi].componentes.length;
-      for (var li = 0; li < superMoldes[mi].lineas_compartidas.length; li++) {
-        longitudCompartidaTotal += superMoldes[mi].lineas_compartidas[li].longitud;
-        lineasCompartidasGlobal.push(superMoldes[mi].lineas_compartidas[li]);
-      }
-    }
-
-    return {
-      piezasParaMotor: piezasParaMotor,
-      superMoldesMap: superMoldesMap,
-      metricas: {
-        moldes_juntados: moldesJuntados,
-        total_piezas: totalPiezas,
-        longitud_compartida_mm: Math.round(longitudCompartidaTotal),
-        longitud_compartida_m: Number((longitudCompartidaTotal / 1000).toFixed(2)),
-        super_moldes_creados: superMoldes.length,
-        lineas_compartidas: lineasCompartidasGlobal
-      }
-    };
+    });
+    var result=output(groups,all,geometry,config.prefijo_id||(config.producto_id?'SM_'+config.producto_id+'_':'SM_'));
+    result.config_r15=config;return result;
   }
-
-  var exportObj = {
-    CONFIG_DEFAULT: CONFIG_DEFAULT,
-    generarParesCandidatos: generarParesCandidatos,
-    obtenerBordesExteriorSuperMolde: obtenerBordesExteriorSuperMolde,
-    crearSuperMoldes: crearSuperMoldes
-  };
-
-  NestingTextil.acopladorSuperMoldes = exportObj;
-  NestingTextil.crearSuperMoldes = crearSuperMoldes;
-  NestingTextil.generarParesCandidatos = generarParesCandidatos;
-
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = exportObj;
+  function flexibilizar(prepared,pieces,canvas,options) {
+    var config=settings(prepared.config_r15),geometry=policy.create(canvas,config),groups=[];
+    Object.values(prepared.superMoldesMap||{}).forEach(sm=>{
+      var pair=sm.pareja_inicial||sm;
+      // A cascade survives only when it improves the initial pair's compactness.
+      var selected=options?.conservar_parejas?pair:(sm.componentes.length>2&&sm.calidad?.ratio<pair.calidad?.ratio-1e-6?sm:pair);
+      if(options?.conservar_parejas&&config.priorizar_borde_largo&&!selected.calidad?.union?.principal)return;
+      if(options?.conservar_parejas||selected.calidad?.ratio<1-1e-6)groups.push(selected);
+    });
+    var result=output(groups,instances(pieces),geometry,'SM_F_');result.config_r15=config;return result;
   }
-  if (typeof window !== 'undefined') {
-    window.NestingTextil = NestingTextil;
+  function obtenerBordesExteriorSuperMolde(group,minEdge) {
+    return policy.create({ancho:Infinity,alto:Infinity},{min_edge_length_mm:minEdge}).exterior(group);
   }
-})(typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this));
+  var api={CONFIG_DEFAULT:DEFAULTS,generarParesCandidatos,crearSuperMoldes,obtenerBordesExteriorSuperMolde,flexibilizar};
+  nt.acopladorSuperMoldes=api;nt.crearSuperMoldes=crearSuperMoldes;nt.generarParesCandidatos=generarParesCandidatos;
+  nt.flexibilizarSuperMoldes=flexibilizar;
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);

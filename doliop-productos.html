@@ -1729,6 +1729,7 @@
             </button>
           </div>
           <p class="detail-section-hint">Selecciona una talla para trabajar con sus piezas.</p><div class="modal-tallas-row" id="modalTallasSelectorRow" role="group" aria-label="Tallas disponibles"></div>
+          <div id="productSvgPlans" class="svg-product-bar"></div>
         </div>
 
         <!-- Desglose de Moldes SVG de la Talla Seleccionada -->
@@ -2246,6 +2247,7 @@
 
       async function renderMoldesGrid() {
         if (!currentActiveProductId || !currentActiveSizeKey) return;
+        window.DoliopSvgPlans?.mountProduct({id:currentActiveProductId,size:currentActiveSizeKey});
         var prod = await DoliOpDB.getProductById(currentActiveProductId);
         var moldes = await DoliOpDB.getPatternsBySize(currentActiveProductId, currentActiveSizeKey);
 
@@ -2918,5 +2920,7 @@
     })();
   </script>
 
+  <script src="src/scripts/svg-reader-loader.js"></script>
+  <script type="module" src="src/scripts/svg-plans.js"></script>
 </body>
 </html>

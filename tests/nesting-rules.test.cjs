@@ -56,6 +56,14 @@ test('synchronization arithmetic cannot overflow or silently replace the user qu
   assert.throws(()=>elegirSincronizacion(0,[[{capacidad:1,area_corte_mm2:1}]]));
   assert.throws(()=>roundedTarget(5,[0,2]),/Cantidades/);
 });
+
+test('MCM compara el largo completo en varias capas y permite acortar solo una capa',()=>{
+  const p=(capacidad,area_corte_mm2,area_lienzo_mm2)=>({capacidad,area_corte_mm2,area_lienzo_mm2});
+  const result=elegirSincronizacion(10,[[p(5,10,100),p(10,90,100)]]);
+  assert.equal(result.baseline.cost,200);assert.equal(result.cost,90);assert.equal(result.choices[0].capacidad,10);
+  const two=elegirSincronizacion(10,[[p(5,10,100)]]);
+  assert.equal(two.cost,200);
+});
 test('a synchronization step greater than the possible rescue yields zero without overflowing',()=>{
   globalThis.NestingTextil.calcularMCD=(a,b)=>{while(b){const t=b;b=a%b;a=t;}return a;};
   const groups=['principal','secundaria'].map((id,i)=>({fabric_id:id,plantillas:[{...template(1,100000000+i),resultado_relleno:{unidades_colocadas_por_lienzo:1,area_unitaria_m2:1}}]}));

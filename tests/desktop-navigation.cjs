@@ -68,10 +68,10 @@ const countsSql='SELECT (SELECT COUNT(*) FROM v_reportes) reports,(SELECT COUNT(
   await page.evaluate(()=>irAFase(4));await page.locator('#btnDetenerNesting').waitFor({state:'visible'});
   const stop=await page.locator('#btnDetenerNesting').evaluate(b=>{
    const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,cx:r.x+r.width/2,cy:r.y+r.height/2};};
-   return {display:getComputedStyle(b).display,button:rect(b),icon:rect(b.querySelector('svg')),label:rect(b.querySelector('span')),launch:rect(document.getElementById('btnLanzarNesting'))};
+   return {display:getComputedStyle(b).display,button:rect(b),icon:rect(b.querySelector('svg')),label:rect(b.querySelector('span')),panel:rect(b.parentElement)};
   });
   assert.equal(stop.display,'flex');assert.ok(Math.abs(stop.icon.cy-stop.label.cy)<1);
-  assert.ok(Math.abs(stop.button.w-stop.launch.w)<1);assert.ok(stop.button.h>=42);
+  assert.ok(stop.button.w<=stop.panel.w);assert.ok(stop.button.h>=42);
   fs.mkdirSync(output,{recursive:true});await page.screenshot({path:path.join(output,'stop-button-aligned.png')});
   await page.locator('#btnDetenerNesting').click();
   await page.waitForFunction(()=>!DoliopJobs.active,null,{timeout:120000});

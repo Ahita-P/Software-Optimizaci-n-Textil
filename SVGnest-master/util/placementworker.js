@@ -83,18 +83,19 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 		paths = rotated;
 		
 		var allplacements = [];
-		var fitness = 0;
+		var fitness = 0, rankSum = [], binCount = 0;
 		var binarea = Math.abs(GeometryUtil.polygonArea(self.binPolygon));
 		var key, nfp;
 		var policy = {edge:self.config.placementOrientation || 'auto',objective:self.config.placementObjective || 'legacy'};
 		var legacy = policy.objective === 'legacy';
-		var binBounds = GeometryUtil.getPolygonBounds(self.binPolygon), totalPaths = paths.length;
+		var binBounds = GeometryUtil.getPolygonBounds(self.binPolygon), totalPaths = paths.length, binRegions = new Map();
 		
 		while(paths.length > 0){
 			
 			var placed = [];
 			var placements = [];
-			var placedBounds = null, sheetWidth = null;
+			var obstacleRegions = new Map();
+			var placedBounds = null, sheetWidth = null, movableBounds = null;
 			fitness += 1; // add 1 for each new bin opened (lower fitness is better)
 			paths=paths.filter(function(p){
 				if(!p.fixed_position)return true;
@@ -102,6 +103,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 				placedBounds=NestingOrientation.merge(placedBounds,NestingOrientation.bounds(GeometryUtil.getPolygonBounds(p),f.x,f.y));
 				return false;
 			});
+			var compactFixed = self.config.compactFixed && placed.length > 0;
 
 			for(i=0; i<paths.length; i++){
 				path = paths[i];
@@ -159,18 +161,21 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 					continue;
 				}
 				
-				var clipperBinNfp = [];
-				for(j=0; j<binNfp.length; j++){
-					clipperBinNfp.push(toClipperCoordinates(binNfp[j]));
+				var regionKey=JSON.stringify([path.nfp_id ?? path.id,path.rotation]);
+				var clipperBinNfp=binRegions.get(regionKey);
+				if(!clipperBinNfp){
+					clipperBinNfp=binNfp.map(toClipperCoordinates);
+					ClipperLib.JS.ScaleUpPaths(clipperBinNfp,self.config.clipperScale);
+					binRegions.set(regionKey,clipperBinNfp);
 				}
-				
-				ClipperLib.JS.ScaleUpPaths(clipperBinNfp, self.config.clipperScale);
 				
 				var clipper = new ClipperLib.Clipper();
 				var combinedNfp = new ClipperLib.Paths();
-				
-				
-				for(j=0; j<placed.length; j++){			
+				var prefix=obstacleRegions.get(regionKey);
+				// Previous union and new obstacles are separate fill sets: opposite winding
+				// cannot cancel an already occupied region. Only the placed prefix is reused.
+				if(prefix)clipper.AddPaths(prefix.paths,ClipperLib.PolyType.ptClip,true);
+				for(j=prefix?prefix.count:0; j<placed.length; j++){			
 					key = JSON.stringify({A:placed[j].nfp_id ?? placed[j].id,B:path.nfp_id ?? path.id,inside:false,Arotation:placed[j].rotation,Brotation:path.rotation});
 					nfp = self.nfpCache[key];
 										
@@ -197,6 +202,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 				if(!clipper.Execute(ClipperLib.ClipType.ctUnion, combinedNfp, ClipperLib.PolyFillType.pftNonZero, ClipperLib.PolyFillType.pftNonZero)){
 					continue;
 				}
+				obstacleRegions.set(regionKey,{count:placed.length,paths:combinedNfp});
 				
 				// difference with bin polygon
 				var finalNfp = new ClipperLib.Paths();
@@ -247,7 +253,12 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 						};
 						
 						var rectbounds = NestingOrientation.merge(placedBounds,NestingOrientation.bounds(pathBounds,shiftvector.x,shiftvector.y));
-						var candidateScore=legacy?[rectbounds.width*2+rectbounds.height,shiftvector.x]:NestingOrientation.score(rectbounds,binBounds,policy);
+						var candidateScore=legacy?[rectbounds.width*2+rectbounds.height]:NestingOrientation.score(rectbounds,binBounds,policy);
+						if(compactFixed){
+							var moving=NestingOrientation.merge(movableBounds,NestingOrientation.bounds(pathBounds,shiftvector.x,shiftvector.y));
+							candidateScore=candidateScore.concat(NestingOrientation.score(moving,binBounds,policy));
+						}
+						if(legacy)candidateScore.push(shiftvector.x);
 						if(NestingOrientation.better(candidateScore,bestScore)){
 							bestScore=candidateScore;chosenBounds=rectbounds;
 							sheetWidth = rectbounds.width;
@@ -259,6 +270,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 					placed.push(path);
 					placements.push(position);
 					placedBounds=chosenBounds;
+					movableBounds=NestingOrientation.merge(movableBounds,NestingOrientation.bounds(pathBounds,position.x,position.y));
 				}
 			}
 			
@@ -277,6 +289,9 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 			
 			if(placements && placements.length > 0){
 				allplacements.push(placements);
+				binCount++;
+				var rank = NestingOrientation.score(placedBounds,binBounds,policy);
+				rank.forEach(function(value,index){rankSum[index]=(rankSum[index]||0)+value;});
 			}
 			else{
 				break; // something went wrong
@@ -286,7 +301,7 @@ function PlacementWorker(binPolygon, paths, ids, rotations, config, nfpCache){
 		// there were parts that couldn't be placed
 		fitness += (legacy ? 2 : totalPaths+1)*paths.length;
 		
-		return {placements: allplacements, fitness: fitness, paths: paths, area: binarea };
+		return {placements: allplacements, fitness: fitness, rank:[paths.length,binCount].concat(rankSum), paths: paths, area: binarea };
 	};
 
 }

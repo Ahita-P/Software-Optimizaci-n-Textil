@@ -29,7 +29,8 @@
     var r15Activo = config.r15_activo !== undefined ? !!config.r15_activo : false;
     var sufijoR15 = r15Activo ? '_r15' : '';
     var configR15 = {
-      min_edge_length_mm: config.r15_min_edge_length_mm || 100,
+      priorizar_borde_largo:true,
+      min_edge_length_mm: config.r15_min_edge_length_mm ?? 50,
       tolerance_angle_deg: config.r15_tolerance_angle_deg || 1.0,
       activar_cascada: config.r15_activar_cascada !== undefined ? config.r15_activar_cascada : true
     };
@@ -80,6 +81,13 @@
       ...(config.mutationRate !== undefined ? { mutationRate:config.mutationRate } : {}),
       iteracionesMax: iteracionesMotor
     };
+    var estrategia={};
+    function probar(prepared,count,key,compare){
+      var options={claveCache:key,configSvgNest:quickNestConfig,iteracionesMax:iteracionesMotor,searchPhase:compare?'refine':'capacity'};
+      if(NestingTextil.evaluarAcomodos)return NestingTextil.evaluarAcomodos({piezas:crearPiezas(count),preparado:prepared,
+        canvas,motor,config,estado:estrategia,onLog:onLog,opcionesMotor:options,compararCompletos:compare});
+      return motor.nestear(prepared.piezasParaMotor,canvas,options).then(layout=>({layout,prepared}));
+    }
 
     function crearPiezas(numSets) {
       var piezas = [];
@@ -108,7 +116,28 @@
       var ultimoSuperMoldesMap = null;
       var ultimoMetricasR15 = null;
 
-      function finalizar(capacidadFinal, resultadoLayoutFinal) {
+      async function finalizar(capacidadFinal, resultadoLayoutFinal) {
+        try {
+          // A failed heuristic probe is not an upper-bound proof. Recheck the nearest
+          // unconfirmed quantity with the final search effort, within the existing budget.
+          var areaLimit=Math.ceil(areaLienzo/areaPorUnidad);
+          while(capacidadFinal>0&&capacidadFinal<Math.min(limitePedido,areaLimit)&&iteraciones<MAX_SEARCH_ITERATIONS){
+            iteraciones++;
+            var nextCount=capacidadFinal+1;
+            onLog('Revisando capacidad cercana: '+nextCount+' prendas con búsqueda completa.');
+            var next=await probar(prepararPiezasParaNesteo(nextCount),nextCount,null,true);
+            if(!next.layout?.fitsCompletely)break;
+            capacidadFinal=nextCount;resultadoLayoutFinal=next.layout;
+            ultimoSuperMoldesMap=next.prepared.superMoldesMap;ultimoMetricasR15=next.prepared.metricas;
+          }
+          if(capacidadFinal>0&&NestingTextil.evaluarAcomodos){
+            var finalPrepared=prepararPiezasParaNesteo(capacidadFinal);
+            // Compare the confirmed capacity only once, reusing solver caches from the search.
+            var selected=await probar(finalPrepared,capacidadFinal,null,true);
+            if(selected.layout?.fitsCompletely){
+              resultadoLayoutFinal=selected.layout;ultimoSuperMoldesMap=selected.prepared.superMoldesMap;ultimoMetricasR15=selected.prepared.metricas;
+            }
+          }
         onLog('🎯 Capacidad confirmada: C = ' + capacidadFinal + ' sets completos por lienzo (en ' + iteraciones + ' pruebas).');
         if (resultadoLayoutFinal && ultimoSuperMoldesMap) {
           resultadoLayoutFinal.superMoldesMap = ultimoSuperMoldesMap;
@@ -124,6 +153,7 @@
           cache.guardarCapacidad(productoId + sufijoR15, canvasKey, confirmed);
         }
         resolve(confirmed);
+        } catch(error){reject(error);}
       }
 
       function ejecutarBinaria(rangoLo, rangoHi) {
@@ -142,8 +172,9 @@
         var r15Mid = prepararPiezasParaNesteo(mid);
         var claveCacheMid = cache ? cache.generarClaveProducto(productoId, mid, fabricId + sufijoR15) : null;
 
-        motor.nestear(r15Mid.piezasParaMotor, canvas, { claveCache: claveCacheMid, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
-          .then(function(resMid) {
+        probar(r15Mid,mid,claveCacheMid)
+          .then(function(candidate) {
+            var resMid=candidate.layout,r15Mid=candidate.prepared;
             if (resMid.fitsCompletely) {
               rangoLo = mid;
               ultimoResultadoExitoso = resMid;
@@ -181,8 +212,9 @@
         var r15Sig = prepararPiezasParaNesteo(siguienteCandidato);
         var claveSig = cache ? cache.generarClaveProducto(productoId, siguienteCandidato, fabricId + sufijoR15) : null;
 
-        motor.nestear(r15Sig.piezasParaMotor, canvas, { claveCache: claveSig, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
-          .then(function(resSig) {
+        probar(r15Sig,siguienteCandidato,claveSig)
+          .then(function(candidate) {
+            var resSig=candidate.layout,r15Sig=candidate.prepared;
             if (resSig.fitsCompletely) {
               lo = siguienteCandidato;
               ultimoResultadoExitoso = resSig;
@@ -222,8 +254,9 @@
         var r15Bajo = prepararPiezasParaNesteo(siguienteBajo);
         var claveBajo = cache ? cache.generarClaveProducto(productoId, siguienteBajo, fabricId + sufijoR15) : null;
 
-        motor.nestear(r15Bajo.piezasParaMotor, canvas, { claveCache: claveBajo, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
-          .then(function(resBajo) {
+        probar(r15Bajo,siguienteBajo,claveBajo)
+          .then(function(candidate) {
+            var resBajo=candidate.layout,r15Bajo=candidate.prepared;
             if (resBajo.fitsCompletely) {
               lo = siguienteBajo;
               ultimoResultadoExitoso = resBajo;
@@ -246,8 +279,9 @@
       var r15Inicial = prepararPiezasParaNesteo(estimacionInicial);
       var claveInicial = cache ? cache.generarClaveProducto(productoId, estimacionInicial, fabricId + sufijoR15) : null;
 
-      motor.nestear(r15Inicial.piezasParaMotor, canvas, { claveCache: claveInicial, configSvgNest: quickNestConfig, iteracionesMax: iteracionesMotor })
-        .then(function(resInicial) {
+      probar(r15Inicial,estimacionInicial,claveInicial)
+        .then(function(candidate) {
+          var resInicial=candidate.layout,r15Inicial=candidate.prepared;
           if (resInicial.fitsCompletely) {
             lo = estimacionInicial;
             ultimoResultadoExitoso = resInicial;

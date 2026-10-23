@@ -85,7 +85,7 @@ NestingTextil.calcularCompletitud = function(definicionesProductos, orden, todos
  * @param {Array} orden
  * @returns {Object} Resultado final con el formato de salida esperado
  */
-NestingTextil.construirResultadoFinal = function(resultadosPorTela, definicionesProductos, orden, materialCatalog, fabricsConfig) {
+NestingTextil.construirResultadoFinal = function(resultadosPorTela, definicionesProductos, orden, materialCatalog, fabricsConfig, options) {
   var sheets = [];
   var piezasNoColocadas = [];
   var totalLienzos = 0;
@@ -134,7 +134,7 @@ NestingTextil.construirResultadoFinal = function(resultadosPorTela, definiciones
     reportesMateriales = NestingTextil.generarReporteMateriales({
       sheets: sheets,
       materialCatalog: catalogoSeguro,
-      fabricsConfig: telasSeguras
+      fabricsConfig: telasSeguras,allowMissingMaterial:!!options?.allowMissingMaterial
     });
   }
 

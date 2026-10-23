@@ -3,15 +3,14 @@ const orientation=require('../src/motor/orientacion'),layouts=require('../src/mo
 const fs=require('node:fs'),vm=require('node:vm');
 const bin={x:0,y:0,width:1500,height:2500};
 test('unknown edges fail; absent fields preserve automatic; bottom requires fixed sheets',()=>{
- assert.deepEqual(orientation.policy(undefined,{}),{edge:'auto',objective:'legacy'});
+ assert.deepEqual(orientation.policy(undefined,{}),{edge:'auto',objective:'roll-length'});
  for(const value of ['',false,'up','TOP'])assert.throws(()=>orientation.normalize(value),/válida/);
  assert.throws(()=>orientation.policy('bottom',{tipo:'rollo'}),/fijo/);
  assert.equal(orientation.policy('bottom',{tipo:'fijo'}).objective,'edge');
 });
 test('all roll edges prefer shorter physical cut before horizontal concentration',()=>{
  const wide={x:1,y:1,width:1204,height:600},pile={x:1,y:1,width:400,height:1804};
- for(const edge of ['top','left','right'])assert.ok(orientation.better(orientation.score(wide,bin,orientation.policy(edge,{})),orientation.score(pile,bin,orientation.policy(edge,{}))));
- assert.ok(orientation.better(orientation.score(pile,bin,orientation.policy('auto',{})),orientation.score(wide,bin,orientation.policy('auto',{}))));
+ for(const edge of ['auto','top','left','right'])assert.ok(orientation.better(orientation.score(wide,bin,orientation.policy(edge,{})),orientation.score(pile,bin,orientation.policy(edge,{}))));
  const floating={...wide,y:1000};
  assert.ok(orientation.better(orientation.score(wide,bin,orientation.policy('top',{})),orientation.score(floating,bin,orientation.policy('top',{}))));
 });
@@ -53,7 +52,7 @@ test('real engine wrapper propagates policy and isolates layout cache, while NFP
  const motor=nt.crearMotorNesting(),canvas={ancho:1500,alto:2500,tipo:'rollo'},pieces=[{id:'m',svgPath:'M0 0H10V10H0Z'}];
  for(const edge of ['top','left','right','auto','right'])await motor.nestear(pieces,canvas,{orientacion_acomodo:edge});
  assert.equal(seen.length,4);assert.deepEqual(seen.map(o=>o.placementOrientation),['top','left','right','auto']);
- assert.equal(seen[0].placementObjective,'roll-length');assert.equal(seen[3].placementObjective,'legacy');
+ assert.equal(seen[0].placementObjective,'roll-length');assert.equal(seen[3].placementObjective,'roll-length');
  await assert.rejects(motor.nestear(pieces,canvas,{orientacion_acomodo:'bottom'}),/fijo/);
 });
 test('fixed sheet has no returned band, including bottom-oriented pieces',()=>{

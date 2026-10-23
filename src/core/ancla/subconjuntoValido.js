@@ -38,7 +38,7 @@
       if(!matrix)return;
       var transform=(x,y)=>({x:matrix.a*x+matrix.c*y+matrix.e,y:matrix.b*x+matrix.d*y+matrix.f});
       var a=transform(Number(line.getAttribute('x1')),Number(line.getAttribute('y1'))),b=transform(Number(line.getAttribute('x2')),Number(line.getAttribute('y2')));
-      lines.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,longitud:Math.hypot(b.x-a.x,b.y-a.y)});owners.add(g);
+      lines.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,longitud:Math.hypot(b.x-a.x,b.y-a.y),referencia:line.getAttribute('data-r15-reference')==='true'});owners.add(g);
     });
     if(layout.metricas_r15 || lines.length)layout.metricas_r15=nt.calcularMetricasCorteCompartido({lineas_compartidas_absolutas:lines,
       super_moldes_creados:owners.size,moldes_juntados:Array.from(owners).reduce((n,g)=>n+g.querySelectorAll('[data-molde]').length,0)});

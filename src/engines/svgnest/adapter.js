@@ -3,6 +3,7 @@
   var nt = root.NestingTextil = root.NestingTextil || {};
   var registry = typeof module !== 'undefined' && module.exports ? require('../registry') : nt.EngineRegistry;
   var orientation = root.NestingOrientation || (typeof require==='function'?require('../../motor/orientacion'):null);
+  var search = root.NestingSearch || (typeof require==='function'?require('../../motor/busquedaGenetica'):null);
   var escape = function(s) { return String(s).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]; }); };
   var activeRun = false;
   function build(pieces, canvas) {
@@ -35,17 +36,24 @@
   }
   function nestOnce(pieces, canvas, options) {
     options = options || {};
+    if(options.disposicionArmonica){
+      if(activeRun)return Promise.reject(new Error('Ya existe un cálculo activo. Cancélalo o espera a que termine.'));
+      activeRun=true;
+      return Promise.resolve().then(function(){build(pieces,canvas);return nt.nestHarmonic(pieces,canvas,options);})
+        .finally(function(){activeRun=false;});
+    }
     return new Promise(function(resolve,reject) {
       var engine = root.SvgNest;
       if (!engine) { reject(new Error('SVGnest no está disponible.')); return; }
       if (activeRun) { reject(new Error('Ya existe un cálculo activo. Cancélalo o espera a que termine.')); return; }
       activeRun = true;
-      var signal = options.signal, finished=false, best=null, stale=0, iterations=0;
+      var signal = options.signal, finished=false, best=options.incumbent||null, control;
       var memo=options.geometryMemo;
       function finish(error, result) {
         if(finished) return; finished=true; activeRun=false; engine.stop();
         if(memo) memo.end();
         if(signal) signal.removeEventListener('abort',abort);
+        if(result&&control)result.search_stats=control.stats;
         if(error) reject(error instanceof Error ? error : new Error(error.message || 'No se pudo ejecutar el motor. Comprueba que sus archivos y workers estén disponibles.')); else resolve(result);
       }
       function abort() { var error=new Error('Optimización cancelada.');error.name='AbortError';finish(error); }
@@ -54,20 +62,20 @@
       var info;
       try {
         info=build(pieces,canvas);
+        control=search.tracker(options);
         engine.stop();
         if (engine.setGeometryMemo) engine.setGeometryMemo(memo || null);
         if (memo) memo.begin();
         var policy=orientation.policy(options.orientacion_acomodo ?? options.placementOrientation,canvas);
         engine.config({spacing:options.spacing ?? 2, rotations:options.rotations || 2, populationSize:options.populationSize ?? 6, mutationRate:options.mutationRate ?? 10, curveTolerance:options.curveTolerance ?? 0.1, useHoles:!!options.useHoles, exploreConcave:!!options.exploreConcave,
-          placementOrientation:policy.edge,placementObjective:policy.objective});
+          placementOrientation:policy.edge,placementObjective:policy.objective,compactFixed:!!options.compactFixed,initialSearch:options.initialSearch||[]});
         var parsed=engine.parsesvg(info.svg);
         engine.setbin(parsed.querySelector('#bin'));
       } catch(error) {finish(error);return;}
-      var limit=options.iteracionesMax || 3;
-      var started=engine.start(function(p){ if(!finished && options.onProgreso) options.onProgreso(p); },function(list,usage,placed,total,error){
+      var started=engine.start(function(p){ if(!finished && options.onProgreso) options.onProgreso(p); },function(list,usage,placed,total,error,seed){
         if(finished) return;
         if(error) {finish(error);return;}
-        iterations++;
+        var improved=false;
         try {
           if(list && list.length) {
             var fits=list.length===1 && placed===info.total && total===info.total;
@@ -110,11 +118,13 @@
               var use=Math.min(1,area/(info.width*info.height*list.length));
               best={placements:placements,fitsCompletely:fits,waste_percent:(1-use)*100,desperdicio_pct:(1-use)*100,unplaced:[],porcentaje_uso:use,piezas_colocadas:placed,total_piezas:info.total,lienzos_usados:list.length,no_colocadas:Math.max(0,info.total-placed),colocaciones:copies,svg_resultados:copies,svg_element:copies[0],area_piezas_mm2:area,spacing_mm:options.spacing ?? 2,largo_ocupado_mm:extent};
               best.orientation_rank=rank;best.orientacion_acomodo=policy.edge;
+              best.search_state=seed?[seed]:[];
               for(var u=placed;u<info.total;u++)best.unplaced.push('unplaced_'+u);
-              stale=0;
-            } else stale++;
-          } else stale++;
-          if(stale>=limit || iterations>=Math.max(4,limit*4)) finish(null,best || {placements:[],fitsCompletely:false,waste_percent:100,desperdicio_pct:100,unplaced:pieces.map(function(p){return p.id || p.molde_id;}),porcentaje_uso:0,piezas_colocadas:0,total_piezas:info.total,lienzos_usados:0,no_colocadas:info.total});
+              improved=true;
+            }
+          }
+          control.accept(improved,!!seed?.reused);
+          if(control.done) finish(null,best || {placements:[],fitsCompletely:false,waste_percent:100,desperdicio_pct:100,unplaced:pieces.map(function(p){return p.id || p.molde_id;}),porcentaje_uso:0,piezas_colocadas:0,total_piezas:info.total,lienzos_usados:0,no_colocadas:info.total});
         } catch(error){finish(error);}
       });
       if(started===false)finish(new Error('El motor no pudo iniciar con los moldes seleccionados.'));
