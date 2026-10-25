@@ -88,7 +88,7 @@
     DoliopBenefitsUI.setInventoryState($('cutResults'),null);
     if($('cutRuleOutcome')) {
       var quota=result.cuota_rescate,sync=result.sincronizacion_mcm,notes=[];
-      if(quota?.meta!=null)notes.push('Rescate: '+quota.completas+' de '+quota.meta+' prendas completas en todo el pedido.'+(quota.completas<quota.meta?' Faltan '+(quota.meta-quota.completas)+'; no se fabricaron extras.':''));
+      if(quota?.meta!=null&&quota.completas>0)notes.push('Rescate: '+quota.completas+' de '+quota.meta+' prendas completas en todo el pedido.'+(quota.completas<quota.meta?' Faltan '+(quota.meta-quota.completas)+'; no se fabricaron extras.':''));
       if(quota?.materiales_sin_retazos?.length)notes.push('El rescate necesita retazos en '+quota.materiales_sin_retazos.join(' y ')+'. Asigna piezas principales a esas telas para disponer de ellos.');
       if(sync)notes.push('Capas completas sincronizadas: capacidades '+sync.capacidades.join(' / ')+', '+sync.unidades_sincronizadas+' prendas ('+sync.demasia_unidades+' adicionales).');
       $('cutRuleOutcome').textContent=notes.join(' ');$('cutRuleOutcome').hidden=!notes.length;

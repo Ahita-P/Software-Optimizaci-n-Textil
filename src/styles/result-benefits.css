@@ -13,9 +13,14 @@ button.benefit-info,#panelFase5 button.benefit-info { display:inline-grid;place-
 button.benefit-info:hover { background:var(--studio-accent-soft);color:var(--text-main); }
 button.benefit-info:focus-visible { outline:2px solid var(--sidebar-accent);outline-offset:2px; }
 .benefit-cards { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
+.benefit-cards-balance { grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); }
 .benefit-stat { padding:16px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-card);display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0; }
 .benefit-number { display:block;font-size:clamp(21px,2vw,29px);letter-spacing:-.7px;line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
 .benefit-subline { font-size:11px;color:var(--text-muted);line-height:1.6;overflow-wrap:anywhere; }
+.benefit-outcome-note { margin:0 0 12px;padding:8px 12px;border-inline-start:2px solid var(--sidebar-accent);background:var(--studio-accent-soft);border-radius:0 6px 6px 0; }
+.benefit-outcome-note .benefit-label { color:var(--text-main); }
+.benefit-distribution-values { display:grid;gap:9px;margin:0;padding-inline-start:18px;border-inline-start:1px solid var(--border-subtle); }
+.benefit-distribution-values .benefit-pair { flex-wrap:wrap; }
 .benefit-secondary { display:flex;align-items:center;gap:6px;font-size:14px;font-variant-numeric:tabular-nums; }
 .benefit-valuation { border-top:1px solid var(--border-subtle);padding-top:7px;margin-top:4px;width:100%; }
 .benefit-pair { display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0; }

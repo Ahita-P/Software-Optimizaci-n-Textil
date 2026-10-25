@@ -102,7 +102,7 @@ async function renderLibrary(){
 function config(){
  const val=(id,fallback)=>{const n=document.getElementById(id);return n?n.type==='checkbox'?n.checked:n.value:fallback;};
  return {engine:val('selMotor','svgnest'),iteracionesMax:Number(val('inputIteraciones',3)),spacing:Number(val('inputSpacing',2)),rotations:Number(val('selRotaciones',2)),
-  r15_activo:val('chkR15',false),...(val('chkR15',false)?{r15_version:'armonica-2'}:{}),r15_min_edge_length_mm:Number(val('inputR15MinEdge',50)),r15_activar_cascada:val('selR15Cascada','1')==='1',
+  r15_activo:val('chkR15',false),r16_encaje_armonico:val('chkR15',false)&&val('chkR16',false),...(val('chkR15',false)&&val('chkR16',false)?{r16_version:'encaje-1'}:{}),...(val('chkR15',false)?{r15_version:'armonica-2'}:{}),r15_min_edge_length_mm:Number(val('inputR15MinEdge',50)),r15_activar_cascada:val('selR15Cascada','1')==='1',
   orientacion_acomodo:val('selOrientation','top'),franja_devolucion_min_pct:Number(val('inputReturnStripThreshold',0))};
 }
 async function submit(event){

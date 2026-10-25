@@ -32,6 +32,7 @@ async function start(label,{empty=false}={}){
     DOMParser:class{parseFromString(){return {documentElement:new Element('svg')};}},
     DoliopResults:results,engineLabel,HistoryService:{async dashboard(){calls.history++;return history;}},catalogReady:Promise.resolve(products),
     DoliOpDB:{async getProducts(){calls.catalog++;return products;}},parseSvg(){const svg=new Element('svg');svg.setAttribute('viewBox','0 0 100 200');return svg;}};
+  vm.runInNewContext(fs.readFileSync('src/scripts/product-art.js','utf8'),scope);
   await vm.runInNewContext('(async()=>{'+source+'\n})()',scope);
   await new Promise(resolve=>setImmediate(resolve));
   return {ids,get,bell,calls,windowEvents};

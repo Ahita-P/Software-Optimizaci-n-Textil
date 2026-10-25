@@ -25,8 +25,8 @@ test('invalid thresholds and dimensions never produce a fabricated return',()=>{
   const unavailable=strip.evaluarFranjaDevolucion({canvas:{ancho:1000,alto:1000},resultado:{porcentaje_uso:.2}});
   assert.equal(unavailable.corte_devolucion,false);
 });
-test('material balance consumes the whole canvas for repeated layers even with a free band',()=>{
-  const evaluation=strip.calcularDevolucionFranja(1000,1000,800,0,{capas:3});
+test('an explicit historical single-layer policy preserves whole repeated canvases',()=>{
+  const evaluation=strip.calcularDevolucionFranja(1000,1000,800,0,{capas:3,solo_una_capa:true});
   const result=materials.generarReporteMateriales({
     materialCatalog:{f:{nombre:'Fixture',densidad_kg_m2:.2,precio_por_m2:4,ancho_rollo:1000,longitud_maxima_rollo:10000}},
     fabricsConfig:{principal:{ancho:1000,alto:1000,material_id:'f'}},
@@ -40,9 +40,9 @@ test('material balance consumes the whole canvas for repeated layers even with a
   assert.ok(Math.abs(result.desglose_plantillas[0].resultado_final.porcentaje_uso_total-25)<.051);
 });
 
-test('la devolución solo se permite para una capa de rollo, incluso con umbral cero',()=>{
+test('una política histórica explícita restringe la devolución a una capa',()=>{
   const single=strip.calcularDevolucionFranja(1460,1460,800,0,{capas:1,tipo:'rollo'});
-  const layered=strip.calcularDevolucionFranja(1460,1460,800,0,{capas:2,tipo:'rollo'});
+  const layered=strip.calcularDevolucionFranja(1460,1460,800,0,{capas:2,tipo:'rollo',solo_una_capa:true});
   const fixed=strip.calcularDevolucionFranja(1460,1460,800,0,{capas:1,tipo:'fijo'});
   assert.equal(single.corte_devolucion,true);assert.equal(single.punto_corte_mm,800);
   for(const result of [layered,fixed]){assert.equal(result.corte_devolucion,false);assert.equal(result.punto_corte_mm,null);assert.equal(result.area_devuelta_m2,0);assert.equal(result.espacio_relleno_incluye_franja,true);}
@@ -55,7 +55,7 @@ test('el aviso de stock incluye los márgenes interiores de todas las capas y la
     materialCatalog:{f:{nombre:'Tela de prueba',densidad_kg_m2:.2,precio_por_m2:4}},
     fabricsConfig:{principal:{ancho:1460,alto:1460,material_id:'f',ancho_rollo_mm:1500,margen_largo_mm:40,longitud_disponible_rollo_mm:5250}},
     sheets:[{repeticiones:3,used:1000},{repeticiones:1,used:800}].map(t=>({fabric_id:'principal',canvas:{ancho:1460,alto:1460},repeticiones:t.repeticiones,
-      resultado:{area_piezas_mm2:200000},evaluacion_franja:strip.calcularDevolucionFranja(1460,1460,t.used,0,{capas:t.repeticiones})}))
+      resultado:{area_piezas_mm2:200000},evaluacion_franja:strip.calcularDevolucionFranja(1460,1460,t.used,0,{capas:t.repeticiones,solo_una_capa:true})}))
   })[0];
   assert.equal(result.longitud_total_consumida_mm,5180);assert.equal(result.longitud_fisica_mm,5340);
   assert.equal(result.estado_rollo.longitud_consumida_m,5.34);assert.ok(result.porcentaje_consumo_rollo>100);assert.match(result.advertencia_rollo,/metraje requerido/);
@@ -66,4 +66,28 @@ test('progress messages translate real processing stages instead of displaying t
   assert.equal(feedback.messageForLog('Franja sobrante = 12% → Corte recto'),'Separando la franja que vuelve al rollo');
   assert.equal(feedback.messageForLog('3 capas: largo completo, sin devolución al rollo.'),'Comprobando medidas y cantidades');
   assert.equal(feedback.messageForLog('El MCM de capacidades es 12'),null);
+});
+test('the optimized length applies to every repeated layer with one shared cut line',()=>{
+  const single=strip.calcularDevolucionFranja(1460,1460,800,0,{capas:1,tipo:'rollo'});
+  for(const capas of [2,20]){
+    const repeated=strip.calcularDevolucionFranja(1460,1460,800,0,{capas,tipo:'rollo'});
+    assert.equal(repeated.corte_devolucion,true);assert.equal(repeated.punto_corte_mm,single.punto_corte_mm);
+    assert.equal(repeated.area_devuelta_m2,single.area_devuelta_m2);assert.equal(repeated.devolucion_permitida,true);
+  }
+  assert.equal(strip.calcularDevolucionFranja(1460,1460,800,50,{capas:20,tipo:'rollo'}).corte_devolucion,false);
+  assert.equal(strip.calcularDevolucionFranja(1460,1460,800,0,{capas:20,tipo:'fijo'}).corte_devolucion,false);
+});
+test('repeated optimized cuts multiply material, mass and margin-inclusive inventory requirements once',()=>{
+  const r=materials.generarReporteMateriales({
+    materialCatalog:{f:{nombre:'Tela de prueba',densidad_kg_m2:.2,precio_por_m2:4}},
+    fabricsConfig:{principal:{ancho:1460,alto:1460,material_id:'f',ancho_rollo_mm:1500,margen_largo_mm:40,longitud_disponible_rollo_mm:5250}},
+    sheets:[{repeticiones:3,used:1000},{repeticiones:1,used:800}].map(t=>({fabric_id:'principal',canvas:{ancho:1460,alto:1460},repeticiones:t.repeticiones,
+      resultado:{area_piezas_mm2:200000},evaluacion_franja:strip.calcularDevolucionFranja(1460,1460,t.used,0,{capas:t.repeticiones})}))
+  })[0];
+  assert.equal(r.longitud_total_consumida_mm,3800);assert.equal(r.longitud_fisica_mm,3960);
+  assert.equal(r.estado_rollo.longitud_consumida_m,3.96);
+  assert.ok(Math.abs(r.total_cortado.area_m2-5.548)<.00051);
+  assert.ok(Math.abs(r.devuelto_al_rollo.area_m2-2.9784)<.00051);
+  assert.ok(Math.abs(r.total_cortado.peso_kg-1.1096)<.00051);
+  assert.ok(Math.abs(r.total_cortado.costo_usd-22.192)<.0051);
 });

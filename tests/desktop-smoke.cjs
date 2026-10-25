@@ -61,7 +61,10 @@ fs.mkdirSync(output,{recursive:true});
    const physical=await page.evaluate(async()=>(await (await DoliOpDBService.getDb()).select('PRAGMA database_list')).find(r=>r.name==='main').file);
    assert.equal(normalize(physical),normalize(sql.expected));
    await page.evaluate(()=>DoliopDesktop.navigate('doliop-bento-dashboard.html'));await page.waitForURL('**/doliop-bento-dashboard.html');
-   await page.waitForFunction(n=>document.querySelectorAll('#homeGarments .home-garment').length===n,expectedProducts);
+   await page.waitForFunction(({products,recent})=>
+    document.querySelectorAll('#homeGarments .home-garment').length===products&&
+    document.querySelectorAll('#homeRecentList .home-recent-row').length===recent,
+    {products:expectedProducts,recent:expectedRecent});
    roundTrips.push({from:route,physical,...await verify()});
   }
   if(sql.history.bestDetail){

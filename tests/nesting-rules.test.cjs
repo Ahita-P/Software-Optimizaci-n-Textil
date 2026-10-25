@@ -64,6 +64,12 @@ test('MCM compara el largo completo en varias capas y permite acortar solo una c
   const two=elegirSincronizacion(10,[[p(5,10,100)]]);
   assert.equal(two.cost,200);
 });
+test('MCM uses the optimized physical length in every layer under the restored policy',()=>{
+  const repeated={capacidad:5,area_corte_mm2:10,area_lienzo_mm2:100,area_repetida_mm2:10};
+  const whole={capacidad:10,area_corte_mm2:90,area_lienzo_mm2:100,area_repetida_mm2:90};
+  const selected=elegirSincronizacion(10,[[repeated,whole]]);
+  assert.equal(selected.target,10);assert.equal(selected.cost,20);assert.equal(selected.choices[0],repeated);
+});
 test('a synchronization step greater than the possible rescue yields zero without overflowing',()=>{
   globalThis.NestingTextil.calcularMCD=(a,b)=>{while(b){const t=b;b=a%b;a=t;}return a;};
   const groups=['principal','secundaria'].map((id,i)=>({fabric_id:id,plantillas:[{...template(1,100000000+i),resultado_relleno:{unidades_colocadas_por_lienzo:1,area_unitaria_m2:1}}]}));

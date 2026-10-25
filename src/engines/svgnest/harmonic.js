@@ -24,8 +24,11 @@
     const offset=new clipper.ClipperOffset(2,.01*SCALE),expanded=[];
     offset.AddPath(input,clipper.JoinType.jtRound,clipper.EndType.etClosedPolygon);
     offset.Execute(expanded,(spacing/2+.15)*SCALE);
-    if(expanded.length!==1)throw Error('R15: envolvente de separación no válida.');
-    const path=clipper.Clipper.CleanPolygon(expanded[0],.02*SCALE).map(p=>({x:p.X/SCALE,y:p.Y/SCALE})),box=root.GeometryUtil.getPolygonBounds(path);
+    // A concave outline can enclose a hole after expansion. Block that opening
+    // conservatively, but never drop a disconnected physical island.
+    const outer=expanded.filter(p=>clipper.Clipper.Orientation(p));
+    if(outer.length!==1)throw Error('R15: envolvente de separación no válida.');
+    const path=clipper.Clipper.CleanPolygon(outer[0],.02*SCALE).map(p=>({x:p.X/SCALE,y:p.Y/SCALE})),box=root.GeometryUtil.getPolygonBounds(path);
     const normalized=path.map(p=>({x:p.x-box.x,y:p.y-box.y}));
     return {key,rotation,bounds,padX:-box.x,padY:-box.y,
       width:vertical?box.height:box.width,height:vertical?box.width:box.height,
@@ -76,21 +79,36 @@
       const group=groups.get(type),id=String(piece.id||piece.molde_id);
       for(let i=0;i<quantity;i++){const instance=++total;group.instances.push(instance);instances.set(instance,{id,d,geometry:group.geometry});}
     }
-    let packed=null,vertical=false,evaluations=0,orders=0;
+    let packed=null,vertical=false,evaluations=0,orders=0,encajeEvaluations=0,encajeApplied=false;
+    const fitEnabled=options.r16_encaje_armonico===true,budget=root.NestingSearch.budget(options);
     const firstVertical=canvas.tipo==='fijo'&&['left','right'].includes(policy.edge);
     for(const [axis,v] of [firstVertical,!firstVertical].entries()){
       const candidates=[...groups.values()].map(g=>({...g,options:g.rotations.map(r=>option(g.geometry.points,r,g.type+':'+r,spacing,v))}));
-      const candidate=await root.NestingHarmony.pack(candidates,{width:v?height:width,height:v?width:height},{
-        beamWidth:root.NestingSearch.budget(options).evaluations,pitch:pitchCalculator(),check,
+      const bin={width:v?height:width,height:v?width:height};
+      const settings={
+        beamWidth:budget.evaluations,pitch:pitchCalculator(),check,
         score:box=>{
           const w=v?box.height:box.width,h=v?box.width:box.height;
           return root.NestingOrientation.score({x:policy.edge==='right'?width-w:0,y:policy.edge==='bottom'?height-h:0,width:w,height:h},
             {x:0,y:0,width,height},policy).concat(box.rows);
-        },yield:()=>new Promise(resolve=>setTimeout(resolve,0)),onProgress:p=>options.onProgreso?.((axis+p)/2)});
+        },yield:()=>new Promise(resolve=>setTimeout(resolve,0)),onProgress:p=>options.onProgreso?.((axis+p*(fitEnabled ? .5 : 1))/2)};
+      let candidate=await root.NestingHarmony.pack(candidates,bin,settings);
+      if(fitEnabled){
+        const contacts=root.NestingHarmonicContacts.create();
+        try{
+          const fitted=await root.NestingHarmonyFit.pack(candidates,bin,{...settings,beamWidth:budget.population,incumbent:candidate,
+            pitch:contacts.pitch,verticalPitch:contacts.verticalPitch,offsets:contacts.offsets,select:root.NestingHarmonicContacts.select,
+            onProgress:p=>options.onProgreso?.((axis+.5+p*.5)/2)});
+          encajeEvaluations+=fitted.evaluations;
+          if(fitted.state&&(!candidate.state||root.NestingHarmony.better(fitted.rank,candidate.rank))){
+            root.NestingHarmonicContacts.validate(fitted.state,bin);candidate=fitted;candidate.encajeApplied=true;
+          }
+        }catch(error){if(error.name==='AbortError')throw error;options.onLog?.('Encaje descartado: '+error.message);}
+      }
       evaluations+=candidate.evaluations;orders+=candidate.orders;
-      if(candidate.state&&(!packed||root.NestingHarmony.better(candidate.rank,packed.rank))){packed=candidate;vertical=v;}
+      if(candidate.state&&(!packed||root.NestingHarmony.better(candidate.rank,packed.rank))){packed=candidate;vertical=v;encajeApplied=!!candidate.encajeApplied;}
     }
-    const searchStats={version:root.NestingHarmony.version,evaluations,orders};
+    const searchStats={version:root.NestingHarmony.version,evaluations,orders,...(fitEnabled?{encaje_version:root.NestingHarmonyFit.version,encaje_evaluaciones:encajeEvaluations}:{} )};
     if(options.incumbent?.fitsCompletely&&options.incumbent.disposicion_armonica?.version===root.NestingHarmony.version&&
       (!packed||!root.NestingHarmony.better(packed.rank,options.incumbent.orientation_rank))){
       return Object.assign({},options.incumbent,{search_stats:{...searchStats,incumbentPreserved:true}});
@@ -104,11 +122,11 @@
       const row=packed.state.rows[rowIndex];
       for(const item of row.items){
         const o=item.option,source=instances.get(item.id);
-        let across=item.x,along=row.y;
-        if(!vertical&&policy.edge==='right')across+=width-row.width;
+        let across=item.x,along=row.y+(item.y||0);
+        if(!vertical&&policy.edge==='right')across+=width-(encajeApplied?packed.extents.width:row.width);
         if(!vertical&&policy.edge==='bottom')along+=height-used;
         if(vertical&&policy.edge==='right')along+=width-used;
-        if(vertical&&policy.edge==='bottom')across+=height-row.width;
+        if(vertical&&policy.edge==='bottom')across+=height-(encajeApplied?packed.extents.width:row.width);
         let x=(vertical?along:across)+o.padX-o.bounds.x,y=(vertical?across:along)+o.padY-o.bounds.y;
         const g=shape('g',{transform:'translate('+x+' '+y+') rotate('+o.rotation+')','data-harmonic-row':rowIndex+1,'data-harmonic-source':source.d});
         for(const contour of source.geometry.paths)g.append(shape('path',{d:contour.d,...(contour.hole?{class:'hole'}:{'data-piece-id':source.id,'data-instance-id':'instance_'+item.id}),fill:'none',stroke:'#1d2525','stroke-width':.3}));svg.append(g);
@@ -119,7 +137,8 @@
     const use=Math.min(1,area/(width*height));options.onProgreso?.(1);
     return {fitsCompletely:true,placements,svg_element:svg,svg_resultados:[svg],colocaciones:[svg],piezas_colocadas:total,total_piezas:total,
       no_colocadas:0,unplaced:[],lienzos_usados:1,area_piezas_mm2:area,porcentaje_uso:use,waste_percent:(1-use)*100,desperdicio_pct:(1-use)*100,
-      spacing_mm:spacing,disposicion_armonica:{version:packed.version,filas:packed.state.rows.length,eje:vertical?'columnas':'filas',evaluaciones:evaluations},
+      spacing_mm:spacing,disposicion_armonica:{version:packed.version,filas:packed.state.rows.length,eje:vertical?'columnas':'filas',evaluaciones:evaluations,
+        ...(fitEnabled?{encaje:{version:root.NestingHarmonyFit.version,activo:true,aplicado:encajeApplied,evaluaciones:encajeEvaluations}}:{})},
       orientation_rank:packed.rank,search_stats:searchStats,orientacion_acomodo:policy.edge};
   }
   nt.nestHarmonic=nest;

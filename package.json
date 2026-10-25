@@ -1,20 +1,20 @@
 {
   "name": "proyecto-practicas-pre",
-  "version": "0.3.23",
+  "version": "0.3.24",
   "description": "",
   "main": "index.js",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/harmonic-layout.test.cjs tests/search-quality.test.cjs tests/dashboard-data.test.cjs tests/dashboard-startup.test.cjs tests/nesting-canvases.test.cjs tests/nesting-rules.test.cjs tests/engine-duration.test.cjs tests/engine-performance.test.cjs tests/engine-adapter.test.cjs tests/return-strip.test.cjs tests/rollos-data.test.cjs tests/svg-normalizer.test.cjs tests/nesting-results.test.cjs tests/nesting-plan-storage.test.cjs tests/report-data.test.mjs tests/report-pdf-model.test.mjs tests/result-benefits.test.cjs tests/garment-preview.test.cjs tests/sqlite-unification.test.cjs tests/storage-location.test.cjs tests/nesting-workspace.test.mjs tests/inventory-alerts.test.cjs tests/session-lifecycle.test.cjs tests/native-event-scope.test.mjs tests/nesting-inventory.test.cjs tests/nesting-presentation.test.cjs tests/nesting-process-log.test.mjs tests/nesting-orientation.test.cjs tests/cut-plan.test.mjs tests/nesting-launch.test.cjs tests/pdf-viewer.test.mjs tests/corte-matching.test.mjs tests/svg-exact-area.test.cjs tests/nesting-candidates.test.cjs tests/r15-groups.test.cjs tests/prearranged.test.cjs tests/dashboard-tools.test.cjs",
+    "test": "node --test tests/encaje-armonico.test.cjs tests/product-art.test.cjs tests/harmonic-layout.test.cjs tests/search-quality.test.cjs tests/dashboard-data.test.cjs tests/dashboard-startup.test.cjs tests/nesting-canvases.test.cjs tests/nesting-rules.test.cjs tests/engine-duration.test.cjs tests/engine-performance.test.cjs tests/engine-adapter.test.cjs tests/return-strip.test.cjs tests/rollos-data.test.cjs tests/svg-normalizer.test.cjs tests/nesting-results.test.cjs tests/nesting-plan-storage.test.cjs tests/report-data.test.mjs tests/report-pdf-model.test.mjs tests/result-benefits.test.cjs tests/garment-preview.test.cjs tests/sqlite-unification.test.cjs tests/storage-location.test.cjs tests/nesting-workspace.test.mjs tests/inventory-alerts.test.cjs tests/session-lifecycle.test.cjs tests/native-event-scope.test.mjs tests/nesting-inventory.test.cjs tests/nesting-presentation.test.cjs tests/nesting-process-log.test.mjs tests/nesting-orientation.test.cjs tests/cut-plan.test.mjs tests/nesting-launch.test.cjs tests/pdf-viewer.test.mjs tests/corte-matching.test.mjs tests/svg-exact-area.test.cjs tests/nesting-candidates.test.cjs tests/r15-groups.test.cjs tests/prearranged.test.cjs tests/dashboard-tools.test.cjs",
     "check:engine": "node scripts/check-engine-quality.mjs",
     "test:browser": "node tests/browser-engine.cjs",
     "test:desktop": "node tests/desktop-smoke.cjs",
     "package:demo": "node scripts/package-demo.mjs",
     "dev": "npm run prepare:ui && vite",
     "prepare:demo": "node scripts/prepare-demo-resources.mjs",
-    "build": "npm run check:engine && npm run prepare:ui && npm run prepare:demo && vite build && node scripts/copy-runtime.mjs",
+    "build": "npm run check:engine && npm run prepare:ui && npm run prepare:demo && vite build && node scripts/copy-runtime.mjs && node scripts/check-built-ui.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
     "tauri:desktop": "tauri dev --no-dev-server --no-watch",
@@ -45,7 +45,14 @@
     "test:audit:numbers": "node tests/nesting-numeric-audit.cjs",
     "test:audit:density": "node tests/nesting-density-audit.cjs",
     "test:svg:browser": "node tests/prearranged-browser.cjs",
-    "test:harmony:browser": "node tests/harmonic-browser.cjs"
+    "test:harmony:browser": "node tests/harmonic-browser.cjs",
+    "test:patterns:browser": "node tests/pattern-svg-browser.cjs",
+    "test:desktop:products": "node tests/desktop-product-art.cjs",
+    "test:svg-upload": "node tests/svg-file-input-browser.cjs",
+    "test:desktop:svg-upload": "node tests/desktop-svg-upload.cjs",
+    "test:encaje": "node --test tests/encaje-armonico.test.cjs",
+    "test:encaje:browser": "node tests/encaje-browser.cjs",
+    "test:desktop:encaje": "node tests/desktop-encaje.cjs"
   },
   "repository": {
     "type": "git",

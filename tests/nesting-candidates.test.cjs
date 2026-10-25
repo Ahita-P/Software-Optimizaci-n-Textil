@@ -65,6 +65,13 @@ test('a failed multi-garment harmonic capacity reduces quantity instead of disca
  const result=await s.nt.evaluarAcomodos({...s.options,config:{r15_activo:true}});
  assert.equal(result.layout.fitsCompletely,false);assert.equal(s.calls.length,1);
 });
+test('R16 restores a verified harmonic candidate if unpacked physical contours fail validation',async()=>{
+ const s=setup((p,c,o)=>({...layout(o.r16_encaje_armonico?20:40),invalid:o.r16_encaje_armonico}));
+ const result=await s.nt.evaluarAcomodos({...s.options,config:{r15_activo:true,r16_encaje_armonico:true}});
+ assert.equal(result.layout.height,40);assert.equal(s.calls.length,2);
+ assert.equal(s.calls[0].o.r16_encaje_armonico,true);assert.equal(s.calls[1].o.r16_encaje_armonico,false);
+ assert.equal(s.calls[0].p,s.calls[1].p);assert.equal(result.prepared,grouped);
+});
 test('extra grouping cannot override a shorter P1 layout that retains the useful pair',async()=>{
  const partial={piezasParaMotor:[{id:'long-pair'}],superMoldesMap:{pair:{}},metricas:{}};
  const s=setup(p=>layout(p===partial.piezasParaMotor?20:40));s.nt.flexibilizarSuperMoldes=()=>partial;

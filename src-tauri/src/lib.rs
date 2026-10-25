@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use tauri::Manager;
 mod cut_plans;
+mod catalog_geometry;
+mod catalog_scan;
 mod data_unification;
 mod excel_corte;
 mod execution_history;
@@ -208,34 +210,6 @@ fn sanitize_svg_lightweight(raw: &str) -> String {
     out
 }
 
-fn collect_svgs_recursive(dir: &Path, rel_prefix: &str, piezas: &mut Vec<MoldePiezaItem>) {
-    if let Ok(entries) = fs::read_dir(dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                let sub_name = entry.file_name().to_string_lossy().to_string();
-                let next_prefix = format!("{}/{}", rel_prefix, sub_name);
-                collect_svgs_recursive(&path, &next_prefix, piezas);
-            } else if path.is_file() {
-                let fname = entry.file_name().to_string_lossy().to_string();
-                if fname.to_lowercase().ends_with(".svg") {
-                    if let Ok(content) = fs::read_to_string(&path) {
-                        let clean_content = sanitize_svg_lightweight(&content);
-                        let clean_title = fname.trim_end_matches(".svg").replace(['_', '-'], " ");
-                        let rel = format!("{}/{}", rel_prefix, fname);
-                        piezas.push(MoldePiezaItem {
-                            nombre: clean_title,
-                            filename: fname,
-                            ruta_relativa: rel,
-                            svg_content: clean_content,
-                        });
-                    }
-                }
-            }
-        }
-    }
-}
-
 #[tauri::command]
 fn app_minimize(window: tauri::Window) {
     let _ = window.minimize();
@@ -330,85 +304,7 @@ fn cmd_escanear_carpeta_moldes(
         _ => resolve_moldes_base_dir(),
     };
 
-    if !base.exists() {
-        return Err(format!("La carpeta base {:?} no existe.", base));
-    }
-
-    let mut productos = Vec::new();
-    let entries = fs::read_dir(&base).map_err(|e| format!("Error leyendo {:?}: {}", base, e))?;
-
-    for entry in entries.flatten() {
-        let p_path = entry.path();
-        if p_path.is_dir() {
-            let prod_name = entry.file_name().to_string_lossy().to_string();
-            let mut tallas = Vec::new();
-
-            if let Ok(talla_entries) = fs::read_dir(&p_path) {
-                for t_entry in talla_entries.flatten() {
-                    let t_path = t_entry.path();
-                    if t_path.is_dir() {
-                        let raw_talla = t_entry.file_name().to_string_lossy().to_string();
-                        let mut piezas = Vec::new();
-                        let rel_prefix = format!("Moldes/{}/{}", prod_name, raw_talla);
-                        collect_svgs_recursive(&t_path, &rel_prefix, &mut piezas);
-
-                        if !piezas.is_empty() {
-                            let talla_display =
-                                if raw_talla.starts_with("T-") || raw_talla.starts_with("t-") {
-                                    raw_talla
-                                } else if raw_talla.to_uppercase().contains("SVG")
-                                    || raw_talla.to_uppercase().contains("MOLDE")
-                                {
-                                    "T-Unica".to_string()
-                                } else {
-                                    format!("T-{}", raw_talla)
-                                };
-
-                            tallas.push(MoldeTallaItem {
-                                talla: talla_display,
-                                piezas,
-                            });
-                        }
-                    } else if t_path.is_file() {
-                        let fname = t_entry.file_name().to_string_lossy().to_string();
-                        if fname.to_lowercase().ends_with(".svg") {
-                            if let Ok(content) = fs::read_to_string(&t_path) {
-                                let clean_content = sanitize_svg_lightweight(&content);
-                                let clean_title =
-                                    fname.trim_end_matches(".svg").replace(['_', '-'], " ");
-                                let rel = format!("Moldes/{}/T-Unica/{}", prod_name, fname);
-                                let item = MoldePiezaItem {
-                                    nombre: clean_title,
-                                    filename: fname,
-                                    ruta_relativa: rel,
-                                    svg_content: clean_content,
-                                };
-                                if let Some(t_unica) =
-                                    tallas.iter_mut().find(|t| t.talla == "T-Unica")
-                                {
-                                    t_unica.piezas.push(item);
-                                } else {
-                                    tallas.push(MoldeTallaItem {
-                                        talla: "T-Unica".to_string(),
-                                        piezas: vec![item],
-                                    });
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if !tallas.is_empty() {
-                productos.push(MoldeProductoItem {
-                    nombre: prod_name,
-                    tallas,
-                });
-            }
-        }
-    }
-
-    Ok(productos)
+    catalog_scan::scan(&base)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -468,6 +364,10 @@ pub fn run() {
             sql: include_str!("../migrations/09_prearranged_svg.sql"),
             kind: tauri_plugin_sql::MigrationKind::Up,
         },
+        tauri_plugin_sql::Migration {
+            version:10,description:"product_artwork_and_geometry_audit",sql:include_str!("../migrations/10_product_artwork.sql"),
+            kind:tauri_plugin_sql::MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
@@ -480,6 +380,7 @@ pub fn run() {
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
+            catalog_geometry::reparar_geometria_catalogo,
             app_minimize,
             app_toggle_maximize,
             app_close,

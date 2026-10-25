@@ -8,7 +8,7 @@
     const ns='http://www.w3.org/2000/svg',el=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
     el.setAttribute('viewBox',m.svgViewBox||root.calcViewBoxFromPath(m.svgPath));el.setAttribute('preserveAspectRatio','xMidYMid meet');
     el.setAttribute('data-garment-preview',m.previewFlipY?'raw':'source');if(cls)el.setAttribute('class',cls);
-    path.setAttribute('d',m.svgPath||'');path.setAttribute('fill','var(--studio-accent-soft)');path.setAttribute('stroke','var(--sidebar-accent)');
+    path.setAttribute('d',m.svgPath||'');path.setAttribute('fill-rule','evenodd');path.setAttribute('fill','var(--studio-accent-soft)');path.setAttribute('stroke','var(--sidebar-accent)');
     path.setAttribute('vector-effect','non-scaling-stroke');path.setAttribute('stroke-width','1.2');el.append(path);return el;
   }
   function sizes(container,key,onChange){

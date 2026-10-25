@@ -18,10 +18,16 @@ const output=path.resolve('output/verification/result-benefits');fs.mkdirSync(ou
       const overflow=elements.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>({cls:n.className,text:n.textContent.slice(0,80)}));
       return {overflow,bars:[...host.querySelectorAll('.benefit-bar')].map(bar=>({width:bar.clientWidth,filled:[...bar.children].reduce((n,c)=>n+c.getBoundingClientRect().width,0)})),
         recovered:host.querySelector('[data-metric="rescue-area"]')?.textContent,gain:host.querySelector('[data-metric="gain"]')?.textContent,
-        units:host.querySelector('[data-metric="rescue-units"]')?.textContent};
+        units:host.querySelector('[data-metric="rescue-units"]')?.textContent,mode:host.dataset.resultMode,
+        consumption:host.querySelector('[data-metric="gross-meters"]')?.textContent,efficiency:host.querySelector('[data-metric="efficiency"]')?.textContent};
     });
     assert.deepEqual(layout.overflow,[],JSON.stringify({id:record.row.id,module,width,theme,...layout}));
     if(layout.gain){assert.doesNotMatch(layout.gain,/\bpp\b/i);if(/\+/.test(layout.gain))assert.match(layout.gain,/\+\s*[\d.,]+\s*%/);}
+    if(['empty','disabled'].includes(layout.mode)){
+      assert.equal(layout.units,undefined);assert.equal(layout.recovered,undefined);assert.equal(layout.gain,undefined);
+      assert.ok(layout.consumption);assert.ok(layout.efficiency);
+    }
+    assert.doesNotMatch((await page.locator(host).innerText()),/no verificable/i);
     assert.ok(layout.bars.every(b=>Math.abs(b.width-b.filled)<=2),JSON.stringify(layout.bars));
     checks.push({id:record.row.id,module,width,theme,...layout});
     return layout;
@@ -33,8 +39,9 @@ const output=path.resolve('output/verification/result-benefits');fs.mkdirSync(ou
     const records=await page.evaluate(async()=>{const db=await DoliOpDBService.getDb(),rows=await db.select("SELECT id FROM v_reportes WHERE estado='COMPLETADO' ORDER BY id DESC LIMIT 30"),all=[];
       for(const row of rows){const r=await DoliOpHistory.detail(row.id);if(r.data?.snapshot?.templates?.length)all.push(r);}
       const fixed=r=>r.data.snapshot.templates.every(t=>t.principal_fixed===true),hasRescue=r=>r.data.requests?.some(q=>q.priority===2);
-      return [...new Map([all.find(r=>fixed(r)&&r.data.snapshot.rescueUnits>0),all.find(r=>!hasRescue(r)),all.find(r=>hasRescue(r)&&!fixed(r))].filter(Boolean).map(r=>[r.row.id,r])).values()];});
+      return [...new Map([all.find(r=>fixed(r)&&r.data.snapshot.rescueUnits>0),all.find(r=>!hasRescue(r)),all.find(r=>hasRescue(r)&&r.data.snapshot.rescueUnits===0),all.find(r=>hasRescue(r)&&!fixed(r))].filter(Boolean).map(r=>[r.row.id,r])).values()];});
     assert.ok(records.length,'Hace falta un resultado guardado para la verificación.');
+    fs.writeFileSync(path.join(output,'records.json'),JSON.stringify({records},null,2));
     for(const record of records){
       await go('doliop-nesting.html');await page.evaluate(id=>DoliopJobs.loadResult(id),record.row.id);await page.waitForSelector('#cutResults:not([hidden])');
       await page.locator('#cutTemplateList button').first().click();await page.locator('#cutScenarioTabs [data-scenario="3"]').click();
@@ -49,10 +56,10 @@ const output=path.resolve('output/verification/result-benefits');fs.mkdirSync(ou
         const layout=await inspect('#cutBenefits',record,'nesting',width,theme);
         await inspect('#cutBalances',record,'materials',width,theme);
         assert.equal(await page.locator('#cutSheet > svg').evaluate(svg=>new XMLSerializer().serializeToString(svg)),source);
-        if(record===records[0]&&width===1440&&['dark','light'].includes(theme)){
-          await page.locator('#cutBenefits').screenshot({path:path.join(output,'summary-'+theme+'.png')});
-          await page.locator('#cutBalances').screenshot({path:path.join(output,'materials-'+theme+'.png')});
-          assert.match(layout.recovered,/kg/);assert.match(layout.recovered,/S\//);
+        if(width===1440&&['dark','light'].includes(theme)){
+          await page.locator('#cutBenefits').screenshot({path:path.join(output,'summary-'+layout.mode+'-'+record.row.id+'-'+theme+'.png')});
+          await page.locator('#cutBalances').screenshot({path:path.join(output,'materials-'+record.row.id+'-'+theme+'.png')});
+          if(layout.mode==='included'){assert.match(layout.recovered,/kg/);assert.match(layout.recovered,/S\//);}
         }
       }
       const weight=page.locator('#cutBalances').getByRole('button',{name:'Explicar: Peso (kg)',exact:true}).first();

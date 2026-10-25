@@ -15,7 +15,7 @@
       var rounded=roundedTarget(quantity,choices.map(c=>c.capacidad));if(!rounded)return null;
       var cost=choices.reduce((n,c)=>{
         var layers=rounded.target/c.capacidad;
-        return n+(layers===1?c.area_corte_mm2:(c.area_lienzo_mm2??c.area_corte_mm2))*layers;
+        return n+(layers===1?c.area_corte_mm2:(c.area_repetida_mm2??c.area_lienzo_mm2??c.area_corte_mm2))*layers;
       },0);
       return Object.assign(rounded,{cost,choices});
     }
@@ -32,18 +32,27 @@
   }
   async function sincronizarCapacidades(params) {
     var groups=params.grupos,entry=params.entrada,request=params.pedido,config=entry.config||{},log=params.log;
+    var reference=null;
+    if(nt.EncajePlan?.enabled(config))try{
+      reference=await sincronizarCapacidades({...params,entrada:{...entry,config:nt.EncajePlan.without(config)},log:()=>{}});
+    }catch(error){if(error.name==='AbortError')throw error;}
     var pools=[],maxima=[],infoByFabric={};
     var budget=config.maxSearchIterations??10;
     if(!Number.isSafeInteger(budget)||budget<1)throw new Error('Presupuesto de búsqueda inválido.');
     for(var group of groups) {
       var molds=entry.definicionesProductos[request.producto].moldes.filter(m=>(m.fabric_id||'principal')===group.fabric_id);
-      var info=await nt.buscarCapacidadMaxima({moldesProducto:molds,canvas:group.canvas,productoId:request.producto,fabricId:group.fabric_id,
+      var info;
+      try{info=await nt.buscarCapacidadMaxima({moldesProducto:molds,canvas:group.canvas,productoId:request.producto,fabricId:group.fabric_id,
         motor:params.motor,cache:params.cache,limitePedido:request.cantidad,config,onProgreso:log});
-      if(!info.resultadoLayout?.fitsCompletely || info.capacidad<1)throw new Error('No cabe un conjunto completo en la tela '+group.fabric_id+'.');
+      }catch(error){if(error.name==='AbortError'||!reference)throw error;}
+      if(!info?.resultadoLayout?.fitsCompletely || info.capacidad<1){
+        info=reference?.infoByFabric[group.fabric_id];
+        if(!info)throw new Error('No cabe un conjunto completo en la tela '+group.fabric_id+'.');
+      }
       var layout=nt.aplicarDesempaquetadoR15(info.resultadoLayout,info.superMoldesMap,config.r15_activo);
       var candidates=new Set([info.capacidad,nt.calcularMCD(info.capacidad,request.cantidad)]);
       for(var n=1;n<budget && info.capacidad-n>0;n++)candidates.add(info.capacidad-n);
-      var pool=[];
+      var pool=reference?[reference.infoByFabric[group.fabric_id]]:[];
       for(var capacity of candidates) {
         var subset=nt.retenerUnidades(layout,molds,capacity);
         var strip=nt.evaluarFranjaDevolucion({canvas:group.canvas,resultado:subset},config);
@@ -51,7 +60,8 @@
         // Include outer margins and full roll width in the comparison when provided by the UI.
         var fabric=entry.telas[group.fabric_id],grossHeight=cut+(fabric.margen_largo_mm||0),grossWidth=fabric.ancho_bruto_mm||group.canvas.ancho;
         pool.push({capacidad:capacity,resultadoLayout:subset,superMoldesMap:{},metricasR15:null,
-          area_corte_mm2:grossHeight*grossWidth,area_lienzo_mm2:(group.canvas.alto+(fabric.margen_largo_mm||0))*grossWidth});
+          area_corte_mm2:grossHeight*grossWidth,area_lienzo_mm2:(group.canvas.alto+(fabric.margen_largo_mm||0))*grossWidth,
+          area_repetida_mm2:((config.franja_solo_una_capa===true?group.canvas.alto:cut)+(fabric.margen_largo_mm||0))*grossWidth});
       }
       pools.push(pool);maxima.push(info.capacidad);
     }

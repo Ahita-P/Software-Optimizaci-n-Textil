@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "DoliOp Studio",
-  "version": "0.3.23",
+  "version": "0.3.24",
   "identifier": "com.doliop.studio",
   "build": {
     "beforeDevCommand": {
@@ -23,6 +23,7 @@
         "resizable": true,
         "fullscreen": false,
         "decorations": false,
+        "dragDropEnabled": false,
         "transparent": false,
         "backgroundColor": "#151514",
         "shadow": true,

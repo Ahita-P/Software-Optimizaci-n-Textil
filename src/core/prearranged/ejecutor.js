@@ -8,7 +8,7 @@
   if(!free&&geometry.overlap>.1)throw Error('El plano vinculado tiene piezas superpuestas. Corrige el SVG antes de preparar un corte.');
   const request=input.orden[0],plan=free?{layers:source.layers,residual:0,produced:0,requested:0,capacity:0}:nt.PrearrangedLayers.plan(request.cantidad,source.capacity,config.redondeo_lienzo);
   if(!Number.isSafeInteger(plan.layers)||plan.layers<0)throw Error('Introduce una cantidad de capas válida.');
-  const dimensions=nt.PrearrangedFrame.dimensions(geometry,plan.layers),fabric='principal',canvas={ancho:dimensions.width,alto:dimensions.height,tipo:free?'fijo':(source.canvasType||'rollo')},templates=[];
+  const dimensions=nt.PrearrangedFrame.dimensions(geometry,plan.layers,config),fabric='principal',canvas={ancho:dimensions.width,alto:dimensions.height,tipo:free?'fijo':(source.canvasType||'rollo')},templates=[];
   const svg=nt.PrearrangedFrame.usefulSvg(geometry);
   const layout={fitsCompletely:true,svg_element:svg,area_piezas_mm2:geometry.area,porcentaje_uso:geometry.area/(canvas.ancho*canvas.alto),
    spacing_mm:0,principal_fijo:true,importado:true,piezas_colocadas:geometry.pieces,total_piezas:geometry.pieces};
@@ -31,7 +31,7 @@
   if(!templates.length)throw Error('El análisis necesita al menos una capa.');
   for(const t of templates){
    t.canvas=canvas;t.evaluacion_franja=nt.evaluarFranjaDevolucion({canvas,repeticiones:t.repeticiones,resultado:t.resultado},config);
-   if(t.origen==='svg_importado'&&geometry.frame&&t.repeticiones===1&&dimensions.cutHeight<canvas.alto)t.evaluacion_franja=nt.calcularDevolucionFranja(canvas.ancho,canvas.alto,dimensions.cutHeight,0,{capas:1,tipo:'rollo'});
+   if(t.origen==='svg_importado'&&geometry.frame&&dimensions.cutHeight<canvas.alto)t.evaluacion_franja=nt.calcularDevolucionFranja(canvas.ancho,canvas.alto,dimensions.cutHeight,0,{capas:t.repeticiones,tipo:'rollo',solo_una_capa:config.franja_solo_una_capa===true});
    for(const view of [1,2,3])t['escenario_'+view+'_svg']=nt.construirSvgEscenario(t,view,null);
   }
   const group={fabric_id:fabric,canvas,plantillas:templates,piezas_no_colocadas:[]};

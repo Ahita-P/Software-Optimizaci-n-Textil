@@ -50,3 +50,11 @@ test('free SVG analysis reports areas and layers without invented garments or in
  r.row.solicitadas=0;r.row.producidas=0;r.bindings=[];
  const m=buildPdfModel(r);assert.equal(m.inventory,'analysis');assert.match(m.status,/sin movimiento/);assert.equal(m.orders[0][1],'8');assert.equal(m.orders[0][2],'2');assert.equal(m.materials[0].rows[0][0],'Piezas del plano');
 });
+test('an empty rescue result uses the cut balance and does not print zero recovery comparisons',()=>{
+ const r=record();r.rescue=0;r.data.snapshot.rescueUnits=0;
+ for(const t of r.templates){t.rescue=0;t.rescue_area_m2=0;}
+ const m=buildPdfModel(r);assert.equal(m.benefits.rescueOutcome,'empty');assert.equal(m.comparison,false);assert.deepEqual(m.comparisonRows,[]);
+ assert.ok(m.materials.every(m=>!m.rows.some(r=>r[0]==='Prendas de rescate')));
+ assert.equal(m.benefits.grossMeters,12.24);assert.equal(m.benefits.efficiency,50);
+ assert.equal(m.orders[1][2],'Sin adicionales');assert.equal(m.orders[1][3],'Solo producción principal');
+});

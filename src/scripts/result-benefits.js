@@ -43,12 +43,15 @@
     const aggregate=key=>({area:sum(materials.map(m=>m[key].area)),kg:sum(materials.map(m=>m[key].kg)),cost:sum(materials.map(m=>m[key].cost))});
     const primary=aggregate('primary'),rescue=aggregate('rescue'),waste=aggregate('waste'),before=aggregate('before'),total=aggregate('total');
     const comparable=!!(materials.length&&materials.every(m=>m.comparable));
+    const rescueEnabled=!!input.rescueEnabled,rescueUnits=value(input.rescueUnits);
+    const rescueOutcome=!rescueEnabled?'disabled':rescueUnits===0||rescue.area===0?'empty':rescueUnits>0||rescue.area>0?'included':'unknown';
     return {materials,primary,rescue,waste,before,total,returned:aggregate('returned'),comparable,
+      grossMeters:sum(materials.map(m=>m.grossMeters)),rescueOutcome,hasRescue:rescueOutcome==='included',
       valid:!!(materials.length&&materials.every(m=>m.valid)),
       efficiency:materials.every(m=>m.valid)?percent(primary.area===null||rescue.area===null?null:primary.area+rescue.area,total.area):null,
       primaryEfficiency:percent(primary.area,total.area),gain:comparable?percent(rescue.area,total.area):null,
       avoided:{area:comparable?difference(before.area,waste.area):null,kg:comparable?difference(before.kg,waste.kg):null,cost:comparable?difference(before.cost,waste.cost):null},
-      rescueEnabled:!!input.rescueEnabled,rescueUnits:value(input.rescueUnits),rescueName:input.rescueName||'Prenda de rescate',imported:!!input.imported,analysisOnly:!!input.analysisOnly,
+      rescueEnabled,rescueUnits,rescueName:input.rescueName||'Prenda de rescate',imported:!!input.imported,analysisOnly:!!input.analysisOnly,
       requested:value(input.requested),produced:value(input.produced),confirmed:input.confirmed??null,
       templateCount:templates.length,fabricCount:materials.length};
   }

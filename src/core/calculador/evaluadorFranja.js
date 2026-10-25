@@ -47,7 +47,7 @@
     var remaining = Math.max(0, height - used);
     var percent = remaining / height * 100;
     var area = remaining * width / 1e6;
-    var allowed=layers===1 && options.tipo!=='fijo';
+    var allowed=(options.solo_una_capa!==true||layers===1) && options.tipo!=='fijo';
     var cut = allowed && remaining > 0 && percent >= threshold;
     return {
       eje_corte: 'y', largo_lienzo_mm: height, largo_usado_mm: used,
@@ -64,7 +64,7 @@
     config = config || {};
     return calcularDevolucionFranja(sheet.canvas.ancho || sheet.canvas.width, sheet.canvas.alto || sheet.canvas.height,
       sheet.canvas.tipo==='fijo'?(sheet.canvas.alto||sheet.canvas.height):calcularLargoMaximoUsado(sheet), config.franja_devolucion_min_pct ?? 0,
-      {capas:sheet.repeticiones??sheet.repetitions??1,tipo:sheet.canvas.tipo});
+      {capas:sheet.repeticiones??sheet.repetitions??1,tipo:sheet.canvas.tipo,solo_una_capa:config.franja_solo_una_capa===true});
   }
   // Keep the saved-plan field and legacy API compatible; their names do not fix the threshold.
   function evaluarFranja30Porciento(sheet, anchoRolloMm, config) { return evaluarFranjaDevolucion(sheet,config); }

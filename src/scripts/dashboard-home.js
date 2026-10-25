@@ -23,51 +23,7 @@ const pageSize = 6;
 let layoutUrl = null;
 let results = DoliopResults.empty();
 
-// Only geometric SVG content enters the live document; no scripts, links or event attributes.
-function garmentArt(markup) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const allowedTags = new Set(['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'title']);
-  const allowedAttributes = new Set(['viewBox', 'd', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'points', 'transform', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'fill-rule', 'opacity']);
-  const parsed = new DOMParser().parseFromString(markup || '<svg viewBox="0 0 100 120"><rect x="20" y="20" width="60" height="80" rx="8"/></svg>', 'image/svg+xml');
-  function copy(source) {
-    if (!allowedTags.has(source.localName)) return null;
-    const target = document.createElementNS(ns, source.localName);
-    for (const attr of source.attributes) {
-      if (allowedAttributes.has(attr.name) && !/url\s*\(|javascript:|https?:/i.test(attr.value)) target.setAttribute(attr.name, attr.value);
-    }
-    for (const child of source.children) { const cloned = copy(child); if (cloned) target.append(cloned); }
-    return target;
-  }
-  const svg = copy(parsed.documentElement) || document.createElementNS(ns, 'svg');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  return svg;
-}
-
-function firstPattern(product) {
-  const groups = product?.moldesPorTalla || {};
-  const preferred = [...(product?.sizes || []), ...Object.keys(groups)];
-  for (const size of [...new Set(preferred)]) {
-    if (Array.isArray(groups[size]) && groups[size].length) return groups[size][0];
-  }
-  return null;
-}
-
-function productArt(product) {
-  const pattern = firstPattern(product);
-  let markup = product?.garmentSvg;
-  if (pattern?.svgShape) markup = pattern.svgShape;
-  else if (pattern?.svgPath) {
-    const viewBox = pattern.svgViewBox || `0 0 ${Number(pattern.width_cm || pattern.ancho_cm || 40) * 10} ${Number(pattern.height_cm || pattern.alto_cm || 50) * 10}`;
-    markup = `<svg viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet"><path d="${pattern.svgPath}"/></svg>`;
-  }
-  const art = garmentArt(markup);
-  if (pattern) {
-    art.classList.add('home-garment-pattern');
-    art.dataset.garmentPreview = pattern.previewFlipY && !art.querySelector('[transform]') ? 'raw' : 'source';
-  }
-  return art;
-}
+function productArt(product) {return window.DoliopProductArt.node(product);}
 
 let initialCatalog=true;
 async function loadCatalog(){if(initialCatalog){initialCatalog=false;return catalogReady;}return DoliOpDB.getProducts();}

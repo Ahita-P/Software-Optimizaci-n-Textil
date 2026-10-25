@@ -20,8 +20,8 @@ function orderRows(report) {
   const rows=[[report.title+' / principal',pdfNumber(wanted,0),pdfNumber(made,0),balance]];
   const rescue=report.requests.filter(q=>q.priority===2);
   if(rescue.length){const q=rescue[0],wanted=numeric(q.quantity),made=complete?numeric(report.rescue):null;
-    const balance=!complete?'Sin completar':made===null?'No registrado':rescue.length>1?'Total de rescate':wanted===0?'Prendas adicionales':wanted===null?'Sin meta registrada':made>=wanted?'Meta alcanzada':pdfNumber(wanted-made,0)+' pendientes';rows.push([
-    rescue.map(q=>q.name).join(' / ')+' / rescate',rescue.length>1?'Según el pedido':wanted===0?'Máximo posible':pdfNumber(q.quantity,0),complete?pdfNumber(report.rescue,0):'Sin resultado completo',balance
+    const balance=!complete?'Sin completar':made===null?'No registrado':rescue.length>1?'Total de rescate':wanted===0?(made===0?'Solo producción principal':'Prendas adicionales'):wanted===null?'Sin meta registrada':made>=wanted?'Meta alcanzada':pdfNumber(wanted-made,0)+' pendientes';rows.push([
+    rescue.map(q=>q.name).join(' / ')+' / rescate',rescue.length>1?'Según el pedido':wanted===0?'Máximo posible':pdfNumber(q.quantity,0),complete?(made===0?'Sin adicionales':pdfNumber(report.rescue,0)):'Sin resultado completo',balance
   ]);}
   return rows;
 }
@@ -50,7 +50,7 @@ export function buildPdfModel(report) {
   const inventory=report.analysisOnly?'analysis':report.consumption?.length?'confirmed':report.bindings.length?'pending':'unlinked';
   const state=inventory==='confirmed'?'Consumo registrado / corte confirmado':inventory==='pending'?'Consumo previsto / corte pendiente de confirmar':'Consumo previsto / sin rollo vinculado';
   const status=complete?report.analysisOnly?'Análisis del SVG / sin movimiento de inventario':state:'Resultado sin completar / '+report.status;
-  const comparison=complete&&benefits.rescueEnabled&&benefits.comparable;
+  const comparison=complete&&benefits.hasRescue&&benefits.comparable;
   const change=(before,after,unit,digits=3)=>before===null||after===null?'No registrado':measure(Math.max(0,before-after),unit,digits)+' menos';
   const comparisonRows=comparison?[
     ['Aprovechamiento',measure(benefits.primaryEfficiency,'%',2),measure(benefits.efficiency,'%',2),'+'+measure(benefits.gain,'%',2)],
@@ -62,7 +62,7 @@ export function buildPdfModel(report) {
     date:date(report.row.fecha),orders:orderRows(report),rolls:rollRequirements(report,benefits),
     multiFabric:new Set(plans.map(p=>p.template.fabric)).size>1,
     materials:benefits.materials.map(m=>({...m,rows:[
-      [report.analysisOnly?'Piezas del plano':'Prenda principal',m.primary],...(benefits.rescueEnabled?[['Prendas de rescate',m.rescue]]:[]),
+      [report.analysisOnly?'Piezas del plano':'Prenda principal',m.primary],...(benefits.hasRescue&&m.rescue.area>0?[['Prendas de rescate',m.rescue]]:[]),
       [report.analysisOnly?'Espacio libre':'Merma restante',m.waste],[report.analysisOnly?'Área evaluada':'Total útil cortado',m.total]
     ].map(([label,v])=>[label,pdfNumber(v.area),pdfNumber(v.kg),pdfNumber(v.cost,2)])})),
     legacyRows:(report.data.records||[]).map(r=>[fabricName(r.fabric_id),measure(r.area_util_m2,'m²'),measure(r.area_desperdicio_m2,'m²'),measure(r.porcentaje_util,'%',2)])

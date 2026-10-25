@@ -34,6 +34,11 @@ async function navigate(target) {
 window.DoliopDesktop = Object.freeze({ navigate });
 window.navigateToModule = navigate;
 
+// File drops belong to the active module's upload area, never to WebView navigation.
+for(const type of ['dragover','drop'])document.addEventListener(type,event=>{
+  if(Array.from(event.dataTransfer?.types||[]).includes('Files'))event.preventDefault();
+},true);
+
 // Capture navigation once; module-specific handlers cannot add a second transition.
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

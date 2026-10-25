@@ -21,7 +21,7 @@ function updateOrientation() {
   orientation.setCustomValidity(orientation.value==='bottom'&&roll?'Elige otro borde o utiliza solo lienzos fijos.':'');
   document.getElementById('orientationDescription').textContent=orientation.value==='auto'
     ? 'Busca reducir el largo de corte. Con R15 activa, conserva filas y conjuntos ordenados.'
-    : roll?'Prioriza reducir el largo de P1. Con una capa, el rescate conserva ese largo; con varias capas puede ocupar todo el lienzo. Izquierda y Derecha son preferencias después del largo. Inferior requiere lienzos fijos.'
+    : roll?'Prioriza reducir el largo de P1 en cada plano y todas sus capas. El rescate conserva ese largo. Izquierda y Derecha son preferencias después del largo. Inferior requiere lienzos fijos.'
     : 'Concentra las piezas hacia el borde elegido, respetando sus giros y el hilo. Un lienzo fijo se utiliza completo, sin devolución al rollo.';
 }
 let pending=Promise.resolve();
@@ -33,8 +33,8 @@ function updateDescription() {
   try {
     const threshold=read();input.setCustomValidity('');
     document.getElementById('returnStripDescription').textContent=threshold===0
-      ? 'Solo en planos de una capa: devuelve toda franja horizontal libre. Con varias capas se usa el largo completo, disponible para rescate.'
-      : `Solo en planos de una capa: devuelve la franja horizontal si alcanza el ${threshold}% del largo útil. Con varias capas se utiliza el largo completo.`;
+      ? 'Cada plano se acorta hasta el acomodo verificado. Toda franja horizontal libre permanece en el rollo, multiplicada por sus capas.'
+      : `Cada plano se acorta si la franja libre alcanza el ${threshold}% del largo útil. El corte y la tela conservada se aplican a todas sus capas.`;
   } catch(error) { input.setCustomValidity(error.message); }
 }
 input.disabled=true;
@@ -70,7 +70,8 @@ window.addEventListener('doliop:canvas-inventory-refreshed',updateOrientation);
 window.DoliopNestingRules={read,readOrientation,updateOrientation,updateHarmony,ready};
 const harmonic=document.getElementById('chkR15');
 function updateHarmony(){
-  for(const id of ['inputR15MinEdge','selR15Cascada','chkR15Relleno'])document.getElementById(id).disabled=!harmonic.checked;
+  for(const id of ['inputR15MinEdge','selR15Cascada','chkR16'])document.getElementById(id).disabled=!harmonic.checked;
+  document.getElementById('chkR15Relleno').disabled=!harmonic.checked||!window._productoRellenoKey;
   harmonic.dispatchEvent(new Event('input'));
 }
 harmonic.addEventListener('change',updateHarmony);

@@ -58,6 +58,13 @@ test('reportes conservan el umbral elegido sin reinterpretar reglas antiguas',()
   assert.equal(band(rulesTable({config:{franja_devolucion_min_pct:30}}))[1],'30% mínimo');
   assert.equal(band(rulesTable({config:{}}))[1],'No registrada');
 });
+test('report rules distinguish optimized repeated cuts from the historical single-layer restriction',()=>{
+ const rows=rulesTable({config:{franja_devolucion_min_pct:0,franja_solo_una_capa:false}}).rows;
+ const rule=rows.find(r=>r[0]==='Devolución de franja al rollo');
+ assert.match(rule[1],/todas las capas/);assert.match(rule[2],/multiplican/);
+ const old=rulesTable({config:{franja_devolucion_min_pct:0,franja_solo_una_capa:true}}).rows.find(r=>r[0]==='Devolución de franja al rollo');
+ assert.match(old[1],/solo 1 capa/);assert.match(old[2],/largo completo/);
+});
 
 test('reports and PDF explain orientation while old records retain automatic meaning',()=>{
   const edge=t=>t.rows.find(row=>row[0]==='Orientación del acomodo');

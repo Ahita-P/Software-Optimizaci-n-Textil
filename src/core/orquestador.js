@@ -277,6 +277,7 @@ function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
       infoCapacidadPrevia: infoCapacidadPrevia || undefined,
       moldesProducto: moldesCompletos,
       canvas: grupo.canvas,
+      medidasFisicas: entrada.telas[grupo.fabric_id],
       fabricId: grupo.fabric_id,
       motor: motor,
       cache: cache,
@@ -301,7 +302,7 @@ function procesarGrupoTela(grupo, entrada, motor, log, opcionesGrupo) {
 
         if (evalFranja.corte_30) {
           log('  ✂️ [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% (umbral ' + evalFranja.umbral_devolucion_pct + '%) → Corte recto en ' + evalFranja.punto_corte_mm + ' mm. Tela devuelta al rollo sin costo.');
-        } else if(pl.repeticiones>1) {
+        } else if(pl.repeticiones>1&&entrada.config?.franja_solo_una_capa===true) {
           log('  • ['+pl.template_id+']: '+pl.repeticiones+' capas: largo completo, sin devolución al rollo.');
         } else if (evalFranja.franja_sobrante_mm > 0) {
           log('  🟡 [' + pl.template_id + ']: Franja sobrante = ' + evalFranja.franja_pct + '% → Disponible para relleno.');

@@ -57,3 +57,17 @@ test('shared cutting length remains the recorded physical total, without multipl
   const original=input();original.reports[0].corte_compartido_r15={longitud_compartida_m:3.5};
   assert.equal(build(original).materials[0].sharedLength,3.5);
 });
+test('no-rescue and unsuccessful rescue expose the useful cut and gross consumption without inventing recovery',()=>{
+  const source=input();source.rescueUnits=0;source.templates.forEach(t=>t.rescueArea=0);
+  for(const enabled of [false,true]){
+    const result=build({...source,rescueEnabled:enabled});
+    assert.equal(result.rescueOutcome,enabled?'empty':'disabled');assert.equal(result.hasRescue,false);
+    close(result.efficiency,21/34*100);close(result.grossMeters,7.8);close(result.rescue.area,0);
+    close(result.total.area,34);assert.equal(result.produced,102);
+  }
+  const positive=build(input());assert.equal(positive.rescueOutcome,'included');assert.equal(positive.hasRescue,true);
+});
+test('unknown historical rescue quantities remain unknown instead of becoming a failed attempt',()=>{
+  const r=build({rescueEnabled:true,reports:[],templates:[]});
+  assert.equal(r.rescueOutcome,'unknown');assert.equal(r.rescueUnits,null);assert.equal(r.grossMeters,null);
+});

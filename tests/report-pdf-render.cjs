@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
   const saved=data.records.filter(r=>r.row.estado==='COMPLETADO'&&r.data.templates?.length);
   const fixed=r=>r.data.templates.every(t=>t.principal_fixed===true),rescue=r=>r.data.requests?.some(q=>q.priority===2);
   const primary=saved.find(r=>fixed(r)&&r.data.snapshot.rescueUnits>0)||saved[0];
-  const cases=[['rescate',primary],['sin-rescate',saved.find(r=>!rescue(r))],['historico',saved.find(r=>rescue(r)&&!fixed(r))],
+  const cases=[['rescate',primary],['sin-rescate',saved.find(r=>!rescue(r))],['rescate-sin-conjuntos',saved.find(r=>rescue(r)&&r.data.snapshot.rescueUnits===0)],['historico',saved.find(r=>rescue(r)&&!fixed(r))],
     ['dos-telas',saved.find(r=>new Set(r.data.templates.map(t=>t.fabric)).size>1)]].filter(([,r])=>r);
   const base=saved.find(r=>!rescue(r));
   if(base){const zero=structuredClone(base);zero.data.requests.push(structuredClone(primary.data.requests.find(q=>q.priority===2)));zero.data.snapshot.rescueUnits=0;cases.push(['rescate-sin-prendas',zero]);}

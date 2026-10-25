@@ -1,6 +1,7 @@
 (function(root) {
   'use strict';
   const notes={
+    rescueEmpty:'El rescate solo incorpora prendas completas con todos sus moldes. En este resultado no se añadieron conjuntos completos. Se conserva la producción principal y se muestran su aprovechamiento, la merma y el consumo previsto; no se atribuye un ahorro al rescate.',
     rescueUnits:'Prendas completas de prioridad 2 previstas en todo el pedido. Incluye las capas de los planos. Si una prenda utiliza dos telas, se cuenta una sola vez. No incluye moldes sueltos ni prendas extra por redondeo.',
     recovered:'Área de las piezas de rescate que aprovechan la tela del corte. Incluye todos los planos y sus capas. La franja que permanece en el rollo se muestra por separado.',
     area:'Superficie útil de la tela destinada a cada fila, en metros cuadrados. Incluye las capas de los planos. Las cifras visibles se redondean; los totales usan las áreas originales antes de redondear.',

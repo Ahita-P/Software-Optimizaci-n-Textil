@@ -23,7 +23,7 @@ const moldFromRow = m => {
   return {id:String(m.idMolde),idMolde:m.idMolde,name:m.Nom_Mol,nombre:m.Nom_Mol,numTalla:m.numTalla,
     qty:m.Cantidad,qty_per_unit:m.Cantidad,width_cm:w,height_cm:h,ancho_cm:w,alto_cm:h,ancho_mm:w*10,alto_mm:h*10,
     color:m.Color,rotaciones:rot,rotaciones_permitidas:rot,fabric_id:m.fabric_id,
-    permitir_espejo:Boolean(m.permitir_espejo),previewFlipY:Boolean(m.preview_invertido),file:m.rutaSvg||'',rutaSvg:m.rutaSvg||'',
+    permitir_espejo:Boolean(m.permitir_espejo),previewFlipY:Boolean(m.preview_invertido),geometryVersion:m.geometria_version||0,file:m.rutaSvg||'',rutaSvg:m.rutaSvg||'',
     svgPath:m.svgPath||'',svgViewBox:viewBox,svgContenidoOriginal:m.svg_contenido,
     svgShape:m.svg_contenido||'<svg viewBox="'+viewBox+'"><path d="'+(m.svgPath||'')+'"/></svg>'};
 };
@@ -175,9 +175,11 @@ export const ProductoService = {
     const db = await getDb();
     const [rows, allMolds] = await Promise.all([db.select(`
       SELECT p.idProducto, p.nomProd, p.sku, p.categoria, p.descripcion, p.tela_descripcion, p.prioridad_defecto,
+             a.modo AS imagen_modo,a.idMolde AS imagen_molde,a.imagen_data,
              GROUP_CONCAT(DISTINCT t.numTalla) AS tallas_csv,
              COUNT(DISTINCT m.idMolde) AS total_moldes
       FROM Producto p
+      LEFT JOIN ProductoImagen a ON a.idProducto=p.idProducto
       LEFT JOIN ProductoTalla pt ON p.idProducto = pt.idProducto AND pt.activo = 1
       LEFT JOIN Talla t ON pt.idTalla = t.idTalla AND t.activo = 1
       LEFT JOIN Molde m ON pt.idProdTalla = m.idProductoTalla AND m.activo = 1
@@ -214,6 +216,7 @@ export const ProductoService = {
         description: r.descripcion || '',
         fabric:r.tela_descripcion || '',
         priority: r.prioridad_defecto || 1,
+        artwork:{mode:r.imagen_modo||'auto',moldId:r.imagen_molde==null?null:String(r.imagen_molde),data:r.imagen_data||null},
         sizes: sizes,
         moldCount: r.total_moldes || moldes.length,
         moldesPorTalla: moldesPorTalla
@@ -221,6 +224,17 @@ export const ProductoService = {
     }
 
     return prods;
+  },
+  async setArtwork(id,{mode='auto',moldId=null,data=null}){
+    if(!['auto','molde','imagen'].includes(mode))throw Error('Elige una representación válida.');
+    if(mode==='imagen'&&(!/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(data||'')||data.length>2_000_000))throw Error('La imagen del producto no es válida.');
+    const db=await getDb();
+    if(mode==='molde'){
+      const match=await db.select('SELECT m.idMolde FROM Molde m JOIN ProductoTalla pt ON pt.idProdTalla=m.idProductoTalla WHERE m.idMolde=$1 AND pt.idProducto=$2 AND m.activo=1 AND pt.activo=1',[Number(moldId),Number(id)]);
+      if(!match.length)throw Error('El molde debe pertenecer a este producto.');
+    }
+    await db.execute('INSERT INTO ProductoImagen(idProducto,modo,idMolde,imagen_data) VALUES($1,$2,$3,$4) ON CONFLICT(idProducto) DO UPDATE SET modo=excluded.modo,idMolde=excluded.idMolde,imagen_data=excluded.imagen_data,actualizado_en=CURRENT_TIMESTAMP',
+      [Number(id),mode,mode==='molde'?Number(moldId):null,mode==='imagen'?data:null]);
   },
 
   async create({ nomProd, sku, categoria = 'General', descripcion = '', prioridad = 1, tallas = [], fabric = '' }) {
@@ -325,8 +339,8 @@ export const ProductoService = {
     }
 
     const res=await db.execute(
-      'INSERT INTO Molde(idProductoTalla,Nom_Mol,Cantidad,Ancho,Alto,Rotaciones,Color,fabric_id,rutaSvg,svgPath,svg_viewbox,svg_contenido,rotaciones_json,permitir_espejo,preview_invertido) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)',
-      [idProdTalla,moldeData.name||moldeData.nombre||'Pieza',qty,w,h,rot.length,moldeData.color||'#808080',moldeData.fabric_id||'principal',moldeData.rutaSvg||moldeData.file||'',moldeData.svgPath||'',moldeData.svgViewBox||null,moldeData.svgContenidoOriginal||moldeData.svgShape||null,JSON.stringify(rot),moldeData.permitir_espejo?1:0,moldeData.previewFlipY===true?1:0]);
+      'INSERT INTO Molde(idProductoTalla,Nom_Mol,Cantidad,Ancho,Alto,Rotaciones,Color,fabric_id,rutaSvg,svgPath,svg_viewbox,svg_contenido,rotaciones_json,permitir_espejo,preview_invertido,geometria_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)',
+      [idProdTalla,moldeData.name||moldeData.nombre||'Pieza',qty,w,h,rot.length,moldeData.color||'#808080',moldeData.fabric_id||'principal',moldeData.rutaSvg||moldeData.file||'',moldeData.svgPath||'',moldeData.svgViewBox||null,moldeData.svgContenidoOriginal||moldeData.svgShape||null,JSON.stringify(rot),moldeData.permitir_espejo?1:0,moldeData.previewFlipY===true?1:0,moldeData.geometryVersion||0]);
     return res.lastInsertId;
   },
   async updateMolde(idMolde, data) {
@@ -336,8 +350,8 @@ export const ProductoService = {
     const rot=rv===undefined ? null : rotationsOf(rv);
     const w=positive(data.width_cm ?? data.ancho_cm ?? old.Ancho,'El ancho'),h=positive(data.height_cm ?? data.alto_cm ?? old.Alto),qty=positive(data.qty ?? data.qty_per_unit ?? old.Cantidad,'Las piezas por prenda');
     if(!Number.isInteger(qty)) throw new Error('Las piezas por prenda deben ser enteras.');
-    await db.execute('UPDATE Molde SET Nom_Mol=$1,Cantidad=$2,Ancho=$3,Alto=$4,Rotaciones=COALESCE($5,Rotaciones),Color=$6,fabric_id=$7,rutaSvg=$8,svgPath=$9,svg_viewbox=$10,svg_contenido=$11,rotaciones_json=COALESCE($12,rotaciones_json),permitir_espejo=$13,preview_invertido=$14 WHERE idMolde=$15 AND activo=1',
-      [data.name??data.nombre??old.Nom_Mol,qty,w,h,rot?.length??null,data.color??old.Color,data.fabric_id??old.fabric_id,data.rutaSvg??data.file??old.rutaSvg,data.svgPath??old.svgPath,data.svgViewBox??old.svg_viewbox,data.svgContenidoOriginal??data.svgShape??old.svg_contenido,rot?JSON.stringify(rot):null,data.permitir_espejo===undefined?old.permitir_espejo:Number(Boolean(data.permitir_espejo)),data.previewFlipY===undefined?old.preview_invertido:Number(Boolean(data.previewFlipY)),idMolde]);
+    await db.execute('UPDATE Molde SET Nom_Mol=$1,Cantidad=$2,Ancho=$3,Alto=$4,Rotaciones=COALESCE($5,Rotaciones),Color=$6,fabric_id=$7,rutaSvg=$8,svgPath=$9,svg_viewbox=$10,svg_contenido=$11,rotaciones_json=COALESCE($12,rotaciones_json),permitir_espejo=$13,preview_invertido=$14,geometria_version=$15 WHERE idMolde=$16 AND activo=1',
+      [data.name??data.nombre??old.Nom_Mol,qty,w,h,rot?.length??null,data.color??old.Color,data.fabric_id??old.fabric_id,data.rutaSvg??data.file??old.rutaSvg,data.svgPath??old.svgPath,data.svgViewBox??old.svg_viewbox,data.svgContenidoOriginal??data.svgShape??old.svg_contenido,rot?JSON.stringify(rot):null,data.permitir_espejo===undefined?old.permitir_espejo:Number(Boolean(data.permitir_espejo)),data.previewFlipY===undefined?old.preview_invertido:Number(Boolean(data.previewFlipY)),data.geometryVersion??old.geometria_version,idMolde]);
     return true;
   },
 

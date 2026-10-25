@@ -34,7 +34,7 @@
     log('2DA ETAPA: buscando prendas de rescate completas dentro de la tela retenida para P1.');
     for(var template of templates) {
       var canvas=Object.assign({},params.canvas),strip=template.evaluacion_franja||{};
-      var locked=strip.corte_30 || (minimum&&canvas.tipo!=='fijo'&&template.repeticiones===1);
+      var locked=strip.corte_30 || (minimum&&canvas.tipo!=='fijo'&&(config.franja_solo_una_capa!==true||template.repeticiones===1));
       if(locked)canvas.alto=strip.punto_corte_mm||strip.largo_usado_mm;
       // The solver discards zero-area position regions at an exact strip boundary.
       // Relax its spacing guard only; accepted contours and their cut remain inside the retained strip.

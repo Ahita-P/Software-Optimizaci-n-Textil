@@ -173,3 +173,6 @@ html body .desktop-app-frame > .app-canvas > .ambient-glow-wrapper { border-radi
   #panelFase4 .rule-orientation { grid-template-columns: minmax(0,1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .orientation-piece { animation: none; } }
+
+.rule-rotation-fit {display:flex;align-items:center;gap:16px;margin:12px 0;padding:14px 0;border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);}
+.rule-rotation-fit>div{flex:1;min-width:0;}.rule-rotation-fit .rule-desc{margin-top:6px;}.rule-rotation-fit .toggle-switch-ui{flex-shrink:0;}

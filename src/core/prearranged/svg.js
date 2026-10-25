@@ -123,5 +123,5 @@
   const priorities=[1,2].map(priority=>({priority,count:items.filter(i=>i.included&&i.priority===priority).length,area:items.filter(i=>i.included&&i.priority===priority).reduce((n,i)=>n+i.area,0)}));
   return {width,height,area,pieces,overlap,items,frame,priorities,excluded:[...excluded],warnings,svg:new XMLSerializer().serializeToString(output)};
  }
- nt.PrearrangedSvg={inspect,read,unit};
+ nt.PrearrangedSvg={inspect,read,unit,shapePath};
 })(typeof globalThis==='undefined'?this:globalThis);

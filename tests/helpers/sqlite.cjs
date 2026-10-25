@@ -3,7 +3,7 @@ const {DatabaseSync}=require('node:sqlite');
 // Real SQLite schema and queries; only the Tauri transport is replaced in Node.
 module.exports=function database(){
  const sqlite=new DatabaseSync(':memory:');
- for(const file of ['01_clean_schema.sql','02_cut_plans.sql','03_execution_history.sql','04_unified_storage.sql','05_legacy_history_identity.sql','06_roll_consumption.sql','07_excel_corte.sql','08_textile_appearance.sql','09_prearranged_svg.sql'])sqlite.exec(fs.readFileSync(path.join(__dirname,'../../src-tauri/migrations',file),'utf8'));
+ for(const file of fs.readdirSync(path.join(__dirname,'../../src-tauri/migrations')).filter(f=>/^\d+_.*\.sql$/.test(f)).sort())sqlite.exec(fs.readFileSync(path.join(__dirname,'../../src-tauri/migrations',file),'utf8'));
  const transport={async select(sql,args=[]){const stmt=sqlite.prepare(sql);return args.length?stmt.all(Object.fromEntries(args.map((v,i)=>['$'+(i+1),v]))):stmt.all();},async execute(sql,args=[]){const stmt=sqlite.prepare(sql);const result=args.length?stmt.run(Object.fromEntries(args.map((v,i)=>['$'+(i+1),v]))):stmt.run();return {lastInsertId:Number(result.lastInsertRowid),rowsAffected:Number(result.changes)};}};
  const scope={window:{},console,transport,Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}}};scope.window.dispatchEvent=()=>{};
  vm.createContext(scope);vm.runInContext(fs.readFileSync(path.join(__dirname,'../../src/services/textile-appearance.mjs'),'utf8').replaceAll('export ',''),scope);

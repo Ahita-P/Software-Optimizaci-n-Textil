@@ -1,5 +1,6 @@
 import { getDb, SettingsService, ProductoService } from '../services/db.js';
 import { prepareLegacyRuns } from './unification-data.mjs';
+import { repairCatalogGeometry } from './catalog-geometry-repair.js';
 
 // Legacy storage is read solely during this transactional migration; never as a runtime fallback.
 const legacyKeys=['doliop_products_catalog','doliop_materials_catalog','doliop_rolls_inventory','nestingTextil_productos_usuario','nestingTextil_moldes_editados','nestingTextil_tallas_activas','nestingTextil_productos','nestingTextil_telas','nestingTextil_umbral','doliop_dashboard_results_v1','doliop_last_cut_plan','doliop-bento-theme','doliop_theme'];
@@ -21,6 +22,7 @@ async function initialize() {
     let value=raw;try{if(!key.includes('theme'))value=JSON.parse(raw);}catch{continue;}
     if(JSON.stringify(value)===JSON.stringify(legacy[key]))localStorage.removeItem(key);
   }
+  window.DoliopCatalogGeometry=await repairCatalogGeometry(db);
   const [products,saved]=await Promise.all([
     window.DoliOpDB ? window.DoliOpDB.refresh() : ProductoService.getAll(),
     SettingsService.get('appearance.theme')

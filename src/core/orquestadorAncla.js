@@ -49,7 +49,7 @@ NestingTextil.buscarCapacidadMaxima = _realBuscarCapacidad || buscarCapacidadMax
  * 1. Intento directo: conserva el acomodo si todo el pedido cabe en un lienzo.
  * 2. Si excede 1 lienzo, busca capacidad máxima con tope en cantidadTotal y genera multi-lienzo.
  */
-NestingTextil.calcularPlantillasAncla = function(params) {
+function calcularPlantillasAnclaBase(params) {
   var productoId = params.productoId;
   var cantidadTotal = params.cantidadTotal;
   var moldesProducto = params.moldesProducto;
@@ -380,6 +380,11 @@ NestingTextil.calcularPlantillasAncla = function(params) {
       ejecutarBusquedaMultiLienzo();
     }
   });
+}
+NestingTextil.calcularPlantillasAncla=function(params){
+  var guard=NestingTextil.EncajePlan||(typeof require==='function'?require('./ancla/proteccionEncaje'):null);
+  if(guard?.enabled(params.config)&&!params.infoCapacidadPrevia)return guard.protect(params,calcularPlantillasAnclaBase);
+  return calcularPlantillasAnclaBase(params);
 };
 
 // ═══════════════════════════════════════════════════════════════

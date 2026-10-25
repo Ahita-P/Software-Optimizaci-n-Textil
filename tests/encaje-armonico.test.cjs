@@ -1,0 +1,75 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const harmony=require('../src/motor/filasArmonicas.js'),fit=require('../src/motor/encajeArmonico.js');
+const contacts=require('../src/engines/svgnest/harmonicContacts.js'),guard=require('../src/core/ancla/proteccionEncaje.js');
+const nt=global.NestingTextil;
+function rectangle(key,width,height,rotation=0){return {key,width,height,rotation,points:[{x:0,y:0},{x:width,y:0},{x:width,y:height},{x:0,y:height}]};}
+function options(extra={}){const c=contacts.create();return {pitch:c.pitch,verticalPitch:c.verticalPitch,offsets:c.offsets,select:contacts.select,beamWidth:6,...extra};}
+test('per-instance mixed legal turns fit a complete layout; locked turns cannot be invented',async()=>{
+ const groups=[{type:0,instances:[1,2,3],options:[rectangle('a',50,30),rectangle('b',30,50,90)]}],bin={width:80.01,height:60.01};
+ const base=await harmony.pack(groups,bin,options());assert.equal(base.state,null);
+ const result=await fit.pack(groups,bin,options({incumbent:base}));assert.ok(result.state);
+ const items=result.state.rows.flatMap(r=>r.items);assert.deepEqual(items.map(p=>p.id).sort(),[1,2,3]);
+ assert.equal(new Set(items.map(p=>p.option.rotation)).size,2);
+ assert.equal((await fit.pack([{...groups[0],options:[groups[0].options[0]]}],bin,options())).state,null);
+});
+test('contour contact caches physical offsets independently and handles touching boundaries',()=>{
+ const c=contacts.create(),a=rectangle('a',50,30),b=rectangle('b',20,10);
+ assert.equal(c.pitch(a,b,31),0);assert.equal(c.pitch(a,b,30),0);assert.ok(c.pitch(a,b,0)>49.99);
+ const before=c.stats().contacts;c.pitch(a,b,0);assert.equal(c.stats().contacts,before);
+ assert.ok(c.verticalPitch(a,b,0)>29.99);assert.equal(c.verticalPitch(a,b,50),0);
+});
+test('a feasible incumbent is never replaced by an incomplete search or a worse rank',async()=>{
+ const groups=[{type:0,instances:[1,2],options:[rectangle('a',30,40)]}],bin={width:80,height:100};
+ const base=await harmony.pack(groups,bin,options()),r=await fit.pack(groups,bin,options({incumbent:base}));
+ assert.ok(!harmony.better(base.rank,r.rank));assert.equal(r.state.rows.flatMap(r=>r.items).length,2);
+});
+test('cancellation propagates and a subsequent independent execution succeeds',async()=>{
+ const groups=[{type:0,instances:[1,2,3],options:[rectangle('a',20,30)]}],bin={width:100,height:100};let count=0;
+ await assert.rejects(fit.pack(groups,bin,options({check(){if(++count===2)throw Object.assign(Error('Cancelled'),{name:'AbortError'});}})),{name:'AbortError'});
+ assert.ok((await fit.pack(groups,bin,options())).state);
+});
+const canvas={ancho:100,alto:1000,tipo:'rollo'},config={r15_activo:true,r16_encaje_armonico:true};
+const plan=(capacity,layers,used,residual)=>({plantillas:[{unidades_por_plantilla:capacity,repeticiones:layers,resultado:{used}},...(residual?[{unidades_por_plantilla:residual.units,repeticiones:1,resultado:{used:residual.used}}]:[])]});
+test('whole-order protection includes layers, margins, residual and overproduction',()=>{
+ const original=nt.evaluarFranjaDevolucion;
+ nt.evaluarFranjaDevolucion=({canvas,resultado,repeticiones})=>({corte_devolucion:repeticiones===1&&canvas.tipo!=='fijo',punto_corte_mm:resultado.used});
+ try{
+  const base=plan(10,10,700),localGain=plan(12,8,600,{units:4,used:900});
+  assert.equal(guard.choose(base,localGain,canvas,{},config),localGain);
+  assert.equal(guard.measure(base,canvas,{margen_largo_mm:40,ancho_bruto_mm:110},config).area,1144000);
+  const a=plan(60,1,1000,{units:40,used:400}),b=plan(80,1,1000,{units:20,used:800});
+  assert.equal(guard.choose(a,b,canvas,{},config),a,'larger capacity with a more expensive residual is rejected');
+  assert.equal(guard.choose(plan(10,10,900),plan(12,9,400),canvas,{},config).plantillas[0].unidades_por_plantilla,10,'cheaper overproduction is rejected');
+  assert.equal(guard.measure(plan(1,1,400),{...canvas,tipo:'fijo'},{},config).area,100000);
+ }finally{nt.evaluarFranjaDevolucion=original;}
+});
+test('the optional rule requires R15 and internal fallback never swallows cancellation',async()=>{
+ assert.equal(guard.enabled({r16_encaje_armonico:true}),false);assert.equal(guard.enabled(config),true);
+ const abort=Object.assign(Error('Cancelado'),{name:'AbortError'});
+ await assert.rejects(guard.protect({config,onProgreso(){}},async()=>{throw abort;}),{name:'AbortError'});
+ assert.equal(guard.without(config).r16_encaje_armonico,false);assert.equal(config.r16_encaje_armonico,true);
+});
+test('PDF rules describe the saved switch without rewriting historical records',async()=>{
+ const {rulesTable}=await import('../src/scripts/report-data.mjs');const row=c=>rulesTable({config:c}).rows.find(r=>r[0]==='Optimizar giros y encaje');
+ assert.equal(row({r15_activo:true}),undefined);assert.equal(row({r15_activo:false,r16_encaje_armonico:true}),undefined);
+ const current=row(config);assert.ok(current);assert.match(current[2],/giro|rotaci/i);
+ assert.notEqual(current[1],row({...config,r16_encaje_armonico:false})[1]);
+});
+test('cached layouts cannot cross the optional flag, geometry or legal-rotation boundaries',()=>{
+ const cache=require('../src/motor/cacheLayouts.js'),pieces=[{molde_id:'m',svgPath:'M0 0H20V30H0Z',cantidad_total:2,rotaciones_permitidas:[0,180]}];
+ const base=cache.input(pieces,canvas,'principal',guard.without(config)),active=cache.input(pieces,canvas,'principal',config);
+ assert.notEqual(base,active);
+ assert.notEqual(active,cache.input([{...pieces[0],rotaciones_permitidas:[0]}],canvas,'principal',config));
+ assert.notEqual(active,cache.input([{...pieces[0],svgPath:'M0 0H25V30H0Z'}],canvas,'principal',config));
+});
+test('MCM can use a newly fitting rotation and keeps the reference if the new search fails',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ for(const failing of [false,true]){
+  const nt={EncajePlan:guard,calcularMCD:()=>1,aplicarDesempaquetadoR15:r=>r,retenerUnidades:r=>r,evaluarFranjaDevolucion:()=>({corte_30:false}),
+   async buscarCapacidadMaxima({config,fabricId}){if(config.r16_encaje_armonico===failing)throw Error('No candidate');return {capacidad:fabricId==='a'?2:3,resultadoLayout:{fitsCompletely:true},superMoldesMap:{}};}};
+  vm.runInNewContext(fs.readFileSync('src/core/ancla/sincronizacionCapacidades.js','utf8'),{NestingTextil:nt});
+  const grupos=['a','b'].map(fabric_id=>({fabric_id,canvas:{ancho:100,alto:200,tipo:'rollo'}})),entrada={config:{...config,maxSearchIterations:1},telas:{a:{},b:{}},definicionesProductos:{p:{moldes:[{fabric_id:'a'},{fabric_id:'b'}]}}};
+  const result=await nt.sincronizarCapacidades({grupos,entrada,pedido:{producto:'p',cantidad:6},log(){}});
+  assert.equal(result.meta.unidades_sincronizadas,6);assert.ok(result.infoByFabric.a.resultadoLayout.fitsCompletely);
+ }
+});

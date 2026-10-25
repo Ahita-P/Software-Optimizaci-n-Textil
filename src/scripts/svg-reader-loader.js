@@ -6,6 +6,7 @@
   ['SVGnest-master/svgparser.js',()=>!!root.SvgParser?.contours],['src/core/prearranged/areaSvg.js',()=>!!root.DoliopExactSvgArea],
   ['src/core/prearranged/capas.js',()=>!!root.NestingTextil?.PrearrangedLayers],['src/core/prearranged/frameSvg.js',()=>!!root.NestingTextil?.PrearrangedFrame],['src/core/prearranged/svg.js',()=>!!root.NestingTextil?.PrearrangedSvg],
   ['src/core/prearranged/ejecutor.js',()=>!!root.NestingTextil?.ejecutarPlanoPreacomodado]];
+ deps.push(['src/core/patternSvg.js',()=>!!root.DoliopPatternSvg]);
  root.DoliopSvgReader={ready(){return pending||(pending=(async()=>{
   for(const [path,loaded]of deps)if(!loaded())await new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.src='/'+path;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('No se pudo cargar el lector SVG. Vuelve a abrir esta ventana.'));};document.head.append(s);

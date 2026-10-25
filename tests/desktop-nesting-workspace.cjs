@@ -31,6 +31,9 @@ const sql='SELECT (SELECT COUNT(*) FROM Producto WHERE activo=1) products,(SELEC
   await page.evaluate(()=>{_moldesSecundariosIds=[];irAFase(3);actualizarResumenSidebarFase3();});
   assert.equal(await page.locator('.fabrics-available-card').count(),0);
   assert.equal(await page.locator('#selRolloLienzo:visible').count(),1);
+  assert.equal(await page.locator('.canvas-editor-switcher').count(),0);
+  assert.equal(await page.locator('.fabric-detail-top-card').count(),0);
+  assert.equal(await page.locator('#btnEditarLienzo1').evaluate(e=>!!e.closest('.fabric-summary-sidebar')),true);
   assert.equal(await page.locator('#summaryBlockLienzo2').isVisible(),false);
   assert.equal(await page.locator('#btnEditarLienzo2').isVisible(),false);
   await page.locator('#btnAgregarLienzo2').click();
@@ -53,6 +56,18 @@ const sql='SELECT (SELECT COUNT(*) FROM Producto WHERE activo=1) products,(SELEC
   assert.equal(await page.evaluate(()=>_lienzosFase3.active),'secundaria');
   for(const id of moldIds)await toggle(id,false);
   await page.evaluate(()=>irAFase(4));
+  await page.evaluate(()=>onToggleRescateCatalogo(false));
+  assert.equal(await page.locator('#chkRescateReglas').isChecked(),false);
+  assert.equal(await page.locator('#rescueRuleFields').isVisible(),false);
+  await page.locator('#chkRescateReglas').focus();await page.keyboard.press('Space');
+  assert.equal(await page.locator('#chkRescateReglas').isChecked(),true);
+  assert.equal(await page.locator('#rescueRuleFields').isVisible(),true);
+  assert.ok(await page.evaluate(()=>!!_productoRellenoKey));
+  const rescueLayout=await page.evaluate(()=>({figure:document.querySelector('.rule-rescue .rule-example').getBoundingClientRect().top,fields:document.getElementById('rescueRuleFields').getBoundingClientRect().top}));
+  assert.ok(Math.abs(rescueLayout.figure-rescueLayout.fields)<2,JSON.stringify(rescueLayout));
+  await page.locator('#chkRescateReglas').focus();await page.keyboard.press('Space');
+  assert.equal(await page.evaluate(()=>_productoRellenoKey),'');
+  assert.equal(await page.locator('#chkRescateCatalogo').isChecked(),false);
   assert.equal(await page.locator('#btnLanzarNesting').count(),0);
   assert.equal(await page.getByRole('button',{name:'Generar plan de corte',exact:true}).count(),1);
   const launch=await page.evaluate(async()=>{
@@ -62,6 +77,7 @@ const sql='SELECT (SELECT COUNT(*) FROM Producto WHERE activo=1) products,(SELEC
   });assert.equal(launch,1);
   await page.evaluate(()=>DoliopWorkspace.flush());await go('doliop-productos.html');await go('doliop-nesting.html');
   assert.equal(await page.evaluate(()=>_faseActual),4);assert.equal(await page.evaluate(()=>__TAURI__.core.invoke('nesting_session_id')),session);
+  assert.equal(await page.locator('#chkRescateReglas').isChecked(),false);
   const report=await page.evaluate(async()=>(await (await DoliOpDBService.getDb()).select("SELECT idEjecucion FROM Ejecucion WHERE estado='COMPLETADO' ORDER BY idEjecucion DESC LIMIT 1"))[0]?.idEjecucion);
   if(report){
    await go('doliop-nesting.html?resultado='+report);
@@ -83,10 +99,13 @@ const sql='SELECT (SELECT COUNT(*) FROM Producto WHERE activo=1) products,(SELEC
      return {width:innerWidth,theme:document.documentElement.dataset.theme,offsetX:r.x+r.width/2-s.x-s.width/2,offsetY:r.y+r.height/2-s.y-s.height/2,
       contained:r.left>=s.left-1&&r.right<=s.right+1&&r.top>=s.top-1&&r.bottom<=s.bottom+1,
       leftGap:editor.left-layout.left,overflow:document.documentElement.scrollWidth>innerWidth,
-      selectColor:getComputedStyle(select).color,selectBg:getComputedStyle(select).backgroundColor};
+      selectColor:getComputedStyle(select).color,selectBg:getComputedStyle(select).backgroundColor,
+      materialBarHeight:document.querySelector('.canvas-material-bar').getBoundingClientRect().height,
+      previewOffset:stage.getBoundingClientRect().top-layout.top};
     });
     assert.ok(Math.abs(view.offsetX)<1&&Math.abs(view.offsetY)<1,JSON.stringify(view));
     assert.ok(view.contained);assert.ok(view.leftGap<1);assert.equal(view.overflow,false);assert.notEqual(view.selectColor,view.selectBg);views.push(view);
+    assert.ok(view.materialBarHeight<190,JSON.stringify(view));assert.ok(view.previewOffset<290,JSON.stringify(view));
     if(width===1440&&['dark','light'].includes(theme))await page.screenshot({path:path.join(output,'fabrics-'+theme+'.png')});
    }
   }

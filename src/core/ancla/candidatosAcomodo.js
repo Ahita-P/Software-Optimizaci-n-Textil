@@ -63,11 +63,22 @@
       // Do not repeat an identical failed solve when comparing the already confirmed final capacity.
       // Other quantities still test R15 independently; no global free-piece switch is remembered.
       if(options.compararCompletos&&failed?.has(signature))continue;
-      var run=harmonic?Object.assign({},options.opcionesMotor,{disposicionArmonica:'armonica-2',orientacion_acomodo:config.orientacion_acomodo}):options.opcionesMotor;
+      var run=harmonic?Object.assign({},options.opcionesMotor,{disposicionArmonica:'armonica-2',orientacion_acomodo:config.orientacion_acomodo,
+        r16_encaje_armonico:config.r16_encaje_armonico===true,...(config.r16_encaje_armonico?{r16_version:'encaje-1'}:{})}):options.opcionesMotor;
+      if(harmonic&&config.r16_encaje_armonico)log('R16 · Eligiendo giros permitidos y ajustando el encaje de P1.');
       var layout=await motor.nestear(candidate.piezasParaMotor,canvas,run);
       if(layout?.fitsCompletely){
         try{layout=verify(layout,piezas,candidate,canvas);}
-        catch(error){if(error.name==='AbortError')throw error;log('Candidato descartado por geometría: '+error.message);layout={fitsCompletely:false};}
+        catch(error){
+          if(error.name==='AbortError')throw error;
+          log('Candidato descartado por geometría: '+error.message);layout={fitsCompletely:false};
+          // The expanded group envelope is checked before unpacking; original
+          // component contours must also pass. Retain the verified R15 alternative.
+          if(run?.r16_encaje_armonico){
+            const reference=await motor.nestear(candidate.piezasParaMotor,canvas,{...run,r16_encaje_armonico:false,r16_version:null});
+            if(reference?.fitsCompletely)try{layout=verify(reference,piezas,candidate,canvas);}catch(e){if(e.name==='AbortError')throw e;}
+          }
+        }
       }
       last={layout,prepared:candidate};
       if(!layout?.fitsCompletely){failed?.add(signature);failures++;continue;}

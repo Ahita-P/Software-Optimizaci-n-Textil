@@ -63,107 +63,54 @@ for(const document of await fs.readdir(path.join(project,'docs'))){
 if (sha!==await hash(portableExe)) throw new Error('El portátil no coincide con release.');
 for (const [file,digest] of preserved) if (await hash(file)!==digest) throw new Error('Cambió una distribución anterior: '+file);
 await fs.writeFile(path.join(destination,'version.json'),JSON.stringify({Version:version,Platform:'windows-x64',Distribution:portableOnly?'portable':'portable-and-installer',SHA256:sha,Built:(await fs.stat(release)).mtime.toISOString(),PreviousExecutablesPreserved:preserved.size,SQLite:'APPDATA/com.doliop.studio/doliop.db',UserDatabaseIncluded:false},null,2));
-await fs.writeFile(path.join(destination,'LEEME.txt'),`${productName} ${version}
+await fs.writeFile(path.join(destination,'LEEME.txt'),`${productName} ${version} · Windows x64
 
-Ejecutable actual del proyecto: ${release}
-Portátil: portable\\${productName}.exe, con Moldes a su lado.
-${setup?'Instalador: '+path.basename(setup):'Esta distribución no requiere instalar DoliOp.'}
-Requiere Microsoft Edge WebView2 Runtime en Windows x64.
-Extrae todo el ZIP antes de abrir la aplicación. Conserva Moldes junto al ejecutable.
-Base de datos: %APPDATA%\\com.doliop.studio\\doliop.db
-Catálogo, moldes, inventario, resultados y preferencias usan esta única base central.
-La aplicación comprueba la ubicación física de SQLite al abrir cada módulo.
-Abre el ejecutable desde el Explorador o su acceso directo.
-Las versiones anteriores se conservan. No se reemplaza la base del usuario.
-En otro equipo, importa la carpeta Moldes desde Productos y registra telas/rollos.
-Esta distribución incluye los SVG para importar; no contiene la base ni el historial
-personal del equipo de desarrollo. SQLite se crea en el perfil de cada usuario.
+CONTENIDO
+Portátil: portable\\${productName}.exe, con la carpeta Moldes a su lado.
+${setup?'Instalador: '+path.basename(setup):'Esta distribución permite ejecutar DoliOp sin instalarlo.'}
+Requiere Microsoft Edge WebView2 Runtime.
+Extrae todo el ZIP antes de abrir el portátil y conserva su carpeta Moldes.
 
-La versión 0.3.23 presenta la comparación sin/con rescate en Nesting e Historial,
-con área recuperada, peso estimado, valor de la tela en soles y ayudas para leer
-cada cifra. El PDF incorpora resumen del pedido, comparaciones, balance por tela
-y guía de planos y capas. Cada plano distinto ocupa una hoja A4 con sus capas.
-Los reportes usan los datos de la ejecución guardada y no descuentan inventario.
-Detalles: docs/RESULTADOS-Y-REPORTES-0.3.23.md.
+DATOS DEL USUARIO
+La base central se guarda en %APPDATA%\\com.doliop.studio\\doliop.db.
+El portátil actual usa el perfil de Windows para los datos; no es una edición
+que lleve todos los datos junto al ejecutable. Portátil e instalador comparten
+la misma base cuando se abren con el mismo usuario de Windows.
+No se guarda la base de datos en Archivos de programa. Esta ubicación del perfil
+permite escribir sin permisos de administrador y conservar los datos al actualizar.
+Mover la carpeta portátil a otro equipo no traslada el catálogo ni el historial.
 
-La versión 0.3.22 reduce consultas repetidas al navegar, incorpora la tipografía
-local y corrige las transiciones rápidas y la alineación de Detener Motor.
-Detalles: docs/NAVEGACION-FLUIDA-0.3.22.md.
+No se incluye la base personal, los reportes ni el inventario del desarrollador.
+En un equipo nuevo, importa los SVG incluidos desde Productos y registra tus telas
+y rollos. Revisa las cantidades de piezas por prenda y sus giros antes de calcular.
+Las versiones anteriores se conservan. No se sustituye la base del usuario.
+Abre DoliOp desde el Explorador de archivos o su acceso directo.
 
-Las nuevas ejecuciones vinculan el rollo elegido en Telas si sigue disponible y
-cubre el corte. Calcular, guardar o vincular un resultado conserva el inventario.
-Confirmar corte aparece en Nesting y Reportes. En resultados anteriores sin rollo,
-abre primero la selección y pulsa Vincular rollos y revisar consumo.
-Solo Confirmar y descontar tela registra el consumo físico, una vez por ejecución.
-Detalles: docs/CONFIRMACION-CORTE-Y-VINCULACION-0.3.20.md.
+FUNCIONES INCLUIDAS
+- Catálogo por producto y talla, con moldes de dimensiones reales.
+- Portada del producto con delantero, otro molde o imagen propia.
+- Preparación del pedido, telas y rollos vinculados al inventario.
+- Acomodo normal, disposición armónica y regla opcional de giros y encaje.
+- Rescate de prendas completas en los espacios compatibles.
+- Línea de corte optimizada también en los planos con varias capas, según
+  la regla guardada. Los registros anteriores conservan su resultado original.
+- Evaluación de planos SVG preacomodados.
+- Historial, confirmación del corte, visor PDF y guardado del reporte.
+- Vinculación de un Excel local, visor y registro en la hoja Corte.
 
-En Reglas, Lanzar Nesting Textil en la barra inferior inicia el cálculo directamente.
-La preparación informa su progreso y evita clics duplicados. La talla de rescate
-usa los mismos moldes que se registran en el historial y en el plan de corte.
-Detalles: docs/CORRECCION-INICIO-NESTING-0.3.21.md.
+MEDIDAS E INVENTARIO
+Las medidas del lienzo son totales. Los márgenes se restan por dentro:
+150 x 150 cm con 2 cm por borde dejan 146 x 146 cm útiles.
+Las capas son las veces que se repite un plano. El consumo incluye los márgenes
+y las capas; la franja que queda sin cortar se calcula según la regla elegida.
+Calcular, guardar y exportar no descuentan tela. Solo la confirmación del corte
+registra el consumo del rollo, una vez por ejecución.
 
-La orientación se configura en Nesting > Reglas > Orientación del acomodo.
-Superior reduce el largo de P1. Con una capa, el rescate conserva ese largo;
-con varias capas puede ocupar todo el largo útil. Izquierda y Derecha son
-preferencias subordinadas al largo.
-Inferior está disponible para lienzos fijos. Automático conserva el criterio anterior.
-Los borradores antiguos se abren en Automático: elige Superior para probar la regla.
-Las reglas elegidas se conservan en SQLite e Historial. El PDF muestra sus efectos
-en las cantidades, los cortes y los planos, sin incluir parámetros del motor.
-Los precios se presentan en soles, sin convertir las cantidades guardadas.
-
-En 0.3.16, Detalle del proceso muestra los mensajes reales durante el cálculo
-y los recupera al volver al módulo. El paso 5 abre el resultado terminado
-sin tener que entrar desde la campana.
-El rescate explora estándar y residual en todos los lienzos de material compatible,
-respeta sus giros e incluye únicamente prendas P2 completas. Su cantidad fija es
-global, contando las repeticiones de cada corte.
-Detalles: docs/PLAN-PROGRESO-Y-RESCATE-0.3.16.md.
-
-La identidad DoliOp Studio se incorpora a los cinco módulos, al icono del programa
-y a cada página de los nuevos reportes PDF. Se adapta a los cuatro temas.
-Detalles: docs/INTEGRACION-LOGO-0.3.10.md.
-
-Para descontar tela: calcula el acomodo, guarda el plan con sus rollos y pulsa
-Confirmar corte. Cada ejecución se descuenta una sola vez, incluidos los márgenes
-de todas sus capas. Guardar o exportar conserva el inventario.
-Los avisos de metraje se configuran en Rollos y aparecen en la campana.
-La preparación y el resultado de Nesting se recuperan al cambiar de módulo.
-Las medidas de Telas son el tamaño total. Los márgenes se descuentan por dentro:
-150 x 150 cm con 2 cm en cada borde dejan 146 x 146 cm útiles. Los moldes
-conservan sus dimensiones reales. La devolución de franja solo se aplica a un
-plano de una capa; con varias capas se usa el largo completo.
-Detalles de estas reglas: docs/MARGENES-INTERIORES-Y-CAPAS.md.
-Detalles: docs/CONSUMO-ROLLOS-Y-CONTINUIDAD-0.3.11.md.
-
-La navegación conserva el tema desde el primer dibujo y evita vaciar la pantalla.
-Nuevo proceso limpia el visor del pedido anterior. Puedes calcular otro producto
-en la misma sesión; cancelar libera los workers antes del siguiente cálculo.
-Detalles: docs/SESION-Y-NAVEGACION-0.3.12.md.
-
-Nesting muestra el lote, ancho y metraje disponible del rollo elegido para cada
-lienzo. Conserva tus dimensiones útiles y avisa si los márgenes exceden el rollo.
-El inventario se vuelve a consultar antes del cálculo y al cambiar de módulo.
-Los materiales y rollos se registran desde los formularios únicos de Rollos.
-Detalles: docs/SINCRONIZACION-ROLLOS-NESTING-0.3.13.md.
-
-Esta versión reutiliza geometría y relaciones de colisión sin cambiar medidas,
-cantidades ni reglas textiles. Mantiene cancelación manual, sin límite por tiempo.
-Los modos disponibles son SVGnest estándar y SVGnest con huecos.
-El nombre anterior Deepnest correspondía al segundo modo; no era el motor original.
-Se corrigió la pérdida de caché, opciones y campos del resultado en ese adaptador.
-Las nuevas ejecuciones registran qué implementación y modo se utilizaron.
-Evaluación del Deepnest original: docs/EVALUACION-DEEPNEST-Y-CORRECCION-MOTORES.md.
-Guardar/exportar un cálculo no confirma un corte físico ni descuenta rollos.
-Las vistas Principal, Espacio libre y Plan final usan el mismo acomodo optimizado.
-P1 y P2 se distinguen por relleno y contorno también en el PDF.
-El motor continúa al cambiar de módulo; sigue el proceso desde la campana.
-Inicio carga la colección, el mejor plano y la actividad de la misma base SQLite.
-También se actualiza al terminar un cálculo mientras permaneces en Inicio.
-Corrección de Inicio: docs/CORRECCION-INICIO-0.3.7.md.
-Base central y limpieza: docs/CENTRALIZACION-SQLITE-0.3.8.md.
-Notas de esta actualización: docs/CAMBIOS-PRIORIDADES-Y-SEGUNDO-PLANO.md.
-Rendimiento y comprobaciones: docs/RESULTADOS-OPTIMIZACION-MOTOR.md.
+RECURSOS
+La carpeta Moldes contiene los SVG preparados para distribución: se retiran
+metadatos del editor y perfiles de color; se mantienen los trazos y las medidas.
+La licencia OFL de Plus Jakarta Sans acompaña a la tipografía incluida.
+Las notas de esta entrega están en docs/ENTREGA-${version}.md.
 `);
 async function files(dir){
   const result=[];

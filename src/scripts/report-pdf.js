@@ -22,17 +22,17 @@ function summary(layout,model) {
     {label:'Área de las piezas [2]',value:measure(b.primary.area,'m²'),detail:b.primary.kg===null?'Peso no registrado':measure(b.primary.kg,'kg')+' estimados'},
     {label:'Espacio libre del lienzo',value:measure(b.waste.area,'m²'),detail:'Área sin ocupar por piezas'},
     {label:'Aprovechamiento [4]',value:measure(b.efficiency,'%',2),detail:report.data.source?.measurement_basis==='usable'?'Sobre el área útil evaluada':'Sobre el lienzo completo'}
-  ]:b.rescueEnabled?[
+  ]:b.hasRescue?[
     {label:'Prendas de rescate [1]',value:pdfNumber(b.rescueUnits,0),detail:b.rescueName},
     {label:'Tela aprovechada en rescate [2]',value:measure(b.rescue.area,'m²'),detail:(b.rescue.kg===null?'Peso no registrado':measure(b.rescue.kg,'kg')+' estimados')+'\nValor: '+soles(b.rescue.cost)+' [3]'},
-    {label:'Mejora del aprovechamiento [4]',value:b.comparable?'+'+measure(b.gain,'%',2):'No verificable',detail:'Aprovechamiento final\n'+measure(b.efficiency,'%',2)}
+    {label:b.comparable?'Mejora del aprovechamiento [4]':'Aprovechamiento del corte [4]',value:b.comparable?'+'+measure(b.gain,'%',2):measure(b.efficiency,'%',2),detail:b.comparable?'Aprovechamiento final\n'+measure(b.efficiency,'%',2):'Distribución final del material'}
   ]:[
-    {label:'Prendas principales previstas',value:pdfNumber(b.produced,0),detail:'Rescate desactivado'},
-    {label:'Tela en prendas principales [2]',value:measure(b.primary.area,'m²'),detail:(b.primary.kg===null?'Peso no registrado':measure(b.primary.kg,'kg')+' estimados')+'\nValor: '+soles(b.primary.cost)+' [3]'},
+    {label:'Metraje a preparar',value:measure(b.grossMeters,'m'),detail:'Incluye capas y márgenes'},
+    {label:'Tela útil cortada [2]',value:measure(b.total.area,'m²'),detail:(b.total.kg===null?'Peso no registrado':measure(b.total.kg,'kg')+' estimados')+'\nValor: '+soles(b.total.cost)+' [3]'},
     {label:'Aprovechamiento del corte [4]',value:measure(b.efficiency,'%',2),detail:'Solo prendas principales'}
   ];
   const notes=[
-    ...(b.rescueEnabled?['[1] Prendas completas de rescate; incluye todos los planos y sus capas.']:[]),
+    ...(b.hasRescue?['[1] Prendas completas de rescate; incluye todos los planos y sus capas.']:[]),
     '[2] Peso estimado según el gramaje de cada tela; no es un pesaje con balanza.',
     '[3] Valor del material en soles. No representa ingresos ni el costo de confección.'
   ];
@@ -46,13 +46,13 @@ function comparison(layout,model) {
   const table={headers:['Indicador','Sin rescate','Con rescate','Diferencia'],rows:model.comparisonRows};
   const widths=[.25,.22,.22,.31];
   const note=model.comparison?'[4] La mejora compara el aprovechamiento sin rescate ('+measure(b.primaryEfficiency,'%',2)+') y con rescate ('+measure(b.efficiency,'%',2)+') sobre la misma área de corte. Es la diferencia entre ambos porcentajes, no un aumento relativo sobre el valor inicial. Excluye márgenes y franja sin cortar; se calcula antes de redondear.':
-    b.rescueEnabled?'[4] Comparación no verificable con este registro. Se muestra la distribución final, sin atribuir una mejora frente a otro acomodo.':model.analysisOnly?'[4] Aprovechamiento = área de las piezas / área '+(model.report.data.source?.measurement_basis==='usable'?'útil evaluada, sin márgenes ni franja devuelta':'del lienzo evaluado')+'. Las áreas consideran todas las capas indicadas.':'[4] Aprovechamiento = área de las piezas / área útil realmente cortada. Excluye márgenes y franja sin cortar.';
+    b.hasRescue?'[4] Se muestra el balance conservado del corte. Este registro no permite reconstruir una comparación con el acomodo principal, por lo que no se atribuye una mejora al rescate.':model.analysisOnly?'[4] Aprovechamiento = área de las piezas / área '+(model.report.data.source?.measurement_basis==='usable'?'útil evaluada, sin márgenes ni franja devuelta':'del lienzo evaluado')+'. Las áreas consideran todas las capas indicadas.':'[4] Aprovechamiento = área de las piezas / área útil realmente cortada. Excluye márgenes y franja sin cortar.';
   const height=13+(model.comparison?26:13)+7+(model.comparison?layout.tableHeight(table,widths)+4:0)+layout.height(note,layout.width,8)+3;
   layout.reserve(height);layout.section(model.comparison?'Qué aporta el rescate':'Distribución del material');
   if(model.comparison)layout.bar('Sin rescate',[b.primary.area,0,b.before.area],b.total.area,measure(b.primaryEfficiency,'%',2)+' en piezas');
-  layout.bar(model.analysisOnly?'Piezas del plano':b.rescueEnabled?'Con rescate':'Solo prendas principales',[b.primary.area,b.rescue.area,b.waste.area],b.total.area,measure(b.efficiency,'%',2)+' en piezas');
-  layout.legend(b.rescueEnabled,model.analysisOnly);if(model.comparison)layout.table(table,widths,{keep:true,gap:3});layout.note(note,{gap:2});
-  if(b.rescueEnabled&&b.rescueUnits===0)layout.note('No se colocaron prendas de rescate completas en este pedido.');
+  layout.bar(model.analysisOnly?'Piezas del plano':b.hasRescue?'Con rescate':'Solo prendas principales',[b.primary.area,b.rescue.area,b.waste.area],b.total.area,measure(b.efficiency,'%',2)+' en piezas');
+  layout.legend(b.hasRescue,model.analysisOnly);if(model.comparison)layout.table(table,widths,{keep:true,gap:3});layout.note(note,{gap:2});
+  if(b.rescueOutcome==='empty')layout.note('No se incorporaron prendas de rescate completas. Se conserva la producción principal y se muestra su balance de material.');
 }
 function materials(layout,model) {
   if(!model.complete)return;
@@ -99,6 +99,7 @@ function preparation(layout,model) {
   layout.table(table,columns,{size:8,onRow:r=>refs.push({...r,id:model.plans[r.index].id})});
   layout.note(model.analysisOnly?'Cada plano mantiene el tamaño y la orientación del SVG. Las áreas consideran el total de capas indicado.':'Capas indica el total de capas de tela que requieren ese plano; ya incluye la primera. P1 identifica la prenda principal y P2 las prendas de rescate.');
   if(model.report.data.config?.franja_solo_una_capa)layout.note('La devolución al rollo solo se aplica a planos de una capa. Los planos de varias capas utilizan el largo completo del lienzo.');
+  else if(model.report.data.config?.franja_solo_una_capa===false)layout.note('Cada plano de rollo conserva el mismo largo de corte optimizado en todas sus capas. El metraje previsto incluye ese largo y sus márgenes, multiplicados por las capas.');
   if(model.multiFabric)layout.note('Una prenda puede necesitar piezas de varias telas. Las cantidades de esas telas no se suman como prendas independientes. El total de prendas completas figura en el resumen del pedido.');
   for(const [key,c] of Object.entries(model.report.data.canvases||{})){
     if(!c||typeof c!=='object'||!model.plans.some(p=>p.template.fabric===key))continue;

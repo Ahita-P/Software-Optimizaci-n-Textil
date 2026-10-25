@@ -6,7 +6,9 @@ export function buildSvgRequest(plan,options){
  const frame=geometry.frame,dimensions=nt.PrearrangedFrame.dimensions(geometry,allocation.layers);
  const canvas={measurement:'gross',ancho:geometry.width/10,largo:geometry.height/10,lateral:(frame?.x||0)/10,superior:(frame?.y||0)/10,inferior:(frame?.bottom||0)/10,usarOrillos:!!frame?.x,
   tipo:free?'fijo':options.canvas?.tipo||'rollo',respetarHilo:options.canvas?.respetarHilo??true,hilo:options.canvas?.hilo||'largo',telaId:material?String(material.idMaterial):'',rollId:options.canvas?.rollId||''};
- const config={...options.config,redondeo_lienzo:!free&&!!options.rounded,franja_solo_una_capa:true,buscarMaximoRelleno:false,r15_relleno_activo:false};
+ const config={...options.config,redondeo_lienzo:!free&&!!options.rounded,franja_solo_una_capa:false,buscarMaximoRelleno:false,r15_relleno_activo:false};
+ config.r16_encaje_armonico=!free&&!!allocation.residual&&!!config.r15_activo&&config.r16_encaje_armonico===true;
+ if(!config.r16_encaje_armonico)delete config.r16_version;
  if(free){config.r15_activo=false;config.franja_devolucion_min_pct=100;}
  const definition={nombre:options.product?.name||plan.name,prioridad:1,moldes:structuredClone(options.molds||[])};
  const warnings=[...geometry.warnings];

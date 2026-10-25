@@ -52,6 +52,7 @@
     for(const item of choices(list)){const option=root.document.createElement('option');option.value=item.value;option.textContent=item.label;select.append(option);}
     if(!select.options.length){const option=root.document.createElement('option');option.value='';option.textContent='Registra una tela en Rollos';select.append(option);}
     select.value=rollFor(fabric,canvas)?String(canvas.rollId):'material:'+canvas.telaId;select.disabled=!list.length;
+    select.title=select.selectedOptions[0]?.textContent||'';
     const r=rollFor(fabric,canvas);
     const look=r?[r.color_textil_efectivo,r.acabado_efectivo==='liso'?'Lisa':r.acabado_efectivo==='estampado'?'Estampado: '+(r.estampado_efectivo||'sin referencia'):''].filter(Boolean).join(' · '):'';
     $('canvasRollStock').textContent=r?fmt(r.longDisponible)+' m disponibles de '+fmt(r.longRollo)+' m · '+(r.estado==='en_uso'?'En uso':'Disponible')+(look?' · '+look:''):'Registra un rollo de este material en Rollos.';

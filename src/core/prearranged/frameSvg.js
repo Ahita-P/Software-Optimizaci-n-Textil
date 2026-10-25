@@ -30,6 +30,6 @@
   for(const a of Array.from(svg.attributes))if(a.name.startsWith('data-'))svg.removeAttribute(a.name);
   svg.setAttribute('width',f.width+'mm');svg.setAttribute('height',f.height+'mm');svg.setAttribute('viewBox',`0 0 ${f.width} ${f.height}`);return svg;
  }
- function dimensions(geometry,layers=1){const f=geometry.frame;return {width:f?.width||geometry.width,height:f?.height||geometry.height,cutHeight:f&&layers===1?f.cutHeight:f?.height||geometry.height};}
+ function dimensions(geometry,layers=1,config={}){const f=geometry.frame;return {width:f?.width||geometry.width,height:f?.height||geometry.height,cutHeight:f&&(layers===1||config.franja_solo_una_capa!==true)?f.cutHeight:f?.height||geometry.height};}
  nt.PrearrangedFrame={read,stamp,usefulSvg,dimensions};
 })(globalThis);

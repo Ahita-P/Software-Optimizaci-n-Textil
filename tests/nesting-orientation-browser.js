@@ -45,8 +45,8 @@ window.checkNestingOrientation=async function(check,nt) {
  for(const group of exact.gruposPorTela)for(const template of group.plantillas) {
   const combined=template.resultado_relleno?.resultado_combinado;
   const b=nt.calcularBoundingBoxGlobalPiezas({resultado:combined||template.resultado});
-  const limit=template.repeticiones===1?template.evaluacion_franja_preliminar.largo_usado_mm:group.canvas.alto;
-  check(b.maxY+2<=limit+.001,'El rescate respeta el largo autorizado según las capas en '+group.fabric_id+'/'+template.tipo);
+  const limit=template.evaluacion_franja_preliminar.largo_usado_mm;
+  check(b.maxY+2<=limit+.001,'El rescate respeta el largo autorizado en todas las capas de '+group.fabric_id+'/'+template.tipo);
  }
  const rounded=await run({...input,productoRelleno:null,config:{...input.config,redondeo_lienzo:true,r15_activo:true,r15_min_edge_length_mm:50}});
  check(rounded.completitud_productos[0].completable>=5&&rounded.sincronizacion_mcm&&rounded.gruposPorTela.every(g=>g.plantillas.length===1),'Orientación conserva MCM, R15 y capas completas con dos materiales');
@@ -54,7 +54,8 @@ window.checkNestingOrientation=async function(check,nt) {
  const noExtension=await run(tall),template=noExtension.gruposPorTela[0].plantillas[0];
  check(noExtension.completitud_rescate[0].completable===0&&template.evaluacion_franja.largo_usado_mm<610,'Aunque el umbral sea 100%, P2 no puede extender el largo mínimo de P1');
  const repeated=await run({...tall,orden:[{producto:'p1',cantidad:5}],config:{...tall.config,cantidadFijaRelleno:2}}),standard=repeated.gruposPorTela[0].plantillas.find(t=>t.repeticiones>1);
- check(standard?.resultado_relleno?.unidades_colocadas_por_lienzo===1&&!standard.evaluacion_franja.corte_devolucion,'En varias capas P2 puede ocupar el largo que no se devuelve al rollo');
- check(nt.calcularBoundingBoxGlobalPiezas({resultado:standard.resultado_relleno.resultado_combinado}).maxY>=710,'El rescate de varias capas aprovecha espacio por debajo del largo principal, sin exceder el lienzo');
+ check(standard?.resultado_relleno?.unidades_colocadas_por_lienzo===0,'En varias capas P2 también conserva el largo autorizado de P1');
+ const legacy=await run({...tall,orden:[{producto:'p1',cantidad:5}],config:{...tall.config,cantidadFijaRelleno:2,franja_solo_una_capa:true}}),old=legacy.gruposPorTela[0].plantillas.find(t=>t.repeticiones>1);
+ check(old?.resultado_relleno?.unidades_colocadas_por_lienzo===1&&!old.evaluacion_franja.corte_devolucion,'La política histórica explícita conserva el largo completo en varias capas');
  window.orientationTestResults=results;
 };

@@ -25,14 +25,14 @@
   }
   function comparison(data) {
     const box=node('section','benefit-comparison'),heading=node('header','benefit-section-heading');
-    heading.append(label(data.comparable&&data.rescueEnabled?'Sin rescate frente a con rescate':'Distribución del material',!data.rescueEnabled?'efficiency':data.comparable?'comparison':'legacy','h3'));
-    if(!data.comparable&&data.rescueEnabled)heading.append(node('span','benefit-badge','Comparación no verificable'));
+    const compare=data.comparable&&data.hasRescue;
+    heading.append(label(compare?'Sin rescate frente a con rescate':'Destino de la tela cortada',compare?'comparison':data.hasRescue?'legacy':'efficiency','h3'));
     box.append(heading);
     if(!data.valid){box.append(node('p','benefit-empty-note','Este registro no conserva las áreas necesarias para representar la distribución.'));return box;}
     const layout=node('div','benefit-comparison-layout'),chart=node('div','benefit-chart');
-    if(data.comparable&&data.rescueEnabled)chart.append(bar('Sin rescate',[data.primary.area,0,data.before.area],data.total.area));
-    chart.append(bar(data.rescueEnabled?'Con rescate':data.imported?'Piezas del plano':'Solo prendas principales',[data.primary.area,data.rescue.area,data.waste.area],data.total.area),legend(data.rescueEnabled));layout.append(chart);
-    if(data.comparable&&data.rescueEnabled){
+    if(compare)chart.append(bar('Sin rescate',[data.primary.area,0,data.before.area],data.total.area));
+    chart.append(bar(data.hasRescue?'Con rescate':data.imported?'Piezas del plano':'Prendas principales y merma',[data.primary.area,data.rescue.area,data.waste.area],data.total.area),legend(data.rescue.area>0));layout.append(chart);
+    if(compare){
       const wrap=node('div','benefit-table-wrap'),table=node('table','benefit-comparison-table'),head=node('thead'),tr=node('tr');
       for(const title of ['Indicador','Sin rescate','Con rescate']){const th=node('th','',title);th.scope='col';tr.append(th);}head.append(tr);table.append(head);
       const body=node('tbody');
@@ -42,13 +42,19 @@
         ['Valor en merma',money(data.before.cost),money(data.waste.cost),'waste']].forEach(([title,a,b,key])=>{
           const row=node('tr'),th=node('th');th.scope='row';th.append(label(title,key));row.append(th,node('td','',a),node('td','',b));body.append(row);
         });table.append(body);wrap.append(table);layout.append(wrap);
+    }else{
+      const values=node('dl','benefit-distribution-values');
+      values.append(pair('Tela en piezas',measure(data.primary.area+data.rescue.area,'m²'),'area'),pair('Merma del corte',measure(data.waste.area,'m²'),'waste'));
+      if(data.returned.area>0)values.append(pair('Franja sin cortar',measure(data.returned.area,'m²'),'returned'));
+      layout.append(values);
     }
     box.append(layout);return box;
   }
   function renderSummary(target,data) {
     root.DoliopResultHelp.close();target.replaceChildren();target.classList.add('result-presentation');
+    target.dataset.resultMode=data.imported?'imported':data.rescueOutcome;
     const head=node('header','benefit-heading'),identity=node('div');
-    identity.append(node('p','benefit-eyebrow','RESULTADO DE TODO EL PEDIDO'),node('h3','',data.rescueEnabled?'Lo que aporta el rescate':'Tu balance de material'));
+    identity.append(node('p','benefit-eyebrow','RESULTADO DE TODO EL PEDIDO'),node('h3','',data.hasRescue?'Lo que aporta el rescate':'Tu balance de corte'));
     head.append(identity,node('span','benefit-scope',data.templateCount+(data.templateCount===1?' plano':' planos')+' · '+data.fabricCount+(data.fabricCount===1?' tela':' telas')));target.append(head);
     const cards=node('div','benefit-cards');
     if(data.imported){
@@ -56,18 +62,32 @@
       cards.append(stat('Tela en piezas',measure(data.primary.area,'m²'),'area'),stat('Espacio sin aprovechar',measure(data.waste.area,'m²'),'waste'),stat('Aprovechamiento',measure(data.efficiency,'%',2),'efficiency'));
       target.append(cards,comparison(data));return;
     }
+    if(!data.hasRescue){
+      target.dataset.resultMode=data.rescueOutcome;
+      const status=node('div','benefit-outcome-note');status.setAttribute('role','status');
+      status.append(label(data.rescueOutcome==='empty'?'Este plan no incluye prendas de rescate completas':data.rescueOutcome==='disabled'?'Solo acomodo principal':'Balance del corte registrado',data.rescueOutcome==='empty'?'rescueEmpty':'primary'));
+      const use=stat('Aprovechamiento del corte',measure(data.efficiency,'%',2),'efficiency');use.dataset.metric='efficiency';
+      if(data.primary.area!==null)use.append(node('span','benefit-subline',measure(data.primary.area,'m²')+' en prendas principales'));
+      const cut=stat('Tela útil cortada',measure(data.total.area,'m²'),'area');cut.dataset.metric='cut-area';
+      if(data.total.kg!==null){const mass=node('div','benefit-secondary');mass.append(node('strong','',measure(data.total.kg,'kg')),help('Peso del área útil cortada','weight'));cut.append(mass);}
+      const meters=stat('Metraje a preparar',measure(data.grossMeters,'m'),'gross');meters.dataset.metric='gross-meters';
+      meters.append(node('span','benefit-subline','Incluye todas las capas y sus márgenes'));
+      cards.classList.add('benefit-cards-balance');
+      if(data.efficiency!==null)cards.append(use);if(data.total.area!==null)cards.append(cut);if(data.grossMeters!==null)cards.append(meters);
+      target.append(status);if(cards.childElementCount)target.append(cards);target.append(comparison(data));return;
+    }
+    target.dataset.resultMode='included';
     const units=stat('Prendas de rescate',data.rescueEnabled?number(data.rescueUnits,0):'Desactivado','rescueUnits');
     units.dataset.metric='rescue-units';units.append(node('span','benefit-subline',data.rescueEnabled?data.rescueName:'Solo prendas principales'));
     const recovered=stat('Tela recuperada',data.rescueEnabled?measure(data.rescue.area,'m²'):'—','recovered','benefit-stat-recovery');
     recovered.dataset.metric='rescue-area';
     if(data.rescueEnabled){const mass=node('div','benefit-secondary');mass.append(node('strong','',weight(data.rescue.kg)),help('Peso recuperado','weight'));recovered.append(mass);
       const valuation=node('dl','benefit-valuation');valuation.append(pair('Valor recuperado',money(data.rescue.cost),'recoveredValue'));recovered.append(valuation);}
-    const gain=stat('Mejora del aprovechamiento',!data.rescueEnabled?'Sin rescate':data.gain===null?'No verificable':'+'+number(data.gain,2)+' %',data.comparable?'gain':'legacy');
+    const gain=stat(data.comparable?'Mejora del aprovechamiento':'Aprovechamiento del corte',data.comparable?'+'+number(data.gain,2)+' %':measure(data.efficiency,'%',2),data.comparable?'gain':'efficiency');
     gain.dataset.metric='gain';
     if(data.rescueEnabled&&data.comparable){gain.append(label('Merma evitada','avoided'),node('span','benefit-subline',measure(data.avoided.area,'m²')+' · '+weight(data.avoided.kg)));}
-    else gain.append(node('span','benefit-subline',data.rescueEnabled?'Se conservan los datos disponibles':'No se atribuye una mejora al rescate'));
+    else gain.append(label('Tela convertida en piezas','legacy'));
     cards.append(units,recovered,gain);target.append(cards,comparison(data));
-    if(data.rescueEnabled&&data.rescueUnits===0){const note=node('div','benefit-zero-result');note.append(label('No se colocaron prendas de rescate completas','rescueUnits'));target.append(note);}
   }
   function inventoryBadge(confirmed) {
     const badge=node('span','benefit-badge');badge.dataset.inventoryState='';
@@ -84,7 +104,7 @@
       const thead=node('thead'),tr=node('tr');
       [['Destino',null],['Área (m²)','area'],['Peso (kg)','weight'],['Valor (S/)','materialValue']].forEach(([text,key])=>{const th=node('th');th.scope='col';th.append(key?label(text,key,'span',key==='weight'&&m.density>0?'Densidad aplicada a esta tela: '+measure(m.density,'kg/m²')+'.':''):document.createTextNode(text));tr.append(th);});thead.append(tr);table.append(thead);
       const body=node('tbody');
-      [['Principal',m.primary,'materialPrimary'],...(data.rescueEnabled?[['Rescate',m.rescue,'recovered']]:[]),['Merma',m.waste,'waste'],['Total útil cortado',m.total,'cutValue']].forEach(([text,amount,key])=>{
+      [['Principal',m.primary,'materialPrimary'],...(data.hasRescue&&m.rescue.area>0?[['Rescate',m.rescue,'recovered']]:[]),['Merma',m.waste,'waste'],['Total útil cortado',m.total,'cutValue']].forEach(([text,amount,key])=>{
         const row=node('tr'),th=node('th');th.scope='row';th.append(label(text,key));row.append(th,node('td','',number(amount.area,3)),node('td','',number(amount.kg,3)),node('td','',amount.cost===null?'No registrado':number(amount.cost)));body.append(row);
       });table.append(body);wrap.append(table);
       const layout=node('div','benefit-material-body'),meta=node('div','benefit-material-meta');layout.append(wrap,meta);card.append(layout);

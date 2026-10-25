@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.DOLIOP_PLAYWRIGHT_MODULE||'playwright');
-const output=path.resolve('output/verification/margins-layers');fs.mkdirSync(output,{recursive:true});
+const output=path.resolve(process.env.DOLIOP_QA_OUTPUT||'output/verification/margins-layers');fs.mkdirSync(output,{recursive:true});
 (async()=>{
  const browser=await chromium.connectOverCDP(process.env.DOLIOP_CDP_ENDPOINT||'http://127.0.0.1:9225');
  const page=browser.contexts()[0].pages().find(p=>!p.url().includes('engine-host')),errors=[];let original;
@@ -33,12 +33,12 @@ const output=path.resolve('output/verification/margins-layers');fs.mkdirSync(out
    window.__qaStart=DoliopJobs.start;DoliopJobs.start=async request=>{window.__qaRequest=request;};
    await lanzarNestingDesdeUI();
    const request=window.__qaRequest;if(!request)throw Error(document.getElementById('cutRunStatus').textContent);
-   return {canvas:request.input.telas.principal,policy:request.record.config.franja_solo_una_capa,
+   return {canvas:request.input.telas.principal,policy:request.record.config.franja_solo_una_capa,inputPolicy:request.input.config.franja_solo_una_capa,contextPolicy:request.context.persistence.config.franja_solo_una_capa,
      useful:document.getElementById('previewUsableDimensions').textContent,total:document.getElementById('previewCanvasType').textContent,
      margins:request.context.persistence.canvases.principal,product:request.record.product};
   });
   assert.equal(input.canvas.ancho,1460);assert.equal(input.canvas.alto,1460);assert.equal(input.canvas.ancho_bruto_mm,1500);
-  assert.equal(input.canvas.margen_largo_mm,40);assert.ok(input.policy);assert.equal(input.useful,'146 × 146 cm');assert.equal(input.total,'Total: 150 × 150 cm');
+  assert.equal(input.canvas.margen_largo_mm,40);for(const flag of [input.policy,input.inputPolicy,input.contextPolicy])assert.equal(flag,false);assert.equal(input.useful,'146 × 146 cm');assert.equal(input.total,'Total: 150 × 150 cm');
   await page.evaluate(()=>irAFase(3));await page.locator('#rollSimulatorStage').scrollIntoViewIfNeeded();
   await page.screenshot({path:path.join(output,'native-margins.png')});
   const result=await page.evaluate(async()=>{
@@ -55,20 +55,22 @@ const output=path.resolve('output/verification/margins-layers');fs.mkdirSync(out
    DoliopNestingView.render(layered,context);irAFase(5);
    return {single:one.entries.map(e=>({layers:e.repeats,height:e.height,cut:e.cutHeight,frame:DoliopNestingResults.physicalFrame(e)})),
      layered:model.entries.map(e=>({layers:e.repeats,height:e.height,cut:e.cutHeight,frame:DoliopNestingResults.physicalFrame(e),line:!!DoliopNestingResults.physicalSvg(e,3).querySelector('[data-layer="cut"]')})),
-     requirement:DoliopPlanStorage.requirements(model)[0],detail:{row:{id:0,estado:'COMPLETADO',producto:record.producto||record.product,talla:record.size,solicitadas:quantity,producidas:quantity,fecha:new Date().toISOString()},
+     requirement:DoliopPlanStorage.requirements(model)[0],material:layered.material_report[0],detail:{row:{id:0,estado:'COMPLETADO',producto:record.producto||record.product,talla:record.size,solicitadas:quantity,producidas:quantity,fecha:new Date().toISOString()},
        data:{...record,...payload,requested:quantity,produced:quantity},files:[]},quantity};
   });
   assert.equal(result.single[0].layers,1);assert.ok(result.single[0].cut<1460);
   assert.ok(result.layered.some(t=>t.layers>1));
-  for(const t of result.layered){assert.equal(t.frame.width,1500);assert.equal(t.frame.height,1500);if(t.layers>1){assert.equal(t.cut,1460);assert.equal(t.frame.cut,1500);assert.equal(t.line,false);}}
+  for(const t of result.layered){assert.equal(t.frame.width,1500);assert.equal(t.frame.height,1500);assert.ok(t.cut<=1460);assert.equal(t.frame.cut,t.cut+40);assert.equal(t.line,t.cut<1460);}
+  assert.ok(result.layered.some(t=>t.layers>1&&t.line&&t.cut<1460),'El plano repetido vuelve a tener una línea de corte optimizada.');
   const expectedMeters=result.layered.reduce((n,t)=>n+t.frame.cut*t.layers/1000,0);assert.ok(Math.abs(result.requirement.meters-expectedMeters)<1e-9);
+  assert.ok(Math.abs(result.material.longitud_fisica_mm-expectedMeters*1000)<1e-6);
   await page.screenshot({path:path.join(output,'native-result.png')});
   const {normalize}=await import(pathToFileURL(path.resolve('src/scripts/report-data.mjs'))),report=normalize(result.detail);
   const asset=fs.readdirSync('dist/assets').find(n=>/^report-pdf-.*\.js$/.test(n));
   const pdf=await page.evaluate(async({report,asset})=>Array.from(await(await import('/assets/'+asset)).createReportPdf(report)),{report,asset});
   const pdfPath=path.resolve('tmp/pdfs/margins-layers/native-result.pdf');fs.mkdirSync(path.dirname(pdfPath),{recursive:true});fs.writeFileSync(pdfPath,Buffer.from(pdf));
   const after=await counts();assert.deepEqual(after,before);assert.deepEqual(errors,[]);
-  fs.writeFileSync(path.join(output,'native-checks.json'),JSON.stringify({physical,before,after,input,single:result.single,layered:result.layered,quantity:result.quantity,meters:expectedMeters,pdf:pdfPath,errors},null,2));
+  fs.writeFileSync(path.join(output,'native-checks.json'),JSON.stringify({physical,before,after,input,single:result.single,layered:result.layered,material:result.material,quantity:result.quantity,meters:expectedMeters,pdf:pdfPath,errors},null,2));
   console.log(JSON.stringify({product:input.product,useful:input.useful,single:result.single,layered:result.layered,meters:expectedMeters,pdf:pdfPath,before,after,errors},null,2));
  }finally{
   if(original){await page.evaluate(async()=>{if(window.__qaStart)DoliopJobs.start=window.__qaStart;await DoliopWorkspace.flush();if(window.__qaSet)DoliOpDBService.SettingsService.set=window.__qaSet;}).catch(()=>{});await page.goto(original);}

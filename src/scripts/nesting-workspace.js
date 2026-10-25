@@ -9,7 +9,7 @@ if(enabled){
     '_rotacionesRelleno','_catFiltroActual','_sortActual','_proporcionBloqueada','_ratioProporcion',
     '_moldesSecundariosIds','_filtroTextoMolde','_filtroCanvasMoldes'];
   let restoring=true,timer=null,resultId=null,jobUid=null,baseline='',sessionId=null;
-  const decisionFields=['inputCantidad','selMotor','inputIteraciones','inputSpacing','selRotaciones','chkR15','inputR15MinEdge',
+  const decisionFields=['inputCantidad','selMotor','inputIteraciones','inputSpacing','selRotaciones','chkR15','chkR16','inputR15MinEdge',
     'selR15Cascada','chkR15Relleno','chkRedondeoLienzo','inputReturnStripThreshold','selOrientation'];
   function decisions(){
     const sizes=['_productoActivoKey','_productoRellenoKey'].map(k=>root[k]?root.NestingTextil.gestorProductos.obtenerTallaActiva(root[k]):null);
@@ -81,6 +81,7 @@ if(enabled){
     if(!saved.fields?.selOrientation)document.getElementById('selOrientation').value='auto';
     root.DoliopNestingRules?.updateOrientation();
     root.DoliopNestingRules?.updateHarmony();
+    root.actualizarControlRescate?.();
     root.seleccionarModoPrioridad(root._prioridadSeleccionActiva);
     root.cambiarTabMoldesFase2?.(root._fase2TabActiva);
     root.actualizarSelectTallasRelleno?.();

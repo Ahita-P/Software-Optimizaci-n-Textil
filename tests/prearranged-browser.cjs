@@ -59,7 +59,7 @@ const {chromium}=require(process.env.DOLIOP_PLAYWRIGHT_MODULE||'playwright');
     const request=input(0,false,true);request.prearranged={id:2,svg:actual.svg,width:actual.width,height:actual.height,analysisOnly:true,layers};request.telas.principal={ancho:f.width,alto:f.height,tipo:'fijo',margen_largo_mm:40};
     const motor=nt.crearMotorNesting({iteracionesMax:1}),r=await nt.ejecutarPlanoPreacomodado(request,motor),t=r.gruposPorTela[0].plantillas[0];
     const context={persistence:{canvases:{principal:{measurement:'gross',ancho:150,largo:254,lateral:2,superior:2,inferior:2,usarOrillos:true}}}};
-    const model=DoliopNestingResults.build(r,context),expectedCut=layers===1?f.cutHeight:f.height;
+    const model=DoliopNestingResults.build(r,context),expectedCut=f.cutHeight;
     check(near(model.efficiency,actual.area/(f.width*expectedCut)*100),'Real export uses the correct net denominator for '+layers+' layers');
     check(t.escenario_3_svg.querySelectorAll('[data-priority="2"]').length===16&&t.escenario_1_svg.querySelectorAll('[data-priority="2"]').length===0,'Original priorities remain distinguishable in all result views');
     check(near(DoliopNestingResults.physicalFrame(model.entries[0]).width,1500)&&near(DoliopNestingResults.physicalFrame(model.entries[0]).height,2540),'Reimport preserves the original physical frame without adding margins twice');

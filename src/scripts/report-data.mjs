@@ -38,8 +38,9 @@ export function ruleRows(data) {
     ['Acoplamiento en cascada',bool(c.r15_activar_cascada)],['R15 en rescate',bool(c.r15_relleno_activo)],
     ['Rotaciones de la prenda principal',rotations(c.rotations)],['Rotaciones del rescate',rotations(c.rotacionesRelleno)],
     ['Búsqueda de rescate',data.requests?.every(r=>r.priority!==2)?'Desactivada':c.buscarMaximoRelleno==null?'No registrada':c.buscarMaximoRelleno?'Máxima capacidad':'Cantidad fija: '+number(c.cantidadFijaRelleno,0)],
-    ['Devolución de franja al rollo',c.franja_devolucion_min_pct==null?'No registrada':number(c.franja_devolucion_min_pct)+'% mínimo'+(c.franja_solo_una_capa?' · solo 1 capa':'')],
-    ['Orientación del acomodo',({auto:'Automático',top:'Superior',bottom:'Inferior · lienzo fijo',left:'Izquierda',right:'Derecha'})[c.orientacion_acomodo||'auto']||'No registrada']
+    ['Devolución de franja al rollo',c.franja_devolucion_min_pct==null?'No registrada':number(c.franja_devolucion_min_pct)+'% mínimo'+(c.franja_solo_una_capa?' · solo 1 capa':c.franja_solo_una_capa===false?' · todas las capas':'')],
+    ['Orientación del acomodo',({auto:'Automático',top:'Superior',bottom:'Inferior · lienzo fijo',left:'Izquierda',right:'Derecha'})[c.orientacion_acomodo||'auto']||'No registrada'],
+    ...(c.r15_activo&&'r16_encaje_armonico' in c?[['Optimizar giros y encaje',bool(c.r16_encaje_armonico)]]:[])
   ];
 }
 export function canvasRows(c) {
@@ -76,11 +77,12 @@ export function rulesTable(data) {
     'Giros posibles, sujetos también al sentido del hilo de cada tela.',
     'Giros permitidos para ocupar espacios con la prenda de rescate.',
     'Añade otra prenda en los huecos del acomodo principal.',
-    (c.franja_solo_una_capa?'Solo en planos de 1 capa; con varias capas se utiliza el largo completo. ':'')+(c.franja_devolucion_min_pct===0?'Conserva en el rollo cualquier franja horizontal libre después del corte.':'Porcentaje mínimo del largo útil para devolver una franja horizontal libre al rollo.'),
+    (c.franja_solo_una_capa?'Solo en planos de 1 capa; con varias capas se utiliza el largo completo. ':c.franja_solo_una_capa===false?'El plano se acorta en todas sus capas; consumo y franja conservada se multiplican por las capas. ':'')+(c.franja_devolucion_min_pct===0?'Conserva en el rollo cualquier franja horizontal libre después del corte.':'Porcentaje mínimo del largo útil para devolver una franja horizontal libre al rollo.'),
     c.orientacion_acomodo&&c.orientacion_acomodo!=='auto'?(c.franja_solo_una_capa?'Concentra P1 hacia el borde elegido. En rollos de una capa, el rescate no alarga P1; con varias capas puede ocupar todo el largo.':'En rollos, prioriza reducir el largo y el rescate no alarga P1. En lienzos fijos, concentra el acomodo hacia el borde elegido.'):'Conserva el criterio anterior de búsqueda.'
   ];
   rows[3][0]='Completar capas';rows[4][0]=c.r15_version?.startsWith('armonica-')?'Disposición armónica':'Compartir bordes de corte';rows[6][0]='Agrupar piezas consecutivas';rows[7][0]='Compartir bordes en rescate';
   if(c.r15_version?.startsWith('armonica-'))help[4]='Organiza P1 en filas y conjuntos repetibles, conservando los supermoldes válidos. Prioriza el orden de corte y puede consumir más tela que un acomodo libre.';
+  help.push('Elige giros permitidos y acerca contornos conservando el orden armónico y las uniones protegidas.');
   const disabledRescue=data.requests?.every(r=>r.priority!==2);
   return {headers:['Decisión','Configuración','Qué significa'],rows:rows.map((r,i)=>[...r,help[i]]).filter((_,i)=>!(disabledRescue&&[7,9].includes(i))&&!(data.r15===false&&[5,6,7].includes(i)))};
 }
@@ -103,7 +105,7 @@ export function orderComparison(r) {
   if(r.analysisOnly)return {headers:['Plano','Contornos','Capas'],rows:[[r.title,number(r.data.source.contours,0),number(r.layers,0)]]};
   const rows=[[r.title+' · principal',number(r.row.solicitadas,0),r.row.estado==='COMPLETADO'?number(r.row.producidas,0):'Sin resultado',r.row.estado!=='COMPLETADO'?'Sin completar':r.row.producidas==null||r.row.solicitadas==null?'No registrado':r.row.producidas===r.row.solicitadas?'Pedido exacto':(r.row.producidas>r.row.solicitadas?'+':'')+number(r.row.producidas-r.row.solicitadas,0)]];
   const rescue=r.requests.find(q=>q.priority===2);
-  if(rescue)rows.push([rescue.name+' · rescate',rescue.quantity===0?'Máximo posible':number(rescue.quantity,0),number(r.rescue,0),rescue.quantity===0?'Aprovecha sobrantes':r.rescue==null?'No registrado':r.rescue>=rescue.quantity?'Meta alcanzada':number(rescue.quantity-r.rescue,0)+' pendientes']);
+  if(rescue)rows.push([rescue.name+' · rescate',rescue.quantity===0?'Máximo posible':number(rescue.quantity,0),r.row.estado==='COMPLETADO'&&r.rescue===0?'Sin adicionales':number(r.rescue,0),rescue.quantity===0?(r.rescue===0?'Solo producción principal':'Aprovecha sobrantes'):r.rescue==null?'No registrado':r.rescue>=rescue.quantity?'Meta alcanzada':number(rescue.quantity-r.rescue,0)+' pendientes']);
   return {headers:['Prenda','Pedido (u.)','Previstas (u.)','Balance'],rows};
 }
 export function productionTable(r) {

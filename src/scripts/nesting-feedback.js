@@ -1,6 +1,7 @@
 (function(root) {
   'use strict';
   function messageForLog(message) {
+    if (/R16|optimizando giros/i.test(message)) return 'Optimizando giros y encaje';
     if (/Evaluando el plano SVG original/i.test(message)) return 'Midiendo tu plano original';
     if (/Calculando únicamente el residual/i.test(message)) return 'Acomodando prendas completas';
     if (/Análisis completado/i.test(message)) return 'Comprobando medidas y cantidades';
@@ -16,6 +17,7 @@
   }
   var state='idle', timer=null, started=0;
   var descriptions={
+    'Optimizando giros y encaje':'Elegimos los giros permitidos que convienen a tus piezas y acercamos sus contornos conservando el orden de corte.',
     'Organizando filas y conjuntos de corte':'Repetimos motivos y conservamos parejas compatibles para facilitar el marcado y el corte.',
     'Midiendo tu plano original':'Conservamos las posiciones del SVG y calculamos sus áreas en medidas reales.',
     'Preparando moldes y telas':'Revisamos los contornos y las medidas de tu pedido.',
