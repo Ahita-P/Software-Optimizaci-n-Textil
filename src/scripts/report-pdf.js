@@ -103,7 +103,7 @@ function preparation(layout,model) {
   if(model.multiFabric)layout.note('Una prenda puede necesitar piezas de varias telas. Las cantidades de esas telas no se suman como prendas independientes. El total de prendas completas figura en el resumen del pedido.');
   for(const [key,c] of Object.entries(model.report.data.canvases||{})){
     if(!c||typeof c!=='object'||!model.plans.some(p=>p.template.fabric===key))continue;
-    const spacing=measure(model.report.data.spacing_mm,'mm',2),grain=c.respetarHilo===true?(c.hilo==='ancho'?'en el ancho':'en el largo'):c.respetarHilo===false?'sin restricción registrada':'no registrado';
+    const spacing=measure(model.report.data.spacing_mm==null?null:model.report.data.spacing_mm/10,'cm',4),grain=c.respetarHilo===true?(c.hilo==='ancho'?'en el ancho':'en el largo'):c.respetarHilo===false?'sin restricción registrada':'no registrado';
     let note=fabricName(key)+': separación '+spacing+' / hilo '+grain+'.';
     if(c.measurement==='useful')note+=' Márgenes extra: lateral total '+measure(c.usarOrillos?c.lateral:0,'cm',2)+', superior '+measure(c.superior,'cm',2)+' e inferior '+measure(c.inferior,'cm',2)+'.';
     else if(c.measurement==='gross')note+=' Márgenes interiores: '+measure(c.usarOrillos?c.lateral:0,'cm',2)+' en cada lateral, superior '+measure(c.superior,'cm',2)+' e inferior '+measure(c.inferior,'cm',2)+'.';

@@ -10,7 +10,11 @@ export default defineConfig({
     strictPort: true,
     host: '127.0.0.1',
     watch: {
-      ignored: ['**/src-tauri/**', '**/docs/**', '**/_backups/**', '**/*.zip', '**/*.rar']
+      ignored: [
+        '**/src-tauri/**', '**/docs/**', '**/_backups/**', '**/Moldes/**',
+        '**/output/**', '**/tmp/**', '**/Demos/**', '**/demo-resources/**',
+        '**/.codex-artifacts/**', '**/*.zip', '**/*.rar'
+      ]
     }
   },
   build: {

@@ -30,6 +30,7 @@
     var sufijoR15 = r15Activo ? '_r15' : '';
     var configR15 = {
       priorizar_borde_largo:true,
+    spacing_mm:config.spacing??motor.configuracion?.spacing??2,
       min_edge_length_mm: config.r15_min_edge_length_mm ?? 50,
       tolerance_angle_deg: config.r15_tolerance_angle_deg || 1.0,
       activar_cascada: config.r15_activar_cascada !== undefined ? config.r15_activar_cascada : true

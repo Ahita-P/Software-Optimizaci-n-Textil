@@ -16,7 +16,9 @@
   }
   function create(canvas,config) {
     config=config||{};
-    var vertices=new Map(),edges=new Map(),boxes=new Map(),clipper=col.obtenerClipperLib();
+    var vertices=new Map(),edges=new Map(),boxes=new Map(),clearances=new Map(),clipper=col.obtenerClipperLib();
+    var spacing=config.spacing_mm??0;
+    if(!Number.isFinite(spacing)||spacing<0)throw Error('La separación R15 debe ser mayor o igual que cero.');
     function points(path) {
       if(!vertices.has(path)) {
         var polygon;
@@ -71,7 +73,7 @@
         var ux=(edge.fin.x-edge.inicio.x)/edge.longitud,uy=(edge.fin.y-edge.inicio.y)/edge.longitud;
         var intervals=[[0,edge.longitud]];
         // Remove used portions, including partially shared edges, before extending a group.
-        (group.lineas_compartidas||[]).forEach(line=>{
+        (group.lineas_compartidas||[]).flatMap(line=>line.lado_b_inicio?[line,{inicio:line.lado_b_inicio,fin:line.lado_b_fin}]:[line]).forEach(line=>{
           var distance=p=>Math.abs((p.x-edge.inicio.x)*uy-(p.y-edge.inicio.y)*ux);
           if(distance(line.inicio)>EPS||distance(line.fin)>EPS)return;
           var project=p=>(p.x-edge.inicio.x)*ux+(p.y-edge.inicio.y)*uy;
@@ -105,6 +107,8 @@
       return end>=length-EPS;
     }
     function attach(group,piece,edgeA,edgeB,relativeRotation) {
+      if(spacing>0&&!edgeA.normal)return null;
+      var normal=edgeA.normal||{x:0,y:0};
       var rotated=geom.transformarBorde(edgeB,relativeRotation,0,0);
       var ux=(edgeA.fin.x-edgeA.inicio.x)/edgeA.longitud,uy=(edgeA.fin.y-edgeA.inicio.y)/edgeA.longitud;
       // A near parallel edge is not a shared cut. Never invent an extra rotation to align it.
@@ -113,7 +117,10 @@
       var a=center(edgeA),b=center(rotated),shared=Math.min(edgeA.longitud,edgeB.longitud),best=null;
       var shifts=[0,(edgeA.longitud-edgeB.longitud)/2,(edgeB.longitud-edgeA.longitud)/2];
       for(var shift of new Set(shifts)) {
-        var component=Object.assign({},piece,{rotacion_deg:relativeRotation,offset_x:a.x-b.x+ux*shift,offset_y:a.y-b.y+uy*shift});
+        // Curve approximation is guarded in the same way as the harmonic solver.
+        var gap=spacing>0?spacing+.3:0;
+        var component=Object.assign({},piece,{rotacion_deg:relativeRotation,
+          offset_x:a.x-b.x+ux*shift+normal.x*gap,offset_y:a.y-b.y+uy*shift+normal.y*gap});
         var components=group.componentes.concat(component),metrics=measure(components);
         var owner=group.componentes.find(c=>c.id_unico===(edgeA.owner||group.componentes[0].id_unico));
         var ownerBox=owner&&localBox(owner.svgPath,owner.rotacion_deg||0),pieceBox=localBox(piece.svgPath,relativeRotation);
@@ -125,11 +132,15 @@
         if(group.componentes.some(c=>col.seSolapanBBox(box([c],0),componentBox)&&
           col.poligonosSeSolapan(points(c.svgPath),c.rotacion_deg||0,c.offset_x||0,c.offset_y||0,
             points(piece.svgPath),relativeRotation,component.offset_x,component.offset_y,clipper)))continue;
+        if(spacing>0&&group.componentes.some(c=>col.invadenSeparacion(clearance(c),clearance(component),clipper)))continue;
         var lo=Math.max(-edgeA.longitud/2,shift-edgeB.longitud/2),hi=Math.min(edgeA.longitud/2,shift+edgeB.longitud/2);
         if(hi-lo<shared-EPS)continue;
         var line={componentes:[edgeA.owner||group.componentes[0].id_unico,piece.id_unico],
           inicio:{x:a.x+ux*lo,y:a.y+uy*lo},fin:{x:a.x+ux*hi,y:a.y+uy*hi},longitud:hi-lo};
-        if(!owner||!covers(owner,line)||!covers(component,line))continue;
+        var other={inicio:{x:line.inicio.x+normal.x*gap,y:line.inicio.y+normal.y*gap},
+          fin:{x:line.fin.x+normal.x*gap,y:line.fin.y+normal.y*gap},longitud:line.longitud};
+        if(!owner||!covers(owner,line)||!covers(component,other))continue;
+        if(gap>0)Object.assign(line,{spacing_mm:spacing,lado_b_inicio:other.inicio,lado_b_fin:other.fin});
         var endB=[rotated.inicio,rotated.fin].map(p=>({x:p.x+component.offset_x,y:p.y+component.offset_y}));
         metrics.union={principal:primary,longitud:line.longitud,rotacion_relativa:relativeRotation,
           desfase_extremos:Math.min(...[edgeA.inicio,edgeA.fin].flatMap(a=>endB.map(b=>Math.hypot(a.x-b.x,a.y-b.y)))),
@@ -140,6 +151,18 @@
         if(!best||compare(candidate,best,config.priorizar_borde_largo)<0)best=candidate;
       }
       return best;
+    }
+    function clearance(component){
+      var key=JSON.stringify([component.svgPath,component.rotacion_deg||0,component.offset_x||0,component.offset_y||0]);
+      if(!clearances.has(key)){
+        var path=points(component.svgPath).map(p=>{
+          var v=geom.rotarPunto(p.x,p.y,component.rotacion_deg||0);
+          return {X:Math.round((v.x+(component.offset_x||0))*1000),Y:Math.round((v.y+(component.offset_y||0))*1000)};
+        });
+        if(!clipper.Clipper.Orientation(path))path.reverse();
+        clearances.set(key,col.prepararSeparacion([path],spacing,clipper));
+      }
+      return clearances.get(key);
     }
     return {points,borderList,box,measure,exterior,attach,covers};
   }

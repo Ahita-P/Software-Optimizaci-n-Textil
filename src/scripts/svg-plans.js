@@ -3,6 +3,7 @@ import {PrearrangedService} from '../services/prearranged.js';
 import {MaterialService} from '../services/db.js';
 import {createDialog,button,icon} from './svg-plan-dialog-layout.js';
 import {buildSvgRequest} from './prearranged-request.mjs';
+import './nesting-spacing.js';
 
 const host=new URLSearchParams(location.search).has('engine-host'),nesting=location.pathname.endsWith('doliop-nesting.html');
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
@@ -101,8 +102,8 @@ async function renderLibrary(){
 }
 function config(){
  const val=(id,fallback)=>{const n=document.getElementById(id);return n?n.type==='checkbox'?n.checked:n.value:fallback;};
- return {engine:val('selMotor','svgnest'),iteracionesMax:Number(val('inputIteraciones',3)),spacing:Number(val('inputSpacing',2)),rotations:Number(val('selRotaciones',2)),
-  r15_activo:val('chkR15',false),r16_encaje_armonico:val('chkR15',false)&&val('chkR16',false),...(val('chkR15',false)&&val('chkR16',false)?{r16_version:'encaje-1'}:{}),...(val('chkR15',false)?{r15_version:'armonica-2'}:{}),r15_min_edge_length_mm:Number(val('inputR15MinEdge',50)),r15_activar_cascada:val('selR15Cascada','1')==='1',
+ return {engine:val('selMotor','svgnest'),iteracionesMax:Number(val('inputIteraciones',3)),spacing:globalThis.DoliopSpacing.toMm(val('inputSpacing',.2)),rotations:Number(val('selRotaciones',2)),
+  spacing_policy:'all-pieces-1',r15_activo:val('chkR15',false),r16_encaje_armonico:val('chkR15',false)&&val('chkR16',false),...(val('chkR15',false)&&val('chkR16',false)?{r16_version:'encaje-4'}:{}),...(val('chkR15',false)?{r15_version:'armonica-2'}:{}),r15_min_edge_length_mm:Number(val('inputR15MinEdge',50)),r15_activar_cascada:val('selR15Cascada','1')==='1',
   orientacion_acomodo:val('selOrientation','top'),franja_devolucion_min_pct:Number(val('inputReturnStripThreshold',0))};
 }
 async function submit(event){

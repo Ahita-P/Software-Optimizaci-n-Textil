@@ -3,13 +3,14 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require(process.env.DOLIOP_PLAYWRIGHT_MODULE||'playwright');
 const origin=process.env.DOLIOP_TEST_ORIGIN||'http://127.0.0.1:1421';
 const output=path.resolve(process.env.DOLIOP_QA_OUTPUT||'output/verification/r15-calibration');
+const baselineRoot=path.resolve(process.env.DOLIOP_R15_BASELINE_ROOT||'output/verification/historical/baselines/r15-2026-10-23');
 async function load(browser,before){
  const page=await browser.newPage();
  await page.route('**/@vite/client',route=>route.abort());
  await page.route('**/tests/nesting-browser.js',r=>r.fulfill({body:'',contentType:'text/javascript'}));
  await page.route('**/tests/nesting-orientation-browser.js',r=>r.fulfill({body:'',contentType:'text/javascript'}));
  if(before)await page.route('**/src/core/**',route=>{
-  const relative=new URL(route.request().url()).pathname.slice(1),saved=path.join('tmp/r15-before',relative);
+  const relative=new URL(route.request().url()).pathname.slice(1),saved=path.join(baselineRoot,relative);
   return fs.existsSync(saved)?route.fulfill({body:fs.readFileSync(saved,'utf8'),contentType:'text/javascript'}):route.continue();
  });
  await page.addInitScript(()=>{let seed=71513;Math.random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};});
@@ -25,7 +26,7 @@ async function synthetic(page){
   const nt=NestingTextil,piece={molde_id:'sleeve',svgPath:'M0 0H100L200 400H0Z',cantidad_total:2,rotaciones_permitidas:[0,180]};
   const canvas={ancho:500,alto:800,tipo:'rollo'},config={r15_activo:true,orientacion_acomodo:'top'};
   const prepared=nt.crearSuperMoldes([piece],canvas,{min_edge_length_mm:50});
-  const motor=nt.crearMotorNesting({iteracionesMax:2,configSvgNest:{spacing:2}});
+  const motor=nt.crearMotorNesting({iteracionesMax:2,configSvgNest:{spacing:0}});
   const selected=await nt.evaluarAcomodos({piezas:[piece],preparado:prepared,canvas,motor,config,compararCompletos:true,
    opcionesMotor:{iteracionesMax:2,orientacion_acomodo:'top'}});
   const layout=selected.layout;nt.validarPlano(layout,canvas);

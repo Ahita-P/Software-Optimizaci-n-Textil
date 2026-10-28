@@ -24,6 +24,15 @@
       return {X:Math.round((v.x+(c.offset_x||0))*scale),Y:Math.round((v.y+(c.offset_y||0))*scale)};
     }));
     if(paths.some(p=>p.length<3))return null;
+    // Bridges reserve the gap for rigid placement only. Unpacking restores the
+    // original physical paths; this reserved space is never counted as cloth pieces.
+    for(var line of group.lineas_compartidas||[]){
+      if(!(line.spacing_mm>0)||!line.lado_b_inicio)continue;
+      var a=line.inicio,b=line.fin,c=line.lado_b_fin,d=line.lado_b_inicio;
+      var dx=d.x-a.x,dy=d.y-a.y,len=Math.hypot(dx,dy),nx=dx/len*.01,ny=dy/len*.01;
+      paths.push([{x:a.x-nx,y:a.y-ny},{x:b.x-nx,y:b.y-ny},{x:c.x+nx,y:c.y+ny},{x:d.x+nx,y:d.y+ny}]
+        .map(p=>({X:Math.round(p.x*scale),Y:Math.round(p.y*scale)})));
+    }
     paths.forEach(p=>{if(!clipper.Clipper.Orientation(p))p.reverse();});
     var operation=new clipper.Clipper(),union=[];
     operation.AddPaths(paths,clipper.PolyType.ptSubject,true);

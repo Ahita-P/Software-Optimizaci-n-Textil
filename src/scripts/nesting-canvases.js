@@ -39,7 +39,8 @@
   function validate(canvas) {
     if (!Number.isFinite(canvas.ancho) || canvas.ancho < 50 || canvas.ancho > 400) return 'El ancho debe estar entre 50 y 400 cm.';
     if (!Number.isFinite(canvas.largo) || canvas.largo < 50 || canvas.largo > 5000) return 'El largo debe estar entre 50 y 5000 cm.';
-    if (['padding', 'lateral', 'superior', 'inferior'].some(function (key) { return !Number.isFinite(canvas[key]) || canvas[key] < 0 || canvas[key] > 10; })) return 'La separación y los márgenes deben estar entre 0 y 10 cm.';
+    if (!Number.isFinite(canvas.padding)||canvas.padding<0) return 'La separación debe ser mayor o igual que cero.';
+    if (['lateral', 'superior', 'inferior'].some(function (key) { return !Number.isFinite(canvas[key]) || canvas[key] < 0 || canvas[key] > 10; })) return 'Los márgenes deben estar entre 0 y 10 cm.';
     var usable = geometry(canvas);
     if (usable.ancho < 20 || usable.largo < 20) return 'Los márgenes deben dejar al menos 20 × 20 cm útiles.';
     return '';

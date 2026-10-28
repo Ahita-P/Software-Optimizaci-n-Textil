@@ -23,6 +23,49 @@ test('a feasible incumbent is never replaced by an incomplete search or a worse 
  const base=await harmony.pack(groups,bin,options()),r=await fit.pack(groups,bin,options({incumbent:base}));
  assert.ok(!harmony.better(base.rank,r.rank));assert.equal(r.state.rows.flatMap(r=>r.items).length,2);
 });
+
+test('complete ordered motifs survive a greedy per-instance search failure',async()=>{
+ const a={key:'tri-0',width:100,height:100,rotation:0,points:[{x:0,y:0},{x:100,y:0},{x:0,y:100}]};
+ const b={...a,key:'tri-180',rotation:180,points:a.points.map(p=>({x:100-p.x,y:100-p.y}))};
+ const groups=[{type:0,instances:[1,2,3,4,5,6,7],options:[a,b]}],bin={width:220,height:220};
+ assert.ok((await harmony.pack(groups,bin,options({beamWidth:3}))).state);
+ const r=await fit.pack(groups,bin,options({beamWidth:3}));
+ assert.ok(r.state);assert.ok(r.extents.height<201);
+ const items=r.state.rows.flatMap(row=>row.items);
+ assert.deepEqual(items.map(p=>p.id).sort(),[1,2,3,4,5,6,7]);
+ assert.ok(items.every(p=>[0,180].includes(p.option.rotation)));
+});
+
+test('fitting keeps each repeated type aligned and its rotation sequence repeatable',async()=>{
+ const groups=[{type:0,instances:[1,2,3,4],options:[rectangle('tall',30,60),rectangle('tall-180',30,60,180)]},
+  {type:1,instances:[5,6,7,8,9,10],options:[rectangle('short',20,10),rectangle('short-180',20,10,180)]}];
+ const result=await fit.pack(groups,{width:110,height:160},options({repairPasses:3}));
+ assert.ok(result.state);
+ assert.deepEqual(result.state.rows.flatMap(r=>r.items.map(p=>p.id)).sort((a,b)=>a-b),[1,2,3,4,5,6,7,8,9,10]);
+ for(const row of result.state.rows)for(const type of [0,1]){
+  const run=row.items.filter(p=>p.type===type).sort((a,b)=>a.x-b.x);
+  if(!run.length)continue;
+  assert.ok(run.every(p=>Math.abs((p.y||0)-(run[0].y||0))<1e-7),'Repeated pieces keep one baseline');
+  const keys=run.map(p=>p.option.key),period=keys[0]===keys[1]?1:2;
+  assert.ok(keys.every((key,i)=>key===keys[i%period]),'The uniform or alternating motif repeats');
+ }
+});
+
+test('a legacy staggered incumbent cannot bypass the new ordering contract',async()=>{
+ const a=rectangle('a',30,40),groups=[{type:0,instances:[1,2],options:[a]}];
+ const incumbent={state:{rows:[{y:0,width:60,height:50,items:[{id:1,type:0,option:a,x:0,y:0},{id:2,type:0,option:a,x:30,y:10}]}]}};
+ const result=await fit.pack(groups,{width:80,height:100},options({incumbent}));
+ assert.ok(result.state);assert.ok(harmony.ordered(result.state));
+ assert.ok(result.extents.height<50);
+});
+
+test('fitting fills a repeatable row before fragmenting its instances into new rows',async()=>{
+ const groups=[{type:0,instances:[1,2,3,4],options:[rectangle('row',30,50)]}];
+ const r=await fit.pack(groups,{width:100,height:200},options({repairPasses:2}));
+ assert.ok(r.state);
+ assert.deepEqual(r.state.rows.map(row=>row.items.length).sort(),[1,3]);
+ assert.ok(r.state.rows.every(row=>row.items.every(p=>(p.y||0)===0)));
+});
 test('cancellation propagates and a subsequent independent execution succeeds',async()=>{
  const groups=[{type:0,instances:[1,2,3],options:[rectangle('a',20,30)]}],bin={width:100,height:100};let count=0;
  await assert.rejects(fit.pack(groups,bin,options({check(){if(++count===2)throw Object.assign(Error('Cancelled'),{name:'AbortError'});}})),{name:'AbortError'});

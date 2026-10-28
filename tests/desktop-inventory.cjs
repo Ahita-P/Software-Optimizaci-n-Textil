@@ -52,7 +52,7 @@ const output=path.resolve('output/verification/v'+version);fs.mkdirSync(output,{
     await page.evaluate(()=>{
       for(const key of ['principal','secundaria'])Object.assign(_lienzosFase3[key],{ancho:50,largo:80});
       cargarEditorLienzo();irAFase(4);
-      document.getElementById('inputIteraciones').value='1';document.getElementById('inputSpacing').value='2';
+      document.getElementById('inputIteraciones').value='1';document.getElementById('inputSpacing').value='0.2';
       document.getElementById('chkR15').checked=false;document.getElementById('chkRedondeoLienzo').checked=false;
       document.getElementById('selMotor').value='svgnest';document.getElementById('inputReturnStripThreshold').value='0';
     });

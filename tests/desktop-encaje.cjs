@@ -28,11 +28,11 @@ try{
    if(!captured)throw Error('The UI did not freeze a job request: '+alerts.join(' | '));
    return {input:captured.input.config,record:captured.record.config,context:captured.context.persistence.config};
   }finally{DoliopJobs.start=actual;window.alert=alertOriginal;}
- });assert.ok(captured.input.r16_encaje_armonico&&captured.record.r16_encaje_armonico&&captured.context.r16_encaje_armonico);assert.equal(captured.input.r16_version,'encaje-1');
+ });assert.ok(captured.input.r16_encaje_armonico&&captured.record.r16_encaje_armonico&&captured.context.r16_encaje_armonico);assert.equal(captured.input.r16_version,'encaje-4');
  const geometry=await page.evaluate(async()=>{
   const nt=NestingTextil,products=await DoliOpDB.getProducts(),p=products.find(p=>/enterizo/i.test(p.name))||products[0],size=p.sizes.includes('T-M')?'T-M':p.sizes[0];
   const source={moldes:structuredClone(p.moldesPorTalla[size])};DoliopPreflight.product(source);const pieces=source.moldes.map(m=>({...m,molde_id:String(m.id),cantidad_total:3*m.qty_per_unit}));
-  const canvas={ancho:1460,alto:2500,tipo:'rollo'},motor=nt.crearMotorNesting({iteracionesMax:1,configSvgNest:{spacing:2,populationSize:6}}),prepared=nt.crearSuperMoldes(pieces,canvas,{priorizar_borde_largo:true,activar_cascada:true});
+  const canvas={ancho:1460,alto:2500,tipo:'rollo'},motor=nt.crearMotorNesting({iteracionesMax:1,configSvgNest:{spacing:2,populationSize:6}}),prepared=nt.crearSuperMoldes(pieces,canvas,{priorizar_borde_largo:true,activar_cascada:true,spacing_mm:2});
   const r=await nt.evaluarAcomodos({piezas:pieces,preparado:prepared,canvas,motor,config:{r15_activo:true,r16_encaje_armonico:true,orientacion_acomodo:'top'}});nt.validarPlano(r.layout,canvas);
   const controller=new AbortController();let cancelled=false;try{await motor.nestear(pieces,canvas,{disposicionArmonica:'armonica-2',r16_encaje_armonico:true,signal:controller.signal,onProgreso(){controller.abort();}});}catch(e){if(e.name!=='AbortError')throw e;cancelled=true;}
   const next=await motor.nestear([{molde_id:'isolated-test',svgPath:'M0 0H50V30H0Z',cantidad_total:3,rotaciones_permitidas:[0,90]}],{ancho:84.7,alto:64.7,tipo:'rollo'},{disposicionArmonica:'armonica-2',r16_encaje_armonico:true});nt.validarPlano(next,{ancho:84.7,alto:64.7});

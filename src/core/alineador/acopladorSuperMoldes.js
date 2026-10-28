@@ -33,7 +33,9 @@
     return Object.assign({},group,{
       componentes:group.componentes.map(c=>Object.assign({},c,{offset_x:(c.offset_x||0)-origin.minX,offset_y:(c.offset_y||0)-origin.minY})),
       lineas_compartidas:group.lineas_compartidas.map(l=>Object.assign({},l,{
-        inicio:{x:l.inicio.x-origin.minX,y:l.inicio.y-origin.minY},fin:{x:l.fin.x-origin.minX,y:l.fin.y-origin.minY}}))});
+        inicio:{x:l.inicio.x-origin.minX,y:l.inicio.y-origin.minY},fin:{x:l.fin.x-origin.minX,y:l.fin.y-origin.minY},
+        ...(l.lado_b_inicio?{lado_b_inicio:{x:l.lado_b_inicio.x-origin.minX,y:l.lado_b_inicio.y-origin.minY},
+          lado_b_fin:{x:l.lado_b_fin.x-origin.minX,y:l.lado_b_fin.y-origin.minY}}:{})}))});
   }
   function output(groups,all,geometry,prefix) {
     var map={},pieces=[],used=new Set(),lines=[];
@@ -54,7 +56,7 @@
       loose.get(key).cantidad_total++;
     });
     loose.forEach(p=>{delete p.id_unico;delete p.rotacion_deg;delete p.offset_x;delete p.offset_y;pieces.push(p);});
-    var shared=lines.reduce((n,l)=>n+l.longitud,0);
+    var shared=lines.reduce((n,l)=>n+(l.spacing_mm>0?0:l.longitud),0);
     return {piezasParaMotor:pieces,superMoldesMap:map,metricas:{moldes_juntados:used.size,total_piezas:all.length,
       longitud_compartida_mm:shared,longitud_compartida_m:shared/1000,super_moldes_creados:Object.keys(map).length,lineas_compartidas:lines}};
   }

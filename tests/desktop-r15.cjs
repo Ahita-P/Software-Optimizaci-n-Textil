@@ -29,7 +29,7 @@ const output=path.resolve(process.env.DOLIOP_QA_OUTPUT||'output/verification/r15
     if(prepared.metricas.moldes_juntados){sample={piece,canvas,prepared};break;}
    }
    if(!sample)throw Error('El catálogo no contiene un par de bordes rectos compatibles para esta prueba.');
-   const {piece,canvas,prepared}=sample,motor=nt.crearMotorNesting({iteracionesMax:1,configSvgNest:{spacing:2}});
+   const {piece,canvas,prepared}=sample,motor=nt.crearMotorNesting({iteracionesMax:1,configSvgNest:{spacing:0}});
    const grouped=await nt.evaluarAcomodos({piezas:[piece],preparado:prepared,canvas,motor,
     config:{orientacion_acomodo:'top'},opcionesMotor:{iteracionesMax:1,orientacion_acomodo:'top'}});
    nt.validarPlano(grouped.layout,canvas);

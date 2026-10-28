@@ -38,7 +38,7 @@ fs.mkdirSync(output,{recursive:true});
         for(const id of ['principal','secundaria'])Object.assign(_lienzosFase3[id],{measurement:'useful',telaId:material.id,rollId:String(roll.id),ancho:width,largo:height,lateral:2,superior:1,inferior:1,hilo:'libre',respetarHilo:false});
         _lienzosFase3.secondaryEnabled=true;_lienzosFase3.active='principal';cargarEditorLienzo();
         _modoMaxRelleno=!fixed;_cantFijaRelleno=1;_rotacionesRelleno=2;
-        document.getElementById('inputIteraciones').value='1';document.getElementById('inputSpacing').value='2';
+        document.getElementById('inputIteraciones').value='1';document.getElementById('inputSpacing').value='0.2';
         document.getElementById('chkR15').checked=false;document.getElementById('chkRedondeoLienzo').checked=false;
         document.getElementById('selMotor').value=fixed?'svgnest':'deepnest';document.getElementById('inputReturnStripThreshold').value='100';
         irAFase(4);await DoliopWorkspace.flush();

@@ -39,7 +39,7 @@ fs.mkdirSync(output,{recursive:true});
       const width=Math.max(50,Math.min(150,Math.ceil(Math.max(...molds.map(m=>m.ancho_mm))/10*2)));
       const height=Math.max(80,Math.ceil(molds.reduce((n,m)=>n+m.alto_mm*(m.qty_per_unit||1),0)/10*1.8));
       Object.assign(_lienzosFase3.principal,{ancho:width,largo:height});cargarEditorLienzo();irAFase(4);
-      document.getElementById('inputIteraciones').value='1';document.getElementById('inputSpacing').value='2';
+      document.getElementById('inputIteraciones').value='1';document.getElementById('inputSpacing').value='0.2';
       document.getElementById('chkR15').checked=false;document.getElementById('chkRedondeoLienzo').checked=false;
       document.getElementById('selMotor').value=engine;document.getElementById('inputReturnStripThreshold').value='0';
       await DoliopWorkspace.flush();

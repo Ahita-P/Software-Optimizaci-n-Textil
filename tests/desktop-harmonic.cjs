@@ -31,7 +31,7 @@ const {chromium}=require(process.env.DOLIOP_PLAYWRIGHT_MODULE||'playwright');
     if(Object.values(prepared.superMoldesMap).some(g=>(g.pareja_inicial||g).calidad?.union?.principal)){sample={piece,canvas,prepared};break;}
    }
    if(!sample)throw Error('Falta un par compatible en el catálogo para esta verificación.');
-   const {piece,canvas,prepared}=sample,motor=nt.crearMotorNesting({iteracionesMax:1,configSvgNest:{populationSize:3,spacing:2}});
+   const {piece,canvas,prepared}=sample,motor=nt.crearMotorNesting({iteracionesMax:1,configSvgNest:{populationSize:3,spacing:0}});
    const harmonic=await nt.evaluarAcomodos({piezas:[piece],preparado:prepared,canvas,motor,config:{r15_activo:true,orientacion_acomodo:'auto'},
     opcionesMotor:{iteracionesMax:1},compararCompletos:true});nt.validarPlano(harmonic.layout,canvas);
    const optimized=await motor.nestear([piece],canvas,{iteracionesMax:1});nt.validarPlano(optimized,canvas);

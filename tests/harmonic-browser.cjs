@@ -6,12 +6,28 @@ const output=path.resolve(process.env.DOLIOP_QA_OUTPUT||'output/verification/r15
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/@vite/client',r=>r.fulfill({body:'',contentType:'text/javascript'}));
   await page.route('**/tests/nesting-browser.js',r=>r.fulfill({body:'',contentType:'text/javascript'}));
   await page.route('**/tests/nesting-orientation-browser.js',r=>r.fulfill({body:'',contentType:'text/javascript'}));
   await page.goto((process.env.DOLIOP_TEST_ORIGIN||'http://127.0.0.1:1422')+'/tests/nesting-browser.html');
+  await page.waitForFunction(()=>window.NestingTextil?.nestOnce&&window.NestingTextil?.validadorColisiones);
   const result=await page.evaluate(async(fitEnabled)=>{
    const nt=NestingTextil,checks=[],piece=(id,d,qty=1,angles=[0,180])=>({molde_id:id,svgPath:d,cantidad_total:qty,rotaciones_permitidas:angles});
    const assert=(condition,message)=>{if(!condition)throw Error(message);checks.push(message);};
+   const fitPack=NestingHarmonyFit.pack;
+   NestingHarmonyFit.pack=async(...args)=>{
+    const result=await fitPack(...args);
+    if(result.state)for(const row of result.state.rows){
+     const sequence=row.items.slice().sort((a,b)=>a.x-b.x),seen=new Set();let last;
+     for(const p of sequence){if(p.type!==last){assert(!seen.has(p.type),'Fitting keeps each type in a contiguous row motif');seen.add(p.type);last=p.type;}}
+     for(const type of seen){
+      const run=sequence.filter(p=>p.type===type),keys=run.map(p=>p.option.key),period=keys[0]===keys[1]?1:2;
+      assert(run.every(p=>Math.abs((p.y||0)-(run[0].y||0))<1e-7),'Fitting keeps one baseline for each repeated motif');
+      assert(keys.every((key,i)=>key===keys[i%period]),'Fitting preserves uniform or alternating rotations');
+     }
+    }
+    return result;
+   };
    function spacing(layout){
     const svg=layout.svg_element.cloneNode(true);svg.style.cssText='position:fixed;left:-100000px;visibility:hidden';document.body.append(svg);
     try{
@@ -45,6 +61,10 @@ const output=path.resolve(process.env.DOLIOP_QA_OUTPUT||'output/verification/r15
    }
    const alternating=await solve([piece('triangle',triangle,2)],canvas);
    assert(alternating.fitsCompletely,'Legal alternating triangles fit a compact repeated row');
+   assert(alternating.disposicion_armonica.orden_verificado===true,'The physical SVG records its verified harmonic structure');
+   const legacy={...alternating,disposicion_armonica:{version:'armonica-2'},orientation_rank:[0,0,0,0,0,0]};
+   const recomputed=await solve([piece('triangle',triangle,2)],canvas,{incumbent:legacy});
+   assert(recomputed.disposicion_armonica.orden_verificado===true,'A legacy layout cannot skip structural validation via the incumbent');
    spacing(alternating);assert(true,'Alternating contours preserve the configured physical separation');
    assert(new Set(alternating.placements.map(p=>p.rotation_deg)).size===2,'The motif uses the two allowed opposite rotations');
    assert(!(await solve([piece('locked',triangle,2,[0])],canvas)).fitsCompletely,'A forbidden rotation cannot be invented to fit the row');
@@ -74,7 +94,7 @@ const output=path.resolve(process.env.DOLIOP_QA_OUTPUT||'output/verification/r15
    const longPanels=[piece('left','M0 0H100V620Q50 700 0 620Q80 300 0 0Z',1,[0]),piece('right','M0 0H110Q30 300 110 600H0Z',1,[0])];
    const longCanvas={ancho:500,alto:1000,tipo:'rollo'},longPrepared=nt.crearSuperMoldes(longPanels,longCanvas,{priorizar_borde_largo:true,activar_cascada:false});
    const joined=await nt.evaluarAcomodos({piezas:longPanels,preparado:longPrepared,canvas:longCanvas,
-    motor:nt.crearMotorNesting({iteracionesMax:1}),config:{r15_activo:true,r16_encaje_armonico:fitEnabled,orientacion_acomodo:'top'}});
+    motor:nt.crearMotorNesting({iteracionesMax:1,configSvgNest:{spacing:0}}),config:{spacing:0,r15_activo:true,r16_encaje_armonico:fitEnabled,orientacion_acomodo:'top'}});
    const joint=Object.values(joined.prepared.superMoldesMap)[0];
    assert(joined.layout.fitsCompletely&&Math.abs(joint.lineas_compartidas[0].longitud-600)<.001,'Unequal complementary panels join their long edges in real geometry');
    assert(joint.calidad.union.desfase_extremos<.001&&joint.calidad.union.desfase_superior<.001,'The long joint has aligned ends and upper bounds');

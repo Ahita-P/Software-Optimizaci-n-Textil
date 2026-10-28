@@ -49,7 +49,7 @@ const countsSql='SELECT (SELECT COUNT(*) FROM Producto WHERE activo=1) products,
    _moldesSecundariosIds=[];_lienzosFase3.secondaryEnabled=false;
    Object.assign(_lienzosFase3.principal,{measurement:'useful',ancho:50,largo:80,lateral:2,superior:1,inferior:1,usarOrillos:true,telaId:String(roll.idMaterial),rollId:String(roll.idRollo)});
    sincronizarCantidadP1(2);onCambioCantidad(2);cargarEditorLienzo();irAFase(4);
-   document.getElementById('inputIteraciones').value='1';document.getElementById('inputSpacing').value='2';
+   document.getElementById('inputIteraciones').value='1';document.getElementById('inputSpacing').value='0.2';
    document.getElementById('chkR15').checked=false;document.getElementById('chkRedondeoLienzo').checked=false;
    document.getElementById('selMotor').value='svgnest';document.getElementById('selOrientation').value='top';
    document.getElementById('inputReturnStripThreshold').value='0';

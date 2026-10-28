@@ -69,7 +69,7 @@ async function replay(page,{source,seed,grouping}){
   const page=await browser.newPage();page.on('pageerror',e=>console.error('PAGE ERROR',e.message));page.on('console',m=>{if(m.text().startsWith('REPLAY '))console.log(m.text());});
   await page.route('**/tests/nesting-browser.js',r=>r.fulfill({body:'',contentType:'text/javascript'}));
   await page.route('**/tests/nesting-orientation-browser.js',r=>r.fulfill({body:'',contentType:'text/javascript'}));
-  if(baseline)await page.route('**/*.js',route=>{const relative=new URL(route.request().url()).pathname.slice(1),snapshot=path.join(process.env.DOLIOP_SOLVER_BASELINE_ROOT||'tmp/motor-general-before',relative);return fs.existsSync(snapshot)?route.fulfill({body:fs.readFileSync(snapshot,'utf8'),contentType:'text/javascript'}):route.fallback();});
+  if(baseline)await page.route('**/*.js',route=>{const relative=new URL(route.request().url()).pathname.slice(1),snapshot=path.join(process.env.DOLIOP_SOLVER_BASELINE_ROOT||'output/verification/historical/baselines/search-2026-10-23',relative);return fs.existsSync(snapshot)?route.fulfill({body:fs.readFileSync(snapshot,'utf8'),contentType:'text/javascript'}):route.fallback();});
   await page.goto(origin+'/tests/nesting-browser.html');
   await page.addScriptTag({path:path.resolve('src/core/prearranged/areaSvg.js')});await page.addScriptTag({path:path.resolve('tests/helpers/measure-layout.js')});
   await page.addScriptTag({path:path.resolve('src/scripts/nesting-plan-storage.js')});

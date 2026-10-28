@@ -11,6 +11,25 @@
     }
     return result;
   }
+  function ordered(state){
+    if(!state?.rows)return false;
+    return state.rows.every(row=>{
+      const items=row.items.slice().sort((a,b)=>a.x-b.x),runs=new Map();let last;
+      for(const p of items){
+        if(!Number.isFinite(p.x)||!Number.isFinite(p.y??0))return false;
+        if(p.type!==last&&runs.has(p.type))return false;
+        if(!runs.has(p.type))runs.set(p.type,[]);
+        runs.get(p.type).push(p);last=p.type;
+      }
+      for(const run of runs.values()){
+        if(run.some(p=>Math.abs((p.y||0)-(run[0].y||0))>EPS))return false;
+        const key=p=>p.option.key??p.option.rotation;
+        const period=run.length>1&&key(run[0])!==key(run[1])?2:1;
+        if(run.some((p,i)=>key(p)!==key(run[i%period])))return false;
+      }
+      return true;
+    });
+  }
   function append(state,group,pattern,bin,pitch,fresh){
     const rows=state.rows.map(r=>({...r,items:r.items.slice()}));
     for(let i=0;i<group.instances.length;i++){
@@ -42,7 +61,9 @@
   function extents(state){
     const height=state.rows.length?state.rows.at(-1).y+state.rows.at(-1).height:0;
     const width=Math.max(0,...state.rows.map(r=>r.width));
-    return {width,height,rows:state.rows.length};
+    const items=state.rows.flatMap(r=>r.items.map(p=>({...p,y:r.y+(p.y||0)})));
+    return {width,height,rows:state.rows.length,momentX:items.reduce((n,p)=>n+p.x+p.option.width/2,0),
+      momentY:items.reduce((n,p)=>n+p.y+p.option.height/2,0)};
   }
   function measure(state){
     const b=extents(state);return [b.height,b.width*b.height,b.rows];
@@ -77,6 +98,6 @@
     options.check?.();
     return {version,state:best,evaluations,orders:seenOrders.size,rank:best?rank(best):null,extents:best?extents(best):null};
   }
-  const api={version,pack,patterns,better};root.NestingHarmony=api;
+  const api={version,pack,patterns,better,ordered};root.NestingHarmony=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

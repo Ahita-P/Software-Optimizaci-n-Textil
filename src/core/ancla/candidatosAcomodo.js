@@ -64,7 +64,7 @@
       // Other quantities still test R15 independently; no global free-piece switch is remembered.
       if(options.compararCompletos&&failed?.has(signature))continue;
       var run=harmonic?Object.assign({},options.opcionesMotor,{disposicionArmonica:'armonica-2',orientacion_acomodo:config.orientacion_acomodo,
-        r16_encaje_armonico:config.r16_encaje_armonico===true,...(config.r16_encaje_armonico?{r16_version:'encaje-1'}:{})}):options.opcionesMotor;
+        r16_encaje_armonico:config.r16_encaje_armonico===true,...(config.r16_encaje_armonico?{r16_version:'encaje-4'}:{})}):options.opcionesMotor;
       if(harmonic&&config.r16_encaje_armonico)log('R16 · Eligiendo giros permitidos y ajustando el encaje de P1.');
       var layout=await motor.nestear(candidate.piezasParaMotor,canvas,run);
       if(layout?.fitsCompletely){
@@ -91,7 +91,7 @@
     }
     if(best){
       best.layout.estrategia_acomodo=harmonic?'r15-armonica':Object.keys(best.prepared.superMoldesMap||{}).length?(best.prepared===preparado?'r15':'r15-selectivo'):'piezas-libres';
-      if(harmonic)log('R15 · Disposición armónica: filas repetibles y conjuntos compatibles; '+(best.layout.metricas_r15?.moldes_juntados||0)+' moldes con corte compartido.');
+      if(harmonic)log('R15 · Disposición armónica: filas repetibles y conjuntos compatibles; '+(best.layout.metricas_r15?.moldes_juntados||0)+' moldes agrupados respetando la separación elegida.');
       else if(coupled&&options.compararCompletos)log('R15: elegido '+best.layout.estrategia_acomodo+' tras comparar capacidad, largo y bordes compartidos.');
       return best;
     }

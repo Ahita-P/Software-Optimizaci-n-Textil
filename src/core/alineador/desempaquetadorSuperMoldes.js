@@ -102,6 +102,7 @@
 
         for (var l = 0; l < sm.lineas_compartidas.length; l++) {
           var linea = sm.lineas_compartidas[l];
+          if(linea.spacing_mm>0)continue;
           var p1 = absolute(linea.inicio);
           var p2 = absolute(linea.fin);
 
@@ -141,6 +142,7 @@
 
             for (var lc = 0; lc < sm.lineas_compartidas.length; lc++) {
               var linLocal = sm.lineas_compartidas[lc];
+              if(linLocal.spacing_mm>0)continue;
               var lineEl = document.createElementNS(NS, 'line');
               lineEl.setAttribute('x1', linLocal.inicio.x);
               lineEl.setAttribute('y1', linLocal.inicio.y);
@@ -176,6 +178,7 @@
           var plRot = pl.rotation_deg || 0;
           for (var l2 = 0; l2 < smMatchPl.lineas_compartidas.length; l2++) {
             var lin2 = smMatchPl.lineas_compartidas[l2];
+            if(lin2.spacing_mm>0)continue;
             var rp1 = rotP(lin2.inicio.x, lin2.inicio.y, plRot);
             var rp2 = rotP(lin2.fin.x, lin2.fin.y, plRot);
             lineasAbsolutas.push({

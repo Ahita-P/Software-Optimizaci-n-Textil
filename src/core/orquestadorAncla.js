@@ -69,6 +69,7 @@ function calcularPlantillasAnclaBase(params) {
   var r15Activo = config.r15_activo !== undefined ? config.r15_activo : false;
   var configR15 = {
     priorizar_borde_largo:true,
+    spacing_mm:config.spacing??motor.configuracion?.spacing??2,
     min_edge_length_mm: config.r15_min_edge_length_mm ?? 50,
     tolerance_angle_deg: config.r15_tolerance_angle_deg || 1.0,
     activar_cascada: config.r15_activar_cascada !== undefined ? config.r15_activar_cascada : true
@@ -86,7 +87,8 @@ function calcularPlantillasAnclaBase(params) {
     var resultado = NestingTextil.crearSuperMoldes(piezas, canvas, configR15);
 
     if (resultado.metricas && resultado.metricas.moldes_juntados > 0) {
-      onLog('🔗 R15: ' + resultado.metricas.moldes_juntados + ' de ' + resultado.metricas.total_piezas + ' moldes acoplados en ' + resultado.metricas.super_moldes_creados + ' Super-Molde(s). Corte compartido: ' + resultado.metricas.longitud_compartida_m.toFixed(3) + ' m.');
+      onLog('R15: '+resultado.metricas.moldes_juntados+' moldes alineados en '+resultado.metricas.super_moldes_creados+' grupos. '+
+        (configR15.spacing_mm>0?'Separación mínima: '+configR15.spacing_mm/10+' cm.':'Corte compartido: '+resultado.metricas.longitud_compartida_m.toFixed(3)+' m.'));
     } else {
       onLog('🔗 R15: No se encontraron bordes alineables con la configuración actual.');
     }

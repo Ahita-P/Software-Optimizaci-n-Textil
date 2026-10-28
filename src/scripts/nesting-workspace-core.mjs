@@ -45,6 +45,16 @@ export function forSession(draft,sessionId) {
   next.sessionId=sessionId;
   return next;
 }
+export function spacingForEditing(draft){
+  const next=structuredClone(draft);
+  if(next.fields?.inputSpacing&&next.fieldUnits?.inputSpacing!=='cm'){
+    const mm=Number(next.fields.inputSpacing.value);
+    if(Number.isFinite(mm)&&mm>=0&&String(next.fields.inputSpacing.value).trim()!=='')
+      next.fields.inputSpacing.value=String(Number((mm/10).toFixed(8)));
+  }
+  next.fieldUnits={...next.fieldUnits,inputSpacing:'cm'};
+  return next;
+}
 export function selectedSizes(draft, available) {
   const sizes={...draft.sizes},g=draft.globals||{};
   for(const [field,product] of [

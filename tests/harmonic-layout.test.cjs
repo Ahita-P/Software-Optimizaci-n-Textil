@@ -39,3 +39,15 @@ test('cancellation aborts before accepting a partial row and another run can sta
  await assert.rejects(pack(groups,{width:40,height:40},{check(){if(++checks>1)throw Object.assign(Error('Cancelado'),{name:'AbortError'});}}),{name:'AbortError'});
  assert.ok((await pack(groups,{width:40,height:40})).state);
 });
+
+test('ordered layouts reject staircases, broken alternation and fragmented type runs',()=>{
+ const a=option('a',20,40,0),b=option('b',20,40,180);
+ const layout=(rotations,ys=rotations.map(()=>0),types=rotations.map(()=>0))=>({rows:[{y:0,
+  items:rotations.map((o,i)=>({id:i,type:types[i],x:i*20,y:ys[i],option:o}))}]});
+ assert.equal(harmony.ordered(layout([a,b,a,b])),true);
+ assert.equal(harmony.ordered(layout([a,a,a])),true);
+ assert.equal(harmony.ordered(layout([a,b,b,a])),false);
+ assert.equal(harmony.ordered(layout([a,a,a],[0,5,0])),false);
+ assert.equal(harmony.ordered(layout([a,a,a],[0,0,0],[0,1,0])),false);
+ assert.equal(harmony.ordered(layout([a],[NaN])),false);
+});

@@ -94,28 +94,39 @@
         },yield:()=>new Promise(resolve=>setTimeout(resolve,0)),onProgress:p=>options.onProgreso?.((axis+p*(fitEnabled ? .5 : 1))/2)};
       let candidate=await root.NestingHarmony.pack(candidates,bin,settings);
       if(fitEnabled){
+        settings.repairScore=box=>{
+          const rank=settings.score(box);
+          if(policy.objective==='roll-length')rank.splice(2,0,v?box.momentX:box.momentY);
+          return rank;
+        };
         const contacts=root.NestingHarmonicContacts.create();
         try{
           const fitted=await root.NestingHarmonyFit.pack(candidates,bin,{...settings,beamWidth:budget.population,incumbent:candidate,
             pitch:contacts.pitch,verticalPitch:contacts.verticalPitch,offsets:contacts.offsets,select:root.NestingHarmonicContacts.select,
+            gravityAxis:v?'x':'y',repairPasses:options.searchPhase==='capacity'?0:budget.generations,
+            consumption:box=>policy.objective==='roll-length'?(v?box.width:box.height):box.width*box.height,
             onProgress:p=>options.onProgreso?.((axis+.5+p*.5)/2)});
           encajeEvaluations+=fitted.evaluations;
-          if(fitted.state&&(!candidate.state||root.NestingHarmony.better(fitted.rank,candidate.rank))){
+          if(fitted.state&&(!candidate.state||root.NestingHarmony.better(fitted.rank,settings.repairScore(candidate.extents)))){
             root.NestingHarmonicContacts.validate(fitted.state,bin);candidate=fitted;candidate.encajeApplied=true;
           }
         }catch(error){if(error.name==='AbortError')throw error;options.onLog?.('Encaje descartado: '+error.message);}
+        if(candidate.state)candidate.rank=settings.repairScore(candidate.extents);
       }
       evaluations+=candidate.evaluations;orders+=candidate.orders;
       if(candidate.state&&(!packed||root.NestingHarmony.better(candidate.rank,packed.rank))){packed=candidate;vertical=v;encajeApplied=!!candidate.encajeApplied;}
     }
     const searchStats={version:root.NestingHarmony.version,evaluations,orders,...(fitEnabled?{encaje_version:root.NestingHarmonyFit.version,encaje_evaluaciones:encajeEvaluations}:{} )};
     if(options.incumbent?.fitsCompletely&&options.incumbent.disposicion_armonica?.version===root.NestingHarmony.version&&
+      options.incumbent.disposicion_armonica?.orden_verificado===true&&
+      (!fitEnabled||options.incumbent.disposicion_armonica.encaje?.version===root.NestingHarmonyFit.version)&&
       (!packed||!root.NestingHarmony.better(packed.rank,options.incumbent.orientation_rank))){
       return Object.assign({},options.incumbent,{search_stats:{...searchStats,incumbentPreserved:true}});
     }
     if(!packed)packed={state:null,version:root.NestingHarmony.version};
     if(!packed.state)return {fitsCompletely:false,placements:[],piezas_colocadas:0,total_piezas:total,no_colocadas:total,lienzos_usados:0,porcentaje_uso:0,waste_percent:100,desperdicio_pct:100,
       unplaced:[...instances.values()].map(p=>p.id),search_stats:searchStats};
+    if(!root.NestingHarmony.ordered(packed.state))throw Error('El plano no conserva filas y motivos armónicos.');
     const svg=shape('svg',{xmlns:ns,width:width+'mm',height:height+'mm',viewBox:'0 0 '+width+' '+height}),placements=[];
     const used=packed.extents.height;let area=0;
     for(let rowIndex=0;rowIndex<packed.state.rows.length;rowIndex++){
@@ -137,7 +148,7 @@
     const use=Math.min(1,area/(width*height));options.onProgreso?.(1);
     return {fitsCompletely:true,placements,svg_element:svg,svg_resultados:[svg],colocaciones:[svg],piezas_colocadas:total,total_piezas:total,
       no_colocadas:0,unplaced:[],lienzos_usados:1,area_piezas_mm2:area,porcentaje_uso:use,waste_percent:(1-use)*100,desperdicio_pct:(1-use)*100,
-      spacing_mm:spacing,disposicion_armonica:{version:packed.version,filas:packed.state.rows.length,eje:vertical?'columnas':'filas',evaluaciones:evaluations,
+      spacing_mm:spacing,disposicion_armonica:{version:packed.version,orden_verificado:true,filas:packed.state.rows.length,eje:vertical?'columnas':'filas',evaluaciones:evaluations,
         ...(fitEnabled?{encaje:{version:root.NestingHarmonyFit.version,activo:true,aplicado:encajeApplied,evaluaciones:encajeEvaluations}}:{})},
       orientation_rank:packed.rank,search_stats:searchStats,orientacion_acomodo:policy.edge};
   }

@@ -163,7 +163,39 @@
     return { dx: dx, dy: dy };
   }
 
+  // Paths use the same 1000 integer units per millimetre as the final verifier.
+  function prepararSeparacion(paths,spacing,lib) {
+    lib=lib||obtenerClipperLib();
+    if(!lib||!Number.isFinite(spacing)||spacing<0)throw Error('Separación geométrica inválida.');
+    var expanded=paths;
+    if(spacing>0){
+      expanded=[];
+      var offset=new lib.ClipperOffset(2,10);
+      offset.AddPaths(paths,lib.JoinType.jtRound,lib.EndType.etClosedPolygon);
+      offset.Execute(expanded,Math.max(0,spacing/2-.001)*1000);
+    }
+    if(!expanded.length)throw Error('No se pudo comprobar la separación del molde.');
+    var bounds={minX:Infinity,minY:Infinity,maxX:-Infinity,maxY:-Infinity};
+    expanded.forEach(p=>p.forEach(v=>{
+      bounds.minX=Math.min(bounds.minX,v.X);bounds.maxX=Math.max(bounds.maxX,v.X);
+      bounds.minY=Math.min(bounds.minY,v.Y);bounds.maxY=Math.max(bounds.maxY,v.Y);
+    }));
+    return {paths:expanded,bounds};
+  }
+  function invadenSeparacion(a,b,lib) {
+    if(!seSolapanBBox(a.bounds,b.bounds))return false;
+    lib=lib||obtenerClipperLib();
+    var operation=new lib.Clipper(),intersection=[];
+    operation.AddPaths(a.paths,lib.PolyType.ptSubject,true);
+    operation.AddPaths(b.paths,lib.PolyType.ptClip,true);
+    if(!operation.Execute(lib.ClipType.ctIntersection,intersection,lib.PolyFillType.pftNonZero,lib.PolyFillType.pftNonZero))
+      throw Error('No se pudo verificar la distancia entre moldes.');
+    return Math.abs(intersection.reduce((n,p)=>n+lib.Clipper.Area(p),0))/1e6>.01;
+  }
+
   var exportObj = {
+    prepararSeparacion:prepararSeparacion,
+    invadenSeparacion:invadenSeparacion,
     obtenerClipperLib: obtenerClipperLib,
     calcularBBox: calcularBBox,
     calcularBBoxSuperMolde: calcularBBoxSuperMolde,

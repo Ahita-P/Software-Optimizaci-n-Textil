@@ -26,7 +26,7 @@
   let candidate;
   try{candidate=await solve(params);}catch(e){if(e.name==='AbortError'||!base)throw e;params.onProgreso?.('Se conserva el acomodo completo ya verificado.');}
   const selected=choose(base,candidate,params.canvas,params.medidasFisicas,params.config);
-  return {...selected,r16_encaje:{version:'encaje-1',conservado:selected===base}};
+  return {...selected,r16_encaje:{version:'encaje-4',conservado:selected===base}};
  }
  nt.EncajePlan={enabled,without,measure,choose,protect};
  if(typeof module!=='undefined'&&module.exports)module.exports=nt.EncajePlan;

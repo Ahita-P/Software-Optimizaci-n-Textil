@@ -810,7 +810,14 @@
 		load: parser.load.bind(parser),
 		getStyle: parser.getStyle.bind(parser),
 		clean: parser.cleanInput.bind(parser),
-		polygonify: parser.polygonify.bind(parser)
+		polygonify: function(element, tolerance) {
+            if(tolerance === undefined) return parser.polygonify(element);
+            if(!Number.isFinite(tolerance) || tolerance <= 0) throw Error('Invalid contour tolerance.');
+            // Verification must not inherit or modify the last solver's curve settings.
+            var isolated = new SvgParser();
+            isolated.conf.tolerance = tolerance;
+            return isolated.polygonify(element);
+        }
 	};
 	
 }(window));

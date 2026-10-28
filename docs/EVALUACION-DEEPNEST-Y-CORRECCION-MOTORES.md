@@ -6,7 +6,7 @@ Fecha: 3 de octubre de 2026.
 
 El programa ejecuta SVGnest en JavaScript. El adaptador identificado como `deepnest` también llama a SVGnest, con una configuración que permite usar huecos. No ejecuta la implementación original de Deepnest, C++ ni WebAssembly. No hay alternancia automática entre dos motores.
 
-La copia de Deepnest en `vendor/deepnest` no está conectada al flujo de Tauri. Su existencia en el repositorio no implica que esté funcionando en la aplicación.
+La copia de Deepnest en `vendor/deepnest` no está conectada al flujo de Tauri. Su existencia en el repositorio no implica que esté funcionando en la aplicación. El adaptador de compatibilidad `src/engines/deepnest/adapter.js` sigue activo para leer configuraciones guardadas del modo de SVGnest con huecos.
 
 ## ¿Se puede integrar el Deepnest original?
 

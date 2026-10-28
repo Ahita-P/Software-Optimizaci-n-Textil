@@ -23,6 +23,7 @@
   <script type="module" src="src/scripts/nesting-background-host.js"></script>
   <script src="src/scripts/nesting-results-view.js"></script>
   <script src="src/scripts/nesting-preflight.js"></script>
+  <script src="src/scripts/nesting-spacing.js"></script>
   <script src="src/scripts/nesting-canvases.js"></script>
   <script src="src/scripts/nesting-inventory.js"></script>
   <script src="src/scripts/nesting-presentation.js"></script>
@@ -841,7 +842,7 @@
                         <span>R15 · Disposición armónica</span>
                         <span style="font-size:10px; background:var(--studio-accent-soft); color:var(--accent-emerald); padding:2px 6px; border-radius:4px;">Orden y supermoldes</span>
                       </strong>
-                      <div class="rule-desc">Concentra primero P1 hacia el borde elegido, en filas o columnas ordenadas. Une los bordes largos compatibles y alinea sus extremos. El rescate ocupa después los huecos; puede requerir más tela que un acomodo libre.</div>
+                      <div class="rule-desc">Concentra primero P1 hacia el borde elegido, en filas o columnas ordenadas. Alinea los bordes largos compatibles, dejando la separación elegida entre ellos. El rescate ocupa después los huecos; puede requerir más tela que un acomodo libre.</div>
                     </div>
                     <label class="toggle-switch-ui">
                       <input type="checkbox" id="chkR15" aria-label="Activar disposición armónica R15" checked>
@@ -865,7 +866,7 @@
 
                   <div class="rule-rotation-fit">
                     <div><label class="rule-field-label" for="chkR16">R16 · Optimizar giros y encaje</label>
-                    <p class="rule-desc" id="r16Description">Elige qué piezas conviene girar y acerca sus contornos manteniendo el orden y las uniones. Respeta los giros permitidos de cada molde.</p></div>
+                    <p class="rule-desc" id="r16Description">Compara giros permitidos y acerca filas completas, conservando parejas y alternancias ordenadas. Mantiene la separación elegida entre los moldes.</p></div>
                     <label class="toggle-switch-ui"><input type="checkbox" id="chkR16" aria-label="Optimizar giros y encaje R16" aria-describedby="r16Description"><span class="toggle-slider-round"></span></label>
                   </div>
 
@@ -1022,8 +1023,8 @@
 
                   <div class="rule-fields-grid rule-tolerances">
                     <div class="rule-field-item">
-                      <label class="rule-field-label" for="inputSpacing">Separación de Corte (mm):</label>
-                      <input type="number" class="rule-input" id="inputSpacing" value="2" min="0" max="20">
+                      <label class="rule-field-label" for="inputSpacing">Separación entre moldes (cm):</label>
+                      <input type="number" class="rule-input" id="inputSpacing" value="0.2" min="0" step="0.1">
                     </div>
                     <div class="rule-field-item">
                       <label class="rule-field-label" for="inputIteraciones">Iteraciones Genéticas:</label>
@@ -1280,6 +1281,7 @@
   <script src="src/motor/orientacion.js"></script>
 <script src="src/motor/busquedaGenetica.js"></script>
 <script src="src/motor/filasArmonicas.js"></script>
+<script src="src/motor/repararHuecos.js"></script>
 <script src="src/motor/encajeArmonico.js"></script>
 <script src="src/engines/svgnest/harmonicContacts.js"></script>
   <script src="SVGnest-master/svgnest.js"></script>
@@ -1533,7 +1535,7 @@
       } else if (paso === 4) {
         if (elBadge) elBadge.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>FASE 4 · REGLAS TEXTILES</span>';
         if (elTitle) elTitle.textContent = 'Afina tu optimización';
-        if (elDesc) elDesc.textContent = 'Configura el corte compartido, las capas y el rescate de tela.';
+        if (elDesc) elDesc.textContent = 'Configura el acomodo, la separación, las capas y el rescate de tela.';
       } else if (paso === 5) {
         if (elBadge) elBadge.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>FASE 5 · MOTOR Y NESTING</span>';
         if (elTitle) elTitle.textContent = 'Tu plan de corte';
@@ -3093,7 +3095,7 @@
       var config = _lienzosFase3[_lienzosFase3.active];
       var ancho = config.ancho;
       var largo = config.largo;
-      var pad = Number(document.getElementById('inputSpacing').value) / 10;
+      var pad = Number(document.getElementById('inputSpacing').value);
       var mLat = config.lateral;
       var mSup = config.superior;
       var mInf = config.inferior;
@@ -3172,7 +3174,7 @@
         document.getElementById('sumL' + number + 'Ancho').textContent = fmt(config.ancho) + ' cm';
         document.getElementById('sumL' + number + 'Largo').textContent = fmt(config.largo) + ' cm';
         document.getElementById('sumL' + number + 'Util').textContent = usable.area.toFixed(2) + ' m²';
-        document.getElementById('sumL' + number + 'Padding').textContent = document.getElementById('inputSpacing').value + ' mm entre moldes';
+        document.getElementById('sumL' + number + 'Padding').textContent = document.getElementById('inputSpacing').value + ' cm entre moldes';
         document.getElementById('sumL' + number + 'Margen').textContent = 'Cada lateral ' + fmt(config.usarOrillos ? config.lateral : 0) + ' · Sup. ' + fmt(config.superior) + ' · Inf. ' + fmt(config.inferior) + ' cm';
         document.getElementById('sumL' + number + 'Hilo').textContent = !config.respetarHilo || config.hilo === 'libre' ? 'Libre' : (config.hilo === 'ancho' ? 'En el ancho' : 'En el largo');
       });
@@ -3448,8 +3450,8 @@
       var motorSel = selMotorEl ? selMotorEl.value : 'deepnest';
       var cantidad = Number(document.getElementById('inputCantidad').value);
       if (!Number.isSafeInteger(cantidad) || cantidad < 1) throw new Error('La cantidad debe ser un número entero mayor que cero.');
-      var spacing = Number(document.getElementById('inputSpacing').value);
-      if (!Number.isFinite(spacing) || spacing < 0 || document.getElementById('inputSpacing').value.trim() === '') throw new Error('Introduce una separación válida en milímetros.');
+      var spacing = DoliopSpacing.toMm(document.getElementById('inputSpacing').value);
+      if (!Number.isFinite(spacing) || spacing < 0 || document.getElementById('inputSpacing').value.trim() === '') throw new Error('Introduce una separación válida en centímetros.');
       var rotaciones = parseInt(document.getElementById('selRotaciones').value) || 2;
       var iteracionesNesteo = Number(document.getElementById('inputIteraciones').value);
       if (!Number.isSafeInteger(iteracionesNesteo) || iteracionesNesteo < 1 || iteracionesNesteo > 100) throw new Error('Las iteraciones deben ser un entero entre 1 y 100.');
@@ -3553,6 +3555,7 @@
 
       dockLog('INICIANDO OPTIMIZACIÓN DE NESTING (' + motorSel.toUpperCase() + ')', 'phase');
       dockLog('El cálculo no tiene un límite automático de tiempo; puedes detenerlo manualmente cuando lo necesites.');
+      dockLog('Separación mínima entre todas las piezas: '+DoliopSpacing.formatMm(spacing)+'.');
       Object.keys(telasUsadas).forEach(function(id) {
         dockLog('Tela ' + id + ': ' + (telasUsadas[id].ancho/10) + ' × ' + (telasUsadas[id].alto/10) + ' cm útiles.');
       });
@@ -3589,16 +3592,17 @@
           rotations: rotaciones,
           rotacionesRelleno: rotRellVal,
           spacing: spacing,
+          spacing_policy: 'all-pieces-1',
           franja_devolucion_min_pct: returnThreshold,
           franja_solo_una_capa: false,
           orientacion_acomodo: orientation,
-          version_reglas: '0.3.19',
+          version_reglas: '0.3.27',
           iteracionesMax: iteracionesNesteo,
           iteracionesMaxRelleno: iteracionesNesteo,
           r15_activo: r15Activo,
           ...(r15Activo ? {r15_version:'armonica-2'} : {}),
           r16_encaje_armonico:r15Activo&&document.getElementById('chkR16').checked,
-          ...(r15Activo&&document.getElementById('chkR16').checked?{r16_version:'encaje-1'}:{}),
+          ...(r15Activo&&document.getElementById('chkR16').checked?{r16_version:'encaje-4'}:{}),
           r15_min_edge_length_mm: r15MinEdge,
           r15_activar_cascada: r15Cascada,
           r15_relleno_activo: r15RellenoActivo,

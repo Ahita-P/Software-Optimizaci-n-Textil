@@ -32,7 +32,7 @@ export function ruleRows(data) {
     ...(data.source.analysis_only?[['Evaluación','Áreas del lienzo completo']]:[['Capacidad por capa',number(data.source.capacity,0)+' prendas · declarada'],['Completar capas',bool(data.rounded)],['Residual',data.templates?.some(t=>t.origin==='motor_residual')?'Generado con los moldes de la talla':'No necesario']])];
   const c=data.config||{}, rotations=n=> n==null?'No registrado':`${n} giros`;
   return [
-    ['Motor',engineLabel(data)],['Iteraciones',number(data.iterations,0)],['Separación de corte',data.spacing_mm==null?'No registrada':number(data.spacing_mm)+' mm'],
+    ['Motor',engineLabel(data)],['Iteraciones',number(data.iterations,0)],['Separación entre moldes',data.spacing_mm==null?'No registrada':number(data.spacing_mm/10,4)+' cm'],
     ['Redondeo de capas / MCM',bool(data.rounded)],[c.r15_version?.startsWith('armonica-')?'Disposición armónica R15':'Corte compartido R15',bool(data.r15)],
     ['Borde recto mínimo',c.r15_min_edge_length_mm==null?'No registrado':number(c.r15_min_edge_length_mm)+' mm'],
     ['Acoplamiento en cascada',bool(c.r15_activar_cascada)],['R15 en rescate',bool(c.r15_relleno_activo)],
@@ -68,7 +68,7 @@ export function rulesTable(data) {
   const help=[
     engineExplanation(data),
     'Número de intentos de mejora configurados.',
-    'Espacio reservado entre los contornos de las piezas.',
+    c.spacing_policy==='all-pieces-1'?'Distancia mínima entre todas las piezas, también dentro de los grupos R15. Con cero se permite contacto.':'Separación configurada en esta ejecución. Los registros anteriores pueden conservar bordes unidos por R15.',
     'Puede añadir prendas para completar capas y coordinar las telas.',
     'Une bordes rectos compatibles para recorrer una línea de corte compartida.',
     'Longitud mínima de un borde para poder compartirlo.',
@@ -82,6 +82,9 @@ export function rulesTable(data) {
   ];
   rows[3][0]='Completar capas';rows[4][0]=c.r15_version?.startsWith('armonica-')?'Disposición armónica':'Compartir bordes de corte';rows[6][0]='Agrupar piezas consecutivas';rows[7][0]='Compartir bordes en rescate';
   if(c.r15_version?.startsWith('armonica-'))help[4]='Organiza P1 en filas y conjuntos repetibles, conservando los supermoldes válidos. Prioriza el orden de corte y puede consumir más tela que un acomodo libre.';
+  if(c.spacing_policy==='all-pieces-1'){
+    rows[7][0]='Agrupar piezas de rescate';help[7]='Agrupa moldes compatibles del rescate manteniendo la separación elegida.';
+  }
   help.push('Elige giros permitidos y acerca contornos conservando el orden armónico y las uniones protegidas.');
   const disabledRescue=data.requests?.every(r=>r.priority!==2);
   return {headers:['Decisión','Configuración','Qué significa'],rows:rows.map((r,i)=>[...r,help[i]]).filter((_,i)=>!(disabledRescue&&[7,9].includes(i))&&!(data.r15===false&&[5,6,7].includes(i)))};

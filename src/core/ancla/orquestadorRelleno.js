@@ -25,7 +25,7 @@
     var iterations=config.iteracionesMaxRelleno??config.iteracionesMax??3;
     var budget=config.maxSearchIterationsRelleno??15;
     var r15=!!config.r15_activo,r15Fill=r15&&!!config.r15_relleno_activo;
-    var r15Config={priorizar_borde_largo:true,min_edge_length_mm:config.r15_min_edge_length_mm??50,tolerance_angle_deg:config.r15_tolerance_angle_deg??1,
+    var r15Config={priorizar_borde_largo:true,spacing_mm:config.spacing??params.motor.configuracion?.spacing??2,min_edge_length_mm:config.r15_min_edge_length_mm??50,tolerance_angle_deg:config.r15_tolerance_angle_deg??1,
       activar_cascada:config.r15_activar_cascada!==false};
     var rotations=nt.calcularArrayRotaciones(config.rotacionesRelleno||4,[0,90,180,270]);
     var unitArea=nt.calcularAreaPorUnidad(molds);

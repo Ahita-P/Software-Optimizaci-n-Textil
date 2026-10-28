@@ -26,7 +26,7 @@ const output=path.resolve(process.env.DOLIOP_QA_OUTPUT||'output/verification/lay
    const side=Math.ceil(Math.max(...pieces.map(m=>Math.max(m.ancho_mm,m.alto_mm)))*5+20);
    const canvas={ancho:side,alto:side,tipo:'rollo'},config={orientacion_acomodo:'top',spacing:2};
    const motor=nt.crearMotorNesting({iteracionesMax:1,configSvgNest:{spacing:2}});
-   const prepared=nt.crearSuperMoldes([pieces[0]],canvas,{min_edge_length_mm:50,activar_cascada:true});
+   const prepared=nt.crearSuperMoldes([pieces[0]],canvas,{min_edge_length_mm:50,activar_cascada:true,spacing_mm:2});
    const candidate=await nt.evaluarAcomodos({piezas:[pieces[0]],preparado:prepared,canvas,motor,config,compararCompletos:true,opcionesMotor:{iteracionesMax:1,orientacion_acomodo:'top'}});
    const pinned=nt.prepararAnclaFija(candidate.layout);
    if(!pinned)throw Error('No se pudieron conservar las posiciones físicas de P1.');

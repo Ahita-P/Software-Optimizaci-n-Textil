@@ -36,7 +36,7 @@ fs.mkdirSync(output,{recursive:true});
    Object.assign(_lienzosFase3.principal,{measurement:'useful',telaId:material.id,rollId:String(roll.id),tipo:'rollo',
     ancho:Number(roll.anchoRollo)-2,largo:250,lateral:2,superior:1,inferior:1,hilo:'largo',respetarHilo:true,usarOrillos:true});
    _lienzosFase3.active='principal';_lienzosFase3.secondaryEnabled=false;cargarEditorLienzo();
-   document.getElementById('inputIteraciones').value='2';document.getElementById('inputSpacing').value='2';
+   document.getElementById('inputIteraciones').value='2';document.getElementById('inputSpacing').value='0.2';
    document.getElementById('inputReturnStripThreshold').value='0';document.getElementById('selOrientation').value='top';
    document.getElementById('chkR15').checked=true;document.getElementById('chkRedondeoLienzo').checked=false;
    DoliopNestingRules.updateOrientation();irAFase(4);
